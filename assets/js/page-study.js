@@ -477,6 +477,12 @@
   injectTopicRatings();
   mountTopicKits();
 
+  if (pageKey === "gs45") {
+    void import(new URL("assets/js/features/math-ch45-visuals.js", root).href)
+      .then(({ mountMathCh45Visuals }) => mountMathCh45Visuals())
+      .catch(() => {});
+  }
+
   // 看完解答后自评：[data-zsb-question] 内的 [data-zsb-rate="good|fuzzy|again"]。
   document.querySelectorAll("[data-zsb-question]").forEach(function (box) {
     box.querySelectorAll("[data-zsb-rate]").forEach(function (btn) {
