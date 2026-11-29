@@ -41,7 +41,6 @@ export function mountMathCh45Visuals(doc = typeof document === "undefined" ? nul
     link.href = new URL(href, SITE_ROOT).href;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.setAttribute("aria-label", `打开 ${id} 的完整可视化讲解`);
     const img = doc.createElement("img");
     img.src = link.href;
     img.alt = `${id} 的题干、图示、解题过程及源稿答案`;

@@ -90,7 +90,12 @@ test("按既有 practice-id 注入 85 份图，重复挂载不改题干、解答
     const fig = el.children.at(-1);
     assert.deepEqual(el.children.slice(0, -1), originals[i]);
     assert.equal(fig.dataset.mathCh45Visual, EXPECTED[i]);
-    const image = fig.children[1].children[0];
+    const link = fig.children[1];
+    assert.ok(
+      !("aria-label" in link.attributes) || link.attributes["aria-label"].includes("点击图片查看完整大图"),
+      `${EXPECTED[i]} 链接的 aria-label 必须包含可见提示文字`
+    );
+    const image = link.children[0];
     assert.equal(image.loading, "lazy");
     assert.equal(image.decoding, "async");
     assert.ok(image.src.endsWith(mathCh45VisualHref(EXPECTED[i])));
