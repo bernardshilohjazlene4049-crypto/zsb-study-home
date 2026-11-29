@@ -149,6 +149,14 @@ for path in git("diff", "--name-only", "--no-renames", "-z", base).split("\0"):
         assert path.startswith(("assets/videos-v1/posters/", "assets/videos-c-v2/posters/")), path
 cards = json.loads((ROOT / "data/topic-cards.json").read_text())
 original = json.loads(git("show", f"{base}:data/topic-cards.json"))
+mindmap_urls = {
+    "notes/map.html#web-map": "notes/map.html#web",
+    "notes/map.html#network-map": "notes/map.html#network",
+}
+for card in original["cards"].values():
+    mindmap = card.get("mindmap")
+    if isinstance(mindmap, dict) and mindmap.get("url") in mindmap_urls:
+        mindmap["url"] = mindmap_urls[mindmap["url"]]
 domain = original["cards"]["math.domain"]
 domain["video_section"] = "gs/gs1.html#videos-v1-gs1-1-2"
 domain["video_clips"] = [

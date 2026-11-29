@@ -337,6 +337,13 @@
       actions.append(prompt, goodButton, againButton, status);
       bodyNode.append(actions);
     }
+    void import("./features/topic-kit-e2.js")
+      .then((m) => m.mountNotesTopicKitE2({
+        doc: document,
+        rel: `notes/${pageName}`,
+        root: new URL("../", location.href)
+      }))
+      .catch(() => {});
 
     const rail = document.createElement("aside");
     rail.className = "notes-rail";

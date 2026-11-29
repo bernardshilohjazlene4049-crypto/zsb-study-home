@@ -1,4 +1,9 @@
 import { LEARNER_ID } from "../core/schema.js";
+import {
+  REVIEW_TOPIC_COMPAT_BY_NEW_TOPIC_ID,
+  resolveReviewTopicCompatibility,
+  reviewTopicCompatForLegacyAttempt
+} from "./review-topic-compat.js";
 
 // Read-only view over the same zsb-study v1 stores used by D page attempts.
 export async function readTopicKitStates(entries, { learnerId = LEARNER_ID, readAll } = {}) {
@@ -7,18 +12,41 @@ export async function readTopicKitStates(entries, { learnerId = LEARNER_ID, read
     loadAll("user_topic_progress"),
     loadAll("attempts")
   ]);
+  const legacyAttemptById = new Map(
+    (attempts || [])
+      .map((attempt) => [attempt.id, reviewTopicCompatForLegacyAttempt(attempt)])
+      .filter(([id, entry]) => id !== undefined && id !== null && entry)
+  );
+  const resolved = resolveReviewTopicCompatibility({
+    progress: progressRows || [],
+    attempts: attempts || []
+  });
   const topicIds = new Set((entries || []).map((entry) => entry.topicId));
   const questionIds = new Set((entries || []).map((entry) => entry.questionId));
+  const legacyByQuestion = new Map(
+    Object.values(REVIEW_TOPIC_COMPAT_BY_NEW_TOPIC_ID).map((entry) => [entry.legacyQuestionId, entry])
+  );
   const progressByTopic = new Map();
-  for (const row of progressRows || []) {
+  for (const row of resolved.progress) {
     if (row.learner_id === learnerId && topicIds.has(row.topic_id)) progressByTopic.set(row.topic_id, row);
   }
   const latestByQuestion = new Map();
-  for (const attempt of attempts || []) {
-    if (attempt.learner_id !== learnerId || !questionIds.has(attempt.question_id)) continue;
-    const previous = latestByQuestion.get(attempt.question_id);
+  for (const attempt of resolved.attempts) {
+    if (attempt.learner_id !== learnerId) continue;
+    let targetQuestionId = attempt.question_id;
+    const migratedReview = legacyAttemptById.get(attempt.id);
+    if (migratedReview) {
+      targetQuestionId = migratedReview.newQuestionId;
+    } else {
+      const legacy = legacyByQuestion.get(attempt.question_id);
+      if (legacy && Array.isArray(attempt.topic_ids) && !attempt.topic_ids.includes(legacy.legacyTopicId)) {
+        continue;
+      }
+    }
+    if (!questionIds.has(targetQuestionId)) continue;
+    const previous = latestByQuestion.get(targetQuestionId);
     if (!previous || String(attempt.submitted_at || "") > String(previous.submitted_at || "")) {
-      latestByQuestion.set(attempt.question_id, attempt);
+      latestByQuestion.set(targetQuestionId, attempt);
     }
   }
   return (entries || []).map((entry) => ({

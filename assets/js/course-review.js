@@ -100,6 +100,12 @@ function mount() {
   if (window.ZSBShell) {
     import("./shell/system-study.js")
       .then((m) => m.enhanceReviewPage({ shell: window.ZSBShell }))
+      .then(() => import("./features/topic-kit-e2.js"))
+      .then((m) => m.mountReviewTopicKitE2({
+        doc: document,
+        rel: subject === "network" ? "notes/network-review.html" : "notes/web-review.html",
+        root: window.ZSBShell.root
+      }))
       .catch(() => {});
   }
 }

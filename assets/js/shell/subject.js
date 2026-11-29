@@ -250,5 +250,7 @@ export async function mount(shell) {
 
   import("./system-study.js")
     .then((m) => m.enhanceSubjectPage({ shell, model, subjectId }))
+    .then(() => import("../features/topic-kit-e2.js"))
+    .then((m) => m.mountSubjectTopicKitE2({ doc: document, rel: shell.rel, root: shell.root }))
     .catch(() => {});
 }

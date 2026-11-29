@@ -9,6 +9,7 @@ import {
   stemLead,
   bindCodeCopyButtons
 } from "../assets/js/shell/system-study.js";
+import "./e2-review.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const readJson = (rel) => JSON.parse(readFileSync(path.join(root, rel), "utf8"));
@@ -58,7 +59,7 @@ test("知识卡的视频秒级片段、字幕轨与速记图路径均真实存�
   assert.ok(clipCount >= 80, `视频秒级片段数量应充足: ${clipCount}`);
 });
 
-test("课堂复习节点可正确映射回科目标准知识点 ID", () => {
+test("课堂复习卡保留独立知识点 ID，不再按科目顺序错误回退", () => {
   const topicsDoc = readJson("data/topics.json");
   const cardsDoc = readJson("data/topic-cards.json");
   const fakeModel = {
@@ -67,8 +68,13 @@ test("课堂复习节点可正确映射回科目标准知识点 ID", () => {
     topicsOfSubject: (sid) => topicsDoc.topics.filter((t) => t.subject_id === sid)
   };
   assert.equal(resolveCanonicalTopicId(cardsDoc.cards["math.domain"], fakeModel), "math.domain");
+  const reviewCards = Object.values(cardsDoc.cards).filter((card) => card.id.startsWith("review:"));
+  assert.equal(reviewCards.length, 36);
+  for (const card of reviewCards) {
+    assert.equal(resolveCanonicalTopicId(card, fakeModel), card.id, `${card.id} 应保留自身 ID`);
+  }
   const ripId = resolveCanonicalTopicId(cardsDoc.cards["review:n11-rip-distance-vector"], fakeModel);
-  assert.equal(fakeModel.topicById.has(ripId), true);
+  assert.notEqual(ripId, "net.s38");
 });
 
 test("高数与网络知识卡包含提纯后的直观理解、课堂真题与四选一自测，且闯关与题内判分接口导出完整", () => {
@@ -122,17 +128,17 @@ test("E2-A 讲义页 63 条齐套数据与 topic-cards 页面集合一致，链�
     .filter(([id, card]) => /^wy\/(?:html|html5|css)\//.test(card.page || card.url || card.legacy_url || "") || id === "english.yy5.guide")
     .map(([id]) => id)
     .sort();
-  const actualIds = Object.keys(TOPIC_KIT_E2_BY_ID).sort();
+  const actualIds = Object.entries(TOPIC_KIT_E2_BY_ID).filter(([, entry]) => entry.batch === "E2-A").map(([id]) => id).sort();
 
   assert.equal(actualIds.length, 63);
   assert.deepEqual(actualIds, expectedIds);
   assert.equal(actualIds.some((id) => Object.hasOwn(TOPIC_KIT_BY_ID, id)), false);
 
-  const mindmapCounts = Object.values(TOPIC_KIT_E2_BY_ID).reduce((counts, entry) => {
+  const mindmapCounts = Object.values(TOPIC_KIT_E2_BY_ID).filter((entry) => entry.batch === "E2-A").reduce((counts, entry) => {
     counts[entry.mindmap.status] = (counts[entry.mindmap.status] || 0) + 1;
     return counts;
   }, {});
-  assert.deepEqual(mindmapCounts, { "有科目导图": 62, "有专题导图": 1 });
+  assert.deepEqual(mindmapCounts, { "有": 63 });
 
   const assertHref = (href, label) => {
     if (!href) return;
@@ -147,7 +153,7 @@ test("E2-A 讲义页 63 条齐套数据与 topic-cards 页面集合一致，链�
     }
   };
 
-  for (const [topicId, entry] of Object.entries(TOPIC_KIT_E2_BY_ID)) {
+  for (const [topicId, entry] of Object.entries(TOPIC_KIT_E2_BY_ID).filter(([, entry]) => entry.batch === "E2-A")) {
     for (const key of ["mindmap", "video", "lecture", "practice"]) {
       const resource = entry[key];
       assertHref(resource?.href, `${topicId}.${key}`);
