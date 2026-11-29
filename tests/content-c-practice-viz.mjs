@@ -5,8 +5,8 @@ import { C_PRACTICE_VISUAL_IDS } from "../assets/js/features/c-practice-visual-i
 import { cPracticeVisualHref, mountCPracticeVisuals } from "../assets/js/features/c-practice-visuals.js";
 
 // 第一批：第 1–5 章 30 题；第二批只把下面两行改成 [1, 9] 和 54。
-const CHAPTERS = [1, 5];
-const EXPECTED_COUNT = 30;
+const CHAPTERS = [1, 9];
+const EXPECTED_COUNT = 54;
 
 const ROOT = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), "utf8");
