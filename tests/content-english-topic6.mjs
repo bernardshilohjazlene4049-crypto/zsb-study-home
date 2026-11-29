@@ -141,6 +141,10 @@ test("专题六运行时把 20 张导图与 10 张练习图挂到正确容器，
     assert.equal(figure.tagName, "figure");
     assert.equal(figure.dataset.englishTopic6Visual, `mindmap-${number}`);
     assert.equal(figure.className, "english-topic6-visual english-topic6-visual--mindmap");
+    assert.equal(figure.attributes.tabindex, "0");
+    assert.equal(figure.attributes.role, "region");
+    assert.equal(figure.attributes["aria-labelledby"], `english-topic6-mindmap-${number}-caption`);
+    assert.equal(figure.children[0].id, figure.attributes["aria-labelledby"]);
     const image = figure.querySelector("img");
     assert.equal(image.src, `../assets/mindmaps/english/topic6/point-6-${number}.svg`);
     assert.match(image.alt, new RegExp(`考点 6-${number}`));
@@ -155,6 +159,10 @@ test("专题六运行时把 20 张导图与 10 张练习图挂到正确容器，
     const figure = article.children[feedbackIndex + 1];
     assert.equal(figure.tagName, "figure");
     assert.equal(figure.dataset.englishTopic6Visual, `practice-${number}`);
+    assert.equal(figure.attributes.tabindex, "0");
+    assert.equal(figure.attributes.role, "region");
+    assert.equal(figure.attributes["aria-labelledby"], `english-topic6-practice-${number}-caption`);
+    assert.equal(figure.children[0].id, figure.attributes["aria-labelledby"]);
     const image = figure.querySelector("img");
     assert.equal(image.src, `../assets/mindmaps/english/topic6/quiz-6-${number}.svg`);
     assert.match(image.alt, new RegExp(`第 ${number} 题`));
@@ -162,6 +170,7 @@ test("专题六运行时把 20 张导图与 10 张练习图挂到正确容器，
 
   assert.equal(doc.head.children.length, 1, "样式表只加载一次");
   assert.equal(doc.head.children[0].href, "../assets/css/english-topic6-viz.css");
+  assert.match(read("assets/css/english-topic6-viz.css"), /\.english-topic6-visual:focus-visible\s*\{[^}]*outline:/);
   assert.deepEqual(mountEnglishTopic6Visuals(doc), { mindmaps: 0, practices: 0 });
   assert.equal(doc.head.children.length, 1);
 });

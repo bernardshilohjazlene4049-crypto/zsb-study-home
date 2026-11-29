@@ -475,6 +475,7 @@ test("高数目录页导图入口折回第一章考点，而不是继续作为�
   for (const link of links) {
     assert.equal(link.href, "gs1.html#point-1");
     assert.equal(link.textContent, "第一章考点");
+    assert.equal(link.attributes["aria-label"], undefined, "可见文字直接作为第一章入口的可访问名称");
     assert.equal(link.dataset.e1TopicTarget, "math.domain");
   }
 });
@@ -519,6 +520,7 @@ test("Excel 导图入口逐一折进 cb.excel.41–47，不给科目页增加打
     const links = bodies.get(index).children;
     assert.equal(links.length, 2);
     assert.ok(links.every((link) => link.tagName === "a"), "只增加导图链接，不生成打卡控件");
+    assert.ok(links.every((link) => !("aria-label" in link.attributes)), "Excel 导图链接使用可见文字作为可访问名称");
     assert.deepEqual(links.map((link) => link.dataset.e1TopicMap), Array(2).fill(`cb.excel.${40 + index}`));
     assert.deepEqual(links.map((link) => link.href), ["mindmap.png", "mm.html"]);
   }

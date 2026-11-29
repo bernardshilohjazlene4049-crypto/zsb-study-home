@@ -122,18 +122,24 @@
     var topFab = d.createElement("button");
     topFab.type = "button";
     topFab.className = "lg-top-fab";
-    topFab.setAttribute("aria-label", "回到页面顶部");
-    topFab.textContent = "↑ 顶部";
+    topFab.setAttribute("aria-label", "↑ 顶部，回到页面顶部");
+    topFab.innerHTML = '<span class="lg-top-fab__text"><span class="lg-top-fab__icon" aria-hidden="true">↑</span> <span class="lg-top-fab__label">顶部</span></span>';
     topFab.addEventListener("click", function () {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      var prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
     });
     d.body.appendChild(topFab);
     var ticking = false;
+    var lastScrollY = window.scrollY || 0;
     window.addEventListener("scroll", function () {
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(function () {
-        topFab.classList.toggle("is-shown", window.scrollY > 480);
+        var currentScrollY = window.scrollY || 0;
+        var isNarrowViewport = window.matchMedia && window.matchMedia("(max-width: 820px)").matches;
+        var scrollingUp = currentScrollY < lastScrollY;
+        topFab.classList.toggle("is-shown", currentScrollY > 480 && (!isNarrowViewport || scrollingUp));
+        lastScrollY = currentScrollY;
         ticking = false;
       });
     }, { passive: true });

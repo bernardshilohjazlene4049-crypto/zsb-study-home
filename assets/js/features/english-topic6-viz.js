@@ -14,10 +14,14 @@ function makeFigure(doc, { kind, id, src, caption, alt }) {
   const figure = doc.createElement("figure");
   figure.className = `english-topic6-visual english-topic6-visual--${kind}`;
   figure.setAttribute("data-english-topic6-visual", `${kind}-${id}`);
+  figure.setAttribute("tabindex", "0");
+  figure.setAttribute("role", "region");
 
   const figcaption = doc.createElement("figcaption");
   figcaption.className = "english-topic6-visual__caption";
+  figcaption.id = `english-topic6-${kind}-${id}-caption`;
   figcaption.textContent = caption;
+  figure.setAttribute("aria-labelledby", figcaption.id);
 
   const image = doc.createElement("img");
   image.src = src;

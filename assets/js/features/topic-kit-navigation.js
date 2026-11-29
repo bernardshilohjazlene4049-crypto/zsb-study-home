@@ -7,7 +7,6 @@ export function foldGsMindmapDirectoryEntries(doc) {
     if (!String(link.textContent || "").includes("导图")) return;
     link.setAttribute("href", "gs1.html#point-1");
     link.textContent = "第一章考点";
-    link.setAttribute("aria-label", "进入高等数学第一章第一个考点");
     link.dataset.e1TopicTarget = "math.domain";
     changed += 1;
   });
@@ -42,7 +41,6 @@ export function foldExcelMindmapDirectoryEntry(doc) {
       link.dataset.e1TopicMap = topicId;
       link.dataset.e1TopicMapKind = resource.kind;
       link.textContent = "4." + index + " " + resource.label;
-      link.setAttribute("aria-label", topicId + " " + resource.label);
       body.appendChild(link);
       added += 1;
     });

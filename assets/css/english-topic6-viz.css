@@ -10,6 +10,11 @@
   background: #f8fafc;
 }
 
+.english-topic6-visual:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
 .english-topic6-visual__caption {
   margin: 0 0 0.75rem;
   color: #334155;

@@ -61,6 +61,11 @@ test("English episodes 5–6 link to their yy5 topics while episodes 1–4 remai
   assert.equal((gallery.match(/<video\b/g) || []).length, 4, "Episodes 1–4 should retain their subject-page players");
   assert.ok(gallery.includes('href="yy5.html#topic-5"'), "Episode 5 should link to the noun-clause topic");
   assert.ok(gallery.includes('href="yy5.html#topic-6"'), "Episode 6 should link to the adverbial-clause topic");
+  const episode5Link = gallery.match(/<a\b[^>]*href="yy5\.html#topic-5"[^>]*>/)?.[0] || "";
+  const episode6Link = gallery.match(/<a\b[^>]*href="yy5\.html#topic-6"[^>]*>/)?.[0] || "";
+  assert.ok(episode5Link && episode6Link, "Episodes 5–6 links must remain present");
+  assert.doesNotMatch(episode5Link, /\baria-label=/, "Episode 5 visible card text supplies its accessible name");
+  assert.doesNotMatch(episode6Link, /\baria-label=/, "Episode 6 visible card text supplies its accessible name");
   assert.doesNotMatch(gallery, /src="videos\/(?:5|6)\.mp4/);
   assert.ok(yy5.includes('id="topic-5"'));
   assert.ok(yy5.includes('id="topic-6"'));
