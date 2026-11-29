@@ -121,6 +121,10 @@ for page in pages:
         assert expected.count(old_tail) == 1, page
         expected = expected.replace(old_tail, new_tail, 1)
     if page == "jsj/jsj1.html":
+        old_pending = '计算精度高</span></button>）（<span aria-label="待补" class="pending-blank">待补</span>）</li>'
+        new_pending = '计算精度高</span></button>）【存疑】</li>'
+        assert expected.count(old_pending) == 1, page
+        expected = expected.replace(old_pending, new_pending, 1)
         expected = expected.replace("</body>", '<script src="../assets/js/page-study.js" data-page="jsj1" data-subject="computer_basics"></script>\n</body>', 1)
     if page == "jsj/ppt5.html":
         expected = expected.replace("</body>", '<script src="../assets/js/page-study.js" data-page="ppt5" data-subject="computer_basics"></script>\n</body>', 1)

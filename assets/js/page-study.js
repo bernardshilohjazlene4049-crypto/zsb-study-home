@@ -482,6 +482,11 @@
       .then(({ mountMathCh45Visuals }) => mountMathCh45Visuals())
       .catch(() => {});
   }
+  if (pageKey === "ppt5") {
+    void import(new URL("assets/js/features/cs-basics-mindmaps.js", root).href)
+      .then(({ mountCsBasicsMindmaps }) => mountCsBasicsMindmaps(document, "ppt5"))
+      .catch(() => {});
+  }
 
   // 看完解答后自评：[data-zsb-question] 内的 [data-zsb-rate="good|fuzzy|again"]。
   document.querySelectorAll("[data-zsb-question]").forEach(function (box) {
