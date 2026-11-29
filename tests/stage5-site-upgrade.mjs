@@ -130,3 +130,16 @@ test("新课程层依赖进入 PWA 预缓存清单", () => {
     assert.match(testBuild, new RegExp(file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 });
+
+test("窄屏回顶按钮仅上滑显示、满足 44px 触控尺寸并为正文留出空间", () => {
+  const shell = read(path.join(root, "assets/js/site-shell.js"));
+  const styles = read(path.join(root, "assets/css/site-shell.css"));
+  assert.match(shell, /var scrollingUp = currentScrollY < lastScrollY;/, "必须检测滚动方向");
+  assert.match(shell, /currentScrollY > 480 && \(!isNarrowViewport \|\| scrollingUp\)/, "窄屏只在超过阈值且上滑时显示");
+  assert.match(shell, /matchMedia\("\(max-width: 820px\)"\)/, "滚动方向限制只应用于窄屏");
+  assert.match(shell, /aria-label", "↑ 顶部，回到页面顶部"/, "可访问名称必须包含按钮可见文字");
+  assert.match(shell, /prefers-reduced-motion: reduce/, "点击回顶必须尊重减少动态效果设置");
+  assert.match(styles, /@media \(max-width: 820px\)[\s\S]*?\.lg-top-fab\s*\{[\s\S]*?width:\s*44px;[\s\S]*?height:\s*44px;/, "窄屏按钮必须至少为 44×44px");
+  assert.match(styles, /main\.site-main\s*\{[^}]*padding-bottom:\s*60px;/, "正文底部须为按钮和底栏预留空间");
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.lg-top-fab\s*\{\s*transition:\s*none;/, "减少动态效果时移除按钮过渡");
+});

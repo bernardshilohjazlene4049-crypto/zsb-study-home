@@ -732,6 +732,11 @@ export async function mount(shell) {
   });
   import("./system-study.js")
     .then((m) => m.enhanceLecturePage({ shell, sk, model, subjectId, order, getCurrent: () => activeTopicId, isMultiTab: tracked.length > 1 }))
-    .then((ctrl) => { sysController = ctrl; })
+    .then((ctrl) => {
+      sysController = ctrl;
+      void import("../features/topic-kit-e2.js")
+        .then(({ mountLectureTopicKitE2 }) => mountLectureTopicKitE2({ doc: document, rel, root: shell.root }))
+        .catch(() => {});
+    })
     .catch(() => {});
 }

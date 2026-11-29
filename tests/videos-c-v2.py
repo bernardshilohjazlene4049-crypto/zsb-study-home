@@ -32,7 +32,7 @@ v1 = load("integrate-videos")
 preview = load("preview-videos")
 doc = json.loads(MANIFEST.read_text(encoding="utf-8"))
 rows = doc["videos"]
-base = doc["main_sha"]
+base = sys.argv[2] if len(sys.argv) > 2 else doc["main_sha"]
 page = "c/notes.html"
 subprocess.run([sys.executable, str(ROOT / "tools/integrate-c-v2-videos.py"),
                 str(MANIFEST), str(BATCH / "posters.zip"), "--check"], check=True)
