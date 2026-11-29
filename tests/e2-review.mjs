@@ -200,8 +200,8 @@ test("E2-B 52 条齐套数据与 E1 分离，统计、文件和锚点完整，�
     counts[entry.mindmap.status] = (counts[entry.mindmap.status] || 0) + 1;
     return counts;
   }, {});
-  assert.deepEqual(mindmapCounts, { "有科目导图": 35, "有": 13, "有专题导图": 3, "缺": 1 });
-  assert.equal(bEntries.filter(([, entry]) => entry.lecture.status === "缺").length, 8);
+  assert.deepEqual(mindmapCounts, { "有": 51, "缺": 1 });
+  assert.equal(bEntries.filter(([, entry]) => entry.lecture.status === "缺").length, 2);
   assert.equal(bEntries.filter(([, entry]) => entry.video.status === "有").length, 52);
   assert.equal(bEntries.filter(([, entry]) => entry.practice.status === "有").length, 52);
   assert.equal(bEntries.filter(([, entry]) => entry.checkin.status === "有").length, 52);

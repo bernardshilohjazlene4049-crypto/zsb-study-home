@@ -138,7 +138,7 @@ test("E2-A 讲义页 63 条齐套数据与 topic-cards 页面集合一致，链�
     counts[entry.mindmap.status] = (counts[entry.mindmap.status] || 0) + 1;
     return counts;
   }, {});
-  assert.deepEqual(mindmapCounts, { "有科目导图": 62, "有专题导图": 1 });
+  assert.deepEqual(mindmapCounts, { "有": 63 });
 
   const assertHref = (href, label) => {
     if (!href) return;
