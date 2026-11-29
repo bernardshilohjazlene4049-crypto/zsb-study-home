@@ -35,6 +35,7 @@ const PRECACHE_SHELL = [
   "assets/js/core/ids.js",
   "assets/js/core/events.js",
   "assets/js/features/records.js",
+  "assets/js/features/review-topic-compat.js",
   "assets/js/features/page-attempts.js",
   "assets/js/features/topic-progress.js",
   "assets/js/features/recent-learning.js",

@@ -155,3 +155,88 @@ export function mountLectureTopicKitE2({ doc = document, rel, root }) {
   }
   return mountedCount;
 }
+
+function createTopicKitE2(doc, topicId, entry, root) {
+  const kit = doc.createElement("div");
+  kit.className = "e1-topic-kit e2-topic-kit";
+  kit.dataset.e2TopicKit = "1";
+  kit.dataset.topicId = topicId;
+  kit.setAttribute("role", "group");
+  kit.setAttribute("aria-label", `五项学习齐套清单：${topicId}`);
+
+  const mindmap = createKitItem(doc, "mindmap", "思维导图", entry.mindmap, entry.extraLinks, root);
+  const video = createKitItem(doc, "video", "讲义视频", entry.video, null, root);
+  const lecture = createKitItem(doc, "lecture", "讲义", entry.lecture, null, root);
+  const practice = createKitItem(doc, "practice", "练习 / 可视化", entry.practice, null, root);
+  const checkin = createCheckinItem(doc, entry.checkin);
+  kit.append(mindmap, video, lecture, practice, checkin);
+  return { kit, checkin };
+}
+
+function mountE2BEntries({ doc, rel, root, findTarget, insert }) {
+  if (!doc || !rel || !root) return 0;
+  const existing = new Set(Array.from(
+    doc.querySelectorAll('.e2-topic-kit[data-e2-topic-kit="1"]')
+  ).map((kit) => kit.dataset.topicId));
+  const targets = [];
+  let mountedCount = 0;
+
+  const entries = Object.entries(TOPIC_KIT_E2_BY_ID).filter(([, entry]) =>
+    entry.page === rel && entry.batch === "E2-B"
+  );
+  for (const [topicId, entry] of entries) {
+    if (existing.has(topicId)) continue;
+    const target = findTarget(topicId, entry);
+    if (!target) continue;
+    const { kit, checkin } = createTopicKitE2(doc, topicId, entry, root);
+    insert(target, kit);
+    existing.add(topicId);
+    mountedCount += 1;
+    if (checkin._e2StatusTarget) targets.push(checkin._e2StatusTarget);
+  }
+
+  if (mountedCount) {
+    ensureTopicKitStyles(doc, root);
+    refreshCheckinStates(doc, targets);
+  }
+  return mountedCount;
+}
+
+export function mountReviewTopicKitE2({ doc = document, rel, root }) {
+  return mountE2BEntries({
+    doc,
+    rel,
+    root,
+    findTarget: (_topicId, entry) => doc.getElementById(entry.anchor),
+    insert: (section, kit) => {
+      const rate = section.querySelector(".sys-review-rate");
+      if (rate) rate.insertAdjacentElement("afterend", kit);
+      else section.appendChild(kit);
+    }
+  });
+}
+
+export function mountSubjectTopicKitE2({ doc = document, rel, root }) {
+  return mountE2BEntries({
+    doc,
+    rel,
+    root,
+    findTarget: (topicId) => doc.getElementById(
+      `sys-topic-${topicId.replace(/[^0-9A-Za-z_-]/g, "-")}`
+    ),
+    insert: (wrap, kit) => wrap.appendChild(kit)
+  });
+}
+
+export function mountNotesTopicKitE2({ doc = document, rel, root }) {
+  return mountE2BEntries({
+    doc,
+    rel,
+    root,
+    findTarget: (_topicId, entry) => {
+      const section = doc.getElementById(entry.anchor);
+      return section?.querySelector(".note-section__head") || null;
+    },
+    insert: (heading, kit) => heading.insertAdjacentElement("afterend", kit)
+  });
+}

@@ -351,13 +351,11 @@ export async function saveCardAttempt({ card, model, quizId, stem, answerText, c
 export function resolveCanonicalTopicId(card, model) {
   if (!card) return "";
   if (model?.topicById?.has(card.id)) return card.id;
-  // review:* 卡片映射到对应科目下的 topic
+  // review:* 卡片仅在 source_ref / legacy_url 命中时映射到科目知识点
   if (card.id.startsWith("review:")) {
     const anchor = card.anchor || card.id.slice(7);
     const match = model?.site?.topics?.find((t) => (t.source_ref || "").endsWith(`#${anchor}`) || (t.legacy_url || "").endsWith(`#${anchor}`));
     if (match) return match.id;
-    const bySubj = model?.topicsOfSubject?.(card.subject_id) || [];
-    if (bySubj.length) return bySubj[Math.min(bySubj.length - 1, Math.max(0, (card.order || 1) - 1))].id;
   }
   return card.id;
 }
