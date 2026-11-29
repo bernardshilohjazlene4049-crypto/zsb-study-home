@@ -16,12 +16,14 @@
 
   function openFromHash() {
     const id = location.hash.slice(1);
-    if (!id.startsWith("videos-v1")) return;
+    if (!id.startsWith("videos-v1") && !id.startsWith("videos-gs45-v1")) return;
     const section = document.getElementById(id);
     if (section?.matches(".v1-videos")) section.open = true;
   }
 
   for (const section of document.querySelectorAll(".v1-videos")) {
+    const sectionPreview = preview && section.dataset.preview !== "none";
+    const downloadBase = section.dataset.downloadBase || script.dataset.downloadBase;
     function loadCovers() {
       if (!section.open) return;
       for (const image of section.querySelectorAll("img[data-cover]")) {
@@ -31,8 +33,9 @@
     }
     section.addEventListener("toggle", loadCovers);
     loadCovers();
+    if (preview && section.dataset.preview === "none") continue;
     if (!preview && section.dataset.release !== "published") continue;
-    if (preview) {
+    if (sectionPreview) {
       const notice = section.querySelector(".v1-notice");
       if (notice) notice.textContent = "本机预览。正式视频仍待发布。";
     }
@@ -42,7 +45,7 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "sh-btn";
-      button.textContent = preview ? "加载本机视频" : "加载视频";
+      button.textContent = sectionPreview ? "加载本机视频" : "加载视频";
       button.setAttribute("aria-label", `${button.textContent}：${title}`);
       row.querySelector("div").append(button);
 
@@ -53,7 +56,7 @@
         video.preload = "metadata";
         video.playsInline = true;
         const cover = row.querySelector("img");
-        video.poster = cover.src || cover.dataset.cover || "";
+        video.poster = cover?.src || cover?.dataset.cover || "";
         video.setAttribute("aria-label", title);
         const error = document.createElement("span");
         error.setAttribute("role", "status");
@@ -105,12 +108,21 @@
         video.addEventListener("timeupdate", onTimeUpdate);
         video.addEventListener("ended", onPause);
         video.addEventListener("error", () => {
-          error.textContent = preview ? "本机视频加载失败，请检查预览服务。" : "视频加载失败，请稍后重试。";
+          error.textContent = sectionPreview ? "本机视频加载失败，请检查预览服务。" : "视频加载失败，请稍后重试。";
         });
         const asset = encodeURIComponent(row.dataset.asset);
-        video.src = preview
+        video.src = sectionPreview
           ? new URL(`__videos_v1_media__/${asset}`, site).href
-          : new URL(asset, script.dataset.downloadBase).href;
+          : new URL(asset, downloadBase).href;
+        if (row.dataset.captions) {
+          const track = document.createElement("track");
+          track.kind = "subtitles";
+          track.srclang = "zh-CN";
+          track.label = "中文字幕";
+          track.default = true;
+          track.src = new URL(encodeURIComponent(row.dataset.captions), downloadBase).href;
+          video.append(track);
+        }
         row.append(video, error);
         if (video.readyState >= 1) void restorePosition();
         row.classList.add("v1-open");

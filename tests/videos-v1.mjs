@@ -214,7 +214,7 @@ test("published playback restores when metadata is already ready after src assig
     async savePlayback() {}
   };
   assert.ok(
-    script.indexOf('video.addEventListener("loadedmetadata", restorePosition') < script.indexOf("video.src = preview"),
+    script.indexOf('video.addEventListener("loadedmetadata", restorePosition') < script.indexOf("video.src = sectionPreview"),
     "loadedmetadata must be bound before assigning video.src"
   );
   const { controls, row } = mount({
