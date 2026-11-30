@@ -22,6 +22,7 @@ def load(name):
 
 
 integration = load("integrate-videos")
+c2_integration = load("integrate-c-v2-videos")
 preview = load("preview-videos")
 doc = json.loads(MANIFEST.read_text())
 rows = doc["videos"]
@@ -137,7 +138,7 @@ for page in pages:
     wy_page_key = WY_PAGE_STUDY_KEYS.get(page)
     if wy_page_key:
         expected = expected.replace("</body>", f'<script src="../../assets/js/page-study.js" data-page="{wy_page_key}" data-subject="web_design"></script>\n</body>', 1)
-    assert integration.BLOCK.sub("", html) == expected, page
+    assert integration.BLOCK.sub("", c2_integration.BLOCK.sub("", html)) == expected, page
 
 assert video_detail_count == 182
 assert counts == Counter(row["card_id"] for row in rows)
@@ -145,7 +146,7 @@ for path in git("diff", "--name-only", "--no-renames", "-z", base).split("\0"):
     suffix = Path(path).suffix.lower()
     assert suffix not in {".mp4", ".vtt", ".srt"}, path
     if suffix in {".webp", ".jpg"}:
-        assert path.startswith("assets/videos-v1/posters/"), path
+        assert path.startswith(("assets/videos-v1/posters/", "assets/videos-c-v2/posters/")), path
 cards = json.loads((ROOT / "data/topic-cards.json").read_text())
 original = json.loads(git("show", f"{base}:data/topic-cards.json"))
 mindmap_urls = {

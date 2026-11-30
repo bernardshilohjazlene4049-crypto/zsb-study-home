@@ -414,7 +414,7 @@ test("tests/videos-v1.py 为网络页的导图模块脚本精确补齐 expected"
   assert.match(source, /wl_page_key = WL_PAGE_STUDY_KEYS\.get\(page\)/);
   assert.match(source, /network_mindmap_key = WL_PAGE_STUDY_KEYS\.get\(page\)/);
   assert.match(source, /network-mindmaps\.js/);
-  assert.match(source, /integration\.BLOCK\.sub\("", html\) == expected/);
+  assert.match(source, /integration\.BLOCK\.sub\("", c2_integration\.BLOCK\.sub\("", html\)\) == expected/);
 });
 
 const WL_PAGE_PATHS = WL_PAGE_ROWS.map((row) => fileURLToPath(new URL(`../${row.page}`, import.meta.url)));

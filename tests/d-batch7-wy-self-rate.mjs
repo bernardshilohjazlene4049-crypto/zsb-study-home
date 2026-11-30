@@ -427,7 +427,7 @@ test("tests/videos-v1.py 只为第 1 章 4 个有 v1 的页面补充 expected �
   assert.deepEqual(entries, WY_PAGE_ROWS.filter((row) => row.videosV1).map((row) => [row.page, row.pageKey]));
   assert.match(source, /wy_page_key = WY_PAGE_STUDY_KEYS\.get\(page\)/);
   assert.match(source, /data-page="\{wy_page_key\}" data-subject="web_design"/);
-  assert.match(source, /integration\.BLOCK\.sub\("", html\) == expected/);
+  assert.match(source, /integration\.BLOCK\.sub\("", c2_integration\.BLOCK\.sub\("", html\)\) == expected/);
 });
 
 const WY_PAGE_PATHS = WY_PAGE_ROWS.map((row) => fileURLToPath(new URL(`../${row.page}`, import.meta.url)));

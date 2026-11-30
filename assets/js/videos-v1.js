@@ -16,7 +16,7 @@
 
   function openFromHash() {
     const id = location.hash.slice(1);
-    if (!id.startsWith("videos-v1") && !id.startsWith("videos-gs45-v1")) return;
+    if (!id.startsWith("videos-v1") && !id.startsWith("videos-gs45-v1") && !id.startsWith("videos-c-v2")) return;
     const section = document.getElementById(id);
     if (section?.matches(".v1-videos")) section.open = true;
   }
