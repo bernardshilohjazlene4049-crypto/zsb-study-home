@@ -30,8 +30,8 @@ const redirectPages = new Set([
   "wy/html5/intro.html"
 ]);
 
-test("151 个页面均有绝对 canonical、模块和状态元信息（已剔除 26 个非考纲 JS/API 页）", () => {
-  assert.equal(pages.length, 151);
+test("158 个页面均有绝对 canonical、模块和状态元信息（已剔除 26 个非考纲 JS/API 页）", () => {
+  assert.equal(pages.length, 158);
   for (const file of pages) {
     const name = rel(file);
     const h = head(read(file));
