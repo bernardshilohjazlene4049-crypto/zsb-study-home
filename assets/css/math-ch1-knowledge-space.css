@@ -1,0 +1,37 @@
+.ks-page [hidden] { display: none !important; }
+.ks-container { max-width: 1280px; margin-inline: auto; }
+.ks-panel { border: 1px solid #cbd5e1; border-radius: 18px; padding: clamp(12px, 2vw, 24px); background: #fff; color: #172b43; }
+.ks-panel h2 { margin: 0 0 12px; font-size: 1.25rem; }
+.ks-panel h3 { margin: 0 0 10px; font-size: 1rem; line-height: 1.5; }
+.ks-panel p { line-height: 1.6; }
+.ks-links, .ks-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ks-page .ks-links a, .ks-group a { color: #174b84; text-decoration: underline; text-underline-offset: 3px; }
+.ks-page .ks-links a { padding: 8px 0; }
+.ks-controls button { font: inherit; min-height: 44px; padding: 8px 14px; border: 1px solid #73849b; border-radius: 9px; color: #172b43; background: #fff; cursor: pointer; }
+.ks-controls button[aria-pressed="true"] { color: #fff; background: #234c78; border-color: #234c78; }
+.ks-controls button:disabled { color: #475569; background: #e2e8f0; cursor: default; }
+.ks-page a:focus-visible, .ks-page button:focus-visible { outline: 3px solid #1458aa; outline-offset: 3px; }
+.ks-skip { position: absolute; z-index: 10000; top: 8px; left: 8px; transform: translateY(-180%); background: #fff; color: #172b43; padding: 12px; }
+.ks-skip:focus { transform: none; }
+.ks-stage { position: relative; isolation: isolate; width: 100%; height: clamp(460px, 58vw, 650px); margin: 12px 0 24px; overflow: hidden; border: 1px solid #cbd5e1; border-radius: 14px; background: #eef4fb; touch-action: none; user-select: none; cursor: grab; }
+.ks-stage:active { cursor: grabbing; }
+.ks-stage canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.ks-labels { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.ks-node-label { position: absolute; transform: translate(-50%, 0); width: max-content; max-width: min(220px, 30%); padding: 4px 7px; border: 1px solid #7088a5; border-radius: 7px; color: #162d46; background: #fff; font-size: 13px; font-weight: 600; line-height: 1.35; text-align: center; overflow-wrap: anywhere; pointer-events: auto; cursor: pointer; }
+.ks-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ks-group { border: 1px solid #cbd5e1; border-top: 4px solid var(--ks-group-color, #2563a3); border-radius: 12px; padding: 12px; min-width: 0; background: #f8fafc; }
+.ks-group[data-section="math.ch1.s2"] { --ks-group-color: #0d766e; }
+.ks-group[data-section="math.ch1.s3"] { --ks-group-color: #98601c; }
+.ks-group ul { list-style: none; padding: 0; margin: 0; }
+.ks-group li + li { border-top: 1px solid #dbe4ee; }
+.ks-group a { display: flex; align-items: center; min-height: 44px; padding: 8px 2px; line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .ks-groups { grid-template-columns: minmax(0, 1fr); }
+  .ks-stage { height: 450px; }
+  .ks-node-label { font-size: 12px; max-width: 31%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks-page *, .ks-page *::before, .ks-page *::after { scroll-behavior: auto !important; }
+  .ks-stage { display: none; }
+  .ks-skip { transition: none; }
+}
