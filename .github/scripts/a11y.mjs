@@ -13,6 +13,7 @@ const PAGES = [
   "notes/index.html", "notes/network.html", "notes/web.html", "notes/map.html", "notes/sources.html",
   "notes/network-review.html#n11-rip-distance-vector", "notes/web-review.html#form-structure-ownership",
   "study/index.html", "study/overview.html", "search.html",
+  "study/ks-math.html", "study/ks-c.html", "study/ks-jsj.html", "study/ks-yy.html", "study/ks-wy.html", "study/ks-wl.html",
   "study/graph.html", "study/index.html#/mistakes", "tower/index.html", "search.html?q=极限", "search.html?q=RIP"
 ];
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});

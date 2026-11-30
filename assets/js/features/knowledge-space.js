@@ -359,12 +359,15 @@ export function mountKnowledgeSpace(root, loadThree = () => import("../vendor/th
     finally { if (current === token) show3D.disabled = unavailable || reduced.matches; }
   };
   const groupOptions = new Map(nodes.map((node) => [node.group, node.groupTitle]));
+  const chapterDefault = root.dataset.ksDefaultGroup === "first";
+  if (chapterDefault) group = nodes[0].group;
   if (groupOptions.size > 1) {
     const label = doc.createElement("label"); label.textContent = "3D 分组：";
     selector = doc.createElement("select");
-    for (const [value, text] of [["", "全部"], ...groupOptions]) {
+    for (const [value, text] of [["", chapterDefault ? "全科" : "全部"], ...groupOptions]) {
       const option = doc.createElement("option"); option.value = value; option.textContent = text; selector.append(option);
     }
+    selector.value = group;
     label.append(selector); get("ks-view-controls").append(label);
     selector.addEventListener("change", () => { group = selector.value; space?.setGroup(group); });
   }

@@ -276,6 +276,7 @@ def build():
   <div class="site-container">
     <section class="page-hero page-hero--compact" aria-labelledby="page-title">
       <h1 class="page-title" id="page-title">计算机网络</h1>
+      <a class="sh-btn" href="../study/ks-wl.html">计算机网络 3D 知识空间</a>
     </section>
   </div>
 </main>

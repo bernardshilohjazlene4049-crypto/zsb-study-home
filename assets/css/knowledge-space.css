@@ -36,3 +36,14 @@
 .ks-controls select { font: inherit; min-height: 44px; max-width: 100%; padding: 8px; border: 1px solid #73849b; border-radius: 9px; background: #fff; color: #172b43; }
 .ks-group:nth-child(3n + 2) { --ks-group-color: #0d766e; }
 .ks-group:nth-child(3n + 3) { --ks-group-color: #98601c; }
+
+/* Subject directories: keep the list first in DOM and beside the optional scene on wide screens. */
+[data-ks-default-group] .ks-group h2 { font-size: 1rem; line-height: 1.5; }
+[data-ks-default-group] #ks-list:focus-visible { outline: 3px solid #1458aa; outline-offset: 3px; }
+[data-ks-default-group]:has(> #ks-view:not([hidden])) #ks-list { max-height: 16rem; overflow: auto; padding: 5px; }
+@media (min-width: 761px) {
+  [data-ks-default-group]:has(> #ks-view:not([hidden])) { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+  [data-ks-default-group] > #ks-space-title, [data-ks-default-group] > #ks-controls, [data-ks-default-group] > #ks-status { grid-column: 1 / -1; }
+  [data-ks-default-group]:has(> #ks-view:not([hidden])) #ks-list { max-height: 650px; }
+  [data-ks-default-group]:has(> #ks-view:not([hidden])) #ks-list .ks-groups { grid-template-columns: minmax(0, 1fr); }
+}
