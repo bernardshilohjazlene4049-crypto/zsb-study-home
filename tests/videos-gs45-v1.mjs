@@ -136,7 +136,7 @@ function attributes(source) {
   return Object.fromEntries([...source.matchAll(/([\w-]+)="([^"]*)"/gu)].map((match) => [match[1], match[2]]));
 }
 
-test("gs45 has 14 independent draft blocks and no videos-v1 integration marker", () => {
+test("gs45 has 14 independent blocks and no videos-v1 integration marker", () => {
   assert.equal(count(html, /<!-- videos-gs45-v1:start -->/gu), 14);
   assert.equal(count(html, /<!-- videos-gs45-v1:end -->/gu), 14);
   assert.equal(count(html, /<!-- videos-v1:start -->/gu), 0);
@@ -160,12 +160,12 @@ test("13 point blocks match the release manifest and sit between kdvideo and cor
     const detail = details[index];
     assert.equal(Number(detail[1]), number);
     const attrs = attributes(detail[2]);
-    assert.equal(attrs["data-release"], "draft");
+    assert.equal(attrs["data-release"], "published");
     assert.equal(attrs["data-preview"], "none");
     assert.equal(attrs["data-download-base"], PUBLIC_BASE);
     assert.match(detail[2], /\bdata-pagefind-ignore(?:\s|$)/u);
     const body = detail[3];
-    assert.match(body, /^<summary>新版考点讲解视频（1） · 待发布<\/summary>\n<p class="v1-notice">视频待发布，发布后可在此播放。<\/p>\n<ul>\n<li /u);
+    assert.match(body, /^<summary>新版考点讲解视频（1）<\/summary>\n<ul>\n<li /u);
     const li = body.match(/<li ([^>]+)><div><span class="v1-title">([^<]+)<\/span> <span class="v1-time">([^<]+)<\/span><\/div><\/li>/u);
     assert.ok(li, `${expected.id} has one title row`);
     const item = attributes(li[1]);
