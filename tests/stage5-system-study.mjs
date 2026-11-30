@@ -9,6 +9,7 @@ import {
   stemLead,
   bindCodeCopyButtons
 } from "../assets/js/shell/system-study.js";
+import "./e2-review.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const readJson = (rel) => JSON.parse(readFileSync(path.join(root, rel), "utf8"));
@@ -58,7 +59,7 @@ test("知识卡的视频秒级片段、字幕轨与速记图路径均真实存�
   assert.ok(clipCount >= 80, `视频秒级片段数量应充足: ${clipCount}`);
 });
 
-test("课堂复习节点可正确映射回科目标准知识点 ID", () => {
+test("课堂复习卡保留独立知识点 ID，不再按科目顺序错误回退", () => {
   const topicsDoc = readJson("data/topics.json");
   const cardsDoc = readJson("data/topic-cards.json");
   const fakeModel = {
@@ -67,8 +68,13 @@ test("课堂复习节点可正确映射回科目标准知识点 ID", () => {
     topicsOfSubject: (sid) => topicsDoc.topics.filter((t) => t.subject_id === sid)
   };
   assert.equal(resolveCanonicalTopicId(cardsDoc.cards["math.domain"], fakeModel), "math.domain");
+  const reviewCards = Object.values(cardsDoc.cards).filter((card) => card.id.startsWith("review:"));
+  assert.equal(reviewCards.length, 36);
+  for (const card of reviewCards) {
+    assert.equal(resolveCanonicalTopicId(card, fakeModel), card.id, `${card.id} 应保留自身 ID`);
+  }
   const ripId = resolveCanonicalTopicId(cardsDoc.cards["review:n11-rip-distance-vector"], fakeModel);
-  assert.equal(fakeModel.topicById.has(ripId), true);
+  assert.notEqual(ripId, "net.s38");
 });
 
 test("高数与网络知识卡包含提纯后的直观理解、课堂真题与四选一自测，且闯关与题内判分接口导出完整", () => {
@@ -112,4 +118,185 @@ test("C 语言第 1–9 章 27 节讲义锚点、遮挡填空、矢量导图与�
     assert.equal(cp.quizzes[0].options.length, 4, `${cp.id} 第 1 题应含 4 个选项`);
     assert.equal(cp.quizzes[1].options.length, 4, `${cp.id} 第 2 题应含 4 个选项`);
   }
+});
+
+test("E2-A 讲义页 63 条齐套数据与 topic-cards 页面集合一致，链接目标均存在", async () => {
+  const { TOPIC_KIT_E2_BY_ID } = await import("../assets/js/features/topic-kit-e2-data.js");
+  const { TOPIC_KIT_BY_ID } = await import("../assets/js/features/topic-kit-data.js");
+  const cards = readJson("data/topic-cards.json").cards || {};
+  const expectedIds = Object.entries(cards)
+    .filter(([id, card]) => /^wy\/(?:html|html5|css)\//.test(card.page || card.url || card.legacy_url || "") || id === "english.yy5.guide")
+    .map(([id]) => id)
+    .sort();
+  const actualIds = Object.entries(TOPIC_KIT_E2_BY_ID).filter(([, entry]) => entry.batch === "E2-A").map(([id]) => id).sort();
+
+  assert.equal(actualIds.length, 63);
+  assert.deepEqual(actualIds, expectedIds);
+  assert.equal(actualIds.some((id) => Object.hasOwn(TOPIC_KIT_BY_ID, id)), false);
+
+  const mindmapCounts = Object.values(TOPIC_KIT_E2_BY_ID).filter((entry) => entry.batch === "E2-A").reduce((counts, entry) => {
+    counts[entry.mindmap.status] = (counts[entry.mindmap.status] || 0) + 1;
+    return counts;
+  }, {});
+  assert.deepEqual(mindmapCounts, { "有": 63 });
+
+  const assertHref = (href, label) => {
+    if (!href) return;
+    const [file, fragment] = href.split("#", 2);
+    const targetPath = path.join(root, file);
+    assert.equal(existsSync(targetPath), true, `${label} 文件不存在：${file}`);
+    if (fragment) {
+      const source = readFileSync(targetPath, "utf8");
+      const escaped = fragment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      assert.match(source, new RegExp(`(?:id|name)=["']${escaped}["']`),
+        `${label} fragment 不存在：#${fragment}`);
+    }
+  };
+
+  for (const [topicId, entry] of Object.entries(TOPIC_KIT_E2_BY_ID).filter(([, entry]) => entry.batch === "E2-A")) {
+    for (const key of ["mindmap", "video", "lecture", "practice"]) {
+      const resource = entry[key];
+      assertHref(resource?.href, `${topicId}.${key}`);
+      assertHref(resource?.visualHref, `${topicId}.${key}.visualHref`);
+      for (const extra of resource?.extraLinks || []) assertHref(extra.href, `${topicId}.${key}.extraLink`);
+    }
+    for (const extra of entry.extraLinks || []) assertHref(extra.href, `${topicId}.extraLink`);
+  }
+});
+
+test("E2-A 齐套条在讲义页 slot 后幂等挂载，E1 页面不挂载且不增加打卡按钮", async () => {
+  const { mountLectureTopicKitE2 } = await import("../assets/js/features/topic-kit-e2.js");
+
+  class FakeClassList {
+    constructor(owner) { this.owner = owner; }
+    _set() { return new Set(String(this.owner.className || "").split(/\s+/).filter(Boolean)); }
+    add(name) { const values = this._set(); values.add(name); this.owner.className = [...values].join(" "); }
+    remove(name) { const values = this._set(); values.delete(name); this.owner.className = [...values].join(" "); }
+    contains(name) { return this._set().has(name); }
+    toggle(name, force) {
+      const values = this._set();
+      const shouldAdd = force === undefined ? !values.has(name) : Boolean(force);
+      if (shouldAdd) values.add(name); else values.delete(name);
+      this.owner.className = [...values].join(" ");
+      return shouldAdd;
+    }
+  }
+
+  class FakeElement {
+    constructor(tagName, ownerDocument) {
+      this.tagName = tagName.toUpperCase();
+      this.ownerDocument = ownerDocument;
+      this.children = [];
+      this.parentNode = null;
+      this.dataset = {};
+      this.attributes = {};
+      this.className = "";
+      this.textContent = "";
+      this.classList = new FakeClassList(this);
+    }
+    appendChild(child) {
+      child.parentNode = this;
+      this.children.push(child);
+      return child;
+    }
+    append(...children) { children.forEach((child) => this.appendChild(child)); }
+    prepend(child) { child.parentNode = this; this.children.unshift(child); }
+    insertAdjacentElement(position, element) {
+      assert.equal(position, "afterend");
+      const parent = this.parentNode;
+      const index = parent.children.indexOf(this);
+      element.parentNode = parent;
+      parent.children.splice(index + 1, 0, element);
+      return element;
+    }
+    setAttribute(name, value) { this.attributes[name] = String(value); }
+    querySelectorAll(selector) {
+      const matches = (node) => {
+        if (selector === "button") return node.tagName === "BUTTON";
+        if (selector === ".zsb-topic-rate") return node.classList.contains("zsb-topic-rate");
+        if (selector === '.e2-topic-kit[data-e2-topic-kit="1"]') {
+          return node.classList.contains("e2-topic-kit") && node.dataset.e2TopicKit === "1";
+        }
+        return false;
+      };
+      const found = [];
+      const visit = (node) => {
+        for (const child of node.children) {
+          if (matches(child)) found.push(child);
+          visit(child);
+        }
+      };
+      visit(this);
+      return found;
+    }
+  }
+
+  class FakeDocument {
+    constructor(withSlot = true) {
+      this.head = new FakeElement("head", this);
+      this.main = new FakeElement("main", this);
+      this.slot = withSlot ? new FakeElement("div", this) : null;
+      if (this.slot) {
+        this.slot.className = "sys-lecture-slot";
+        this.main.appendChild(this.slot);
+      }
+      this.listeners = new Map();
+    }
+    createElement(tagName) { return new FakeElement(tagName, this); }
+    querySelector(selector) {
+      if (selector === "main") return this.main;
+      if (selector === ".sys-lecture-slot") return this.slot;
+      if (selector === 'link[data-e1-topic-kit-style="1"]') {
+        return this.head.children.find((node) => node.tagName === "LINK" && node.dataset.e1TopicKitStyle === "1") || null;
+      }
+      return null;
+    }
+    querySelectorAll(selector) {
+      return [
+        ...this.head.querySelectorAll(selector),
+        ...this.main.querySelectorAll(selector)
+      ];
+    }
+    addEventListener(name, callback) {
+      const list = this.listeners.get(name) || [];
+      list.push(callback);
+      this.listeners.set(name, list);
+    }
+  }
+
+  const doc = new FakeDocument(true);
+  const rootUrl = new URL("https://example.test/");
+  assert.equal(mountLectureTopicKitE2({ doc, rel: "wy/css/intro.html", root: rootUrl }), 1);
+  const kits = doc.querySelectorAll('.e2-topic-kit[data-e2-topic-kit="1"]');
+  assert.equal(kits.length, 1);
+  const kit = kits[0];
+  assert.equal(kit.dataset.topicId, "web.css.intro");
+  assert.equal(kit.attributes.role, "group");
+  assert.equal(kit.attributes["aria-label"], "五项学习齐套清单：web.css.intro");
+  assert.deepEqual(kit.children.map((item) => item.children[0].textContent),
+    ["思维导图", "讲义视频", "讲义", "练习 / 可视化", "打卡状态"]);
+  assert.equal(doc.main.children.indexOf(kit), doc.main.children.indexOf(doc.slot) + 1);
+  assert.equal(kit.querySelectorAll("button").length, 0);
+  assert.equal(kit.querySelectorAll(".zsb-topic-rate").length, 0);
+
+  const checkinValue = kit.children[4].children[1].children[0];
+  assert.equal(checkinValue.attributes.role, "status");
+  assert.equal(checkinValue.attributes["aria-live"], "polite");
+  assert.equal(mountLectureTopicKitE2({ doc, rel: "wy/css/intro.html", root: rootUrl }), 0);
+  assert.equal(doc.head.children.filter((node) => node.tagName === "LINK").length, 1);
+
+  const e1Doc = new FakeDocument(true);
+  assert.equal(mountLectureTopicKitE2({ doc: e1Doc, rel: "gs/gs1.html", root: rootUrl }), 0);
+  assert.equal(e1Doc.querySelectorAll('.e2-topic-kit[data-e2-topic-kit="1"]').length, 0);
+});
+
+test("lecture.js 在 system-study 控制器就绪后动态挂载 E2-A，失败静默处理", () => {
+  const source = readFileSync(path.join(root, "assets/js/shell/lecture.js"), "utf8");
+  const controllerReady = source.indexOf("sysController = ctrl;");
+  const e2Import = source.indexOf('void import("../features/topic-kit-e2.js")');
+  assert.ok(controllerReady >= 0 && e2Import > controllerReady, "E2-A import 应位于 sysController 赋值之后");
+  assert.match(source, /mountLectureTopicKitE2\(\{ doc: document, rel, root: shell\.root \}\)/u);
+  assert.doesNotMatch(source, /root: base/u);
+  assert.match(source, /void import\("\.\.\/features\/topic-kit-e2\.js"\)/u);
+  assert.match(source, /\.catch\(\(\) => \{\}\);/u);
 });

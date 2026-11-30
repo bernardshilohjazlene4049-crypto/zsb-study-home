@@ -1,4 +1,5 @@
 import { mapLearningTopics } from "./topic-merges.js";
+import { resolveReviewTopicCompatibility } from "./review-topic-compat.js";
 import { siteUrl } from "../core/paths.js";
 import { LEARNER_ID } from "../core/schema.js";
 import { createId, draftId, markId, mistakeId, playbackId, progressId } from "../core/ids.js";
@@ -38,6 +39,7 @@ export async function loadLearningState() {
 }
 
 export function withResolvedTopics(learning, merged = {}) {
+  learning = resolveReviewTopicCompatibility(learning);
   learning = mapLearningTopics(learning, merged);
   const attempts = (learning.attempts || []).map(enrichTopicIds);
   const mistakes = (learning.mistakes || []).map(enrichTopicIds);

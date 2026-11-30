@@ -2280,6 +2280,24 @@
       "video_section": "gs/gs1.html#videos-v1-gs1-1-2",
       "video_clips": [
         {
+          "title": "考点精讲：定义域",
+          "url": "gs/gs1/kdvideos/kd1-domain.mp4",
+          "poster": "gs/gs1/kdposters/kd1.jpg",
+          "vtt": "gs/gs1/kdvideos/kd1-domain.vtt",
+          "start_sec": 0,
+          "end_sec": 177,
+          "label": "00:00–02:57"
+        },
+        {
+          "title": "第一步",
+          "url": "gs/gs1/kdvideos/kd1-domain.mp4",
+          "poster": "gs/gs1/kdposters/kd1.jpg",
+          "vtt": "gs/gs1/kdvideos/kd1-domain.vtt",
+          "start_sec": 71,
+          "end_sec": 177,
+          "label": "01:11–02:57"
+        },
+        {
           "title": "第1集 00:31–01:56 定义域判断与例题",
           "url": "gs/videos/1.mp4",
           "poster": "gs/posters/1.jpg",
@@ -4733,7 +4751,7 @@
       "illus": "wl/illus/net-06-classify.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第1章 IP 地址基础与分类（选择题）",
         "branch": [
           "第1章 IP 地址基础与分类（选择题）",
@@ -4830,7 +4848,7 @@
       "illus": "wl/illus/net-06-classify.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第1章 IP 地址基础与分类（选择题）",
         "branch": [
           "第1章 IP 地址基础与分类（选择题）",
@@ -4944,7 +4962,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第1章 IP 地址基础与分类（选择题）",
         "branch": [
           "第1章 IP 地址基础与分类（选择题）",
@@ -5039,7 +5057,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第1章 IP 地址基础与分类（选择题）",
         "branch": [
           "第1章 IP 地址基础与分类（选择题）",
@@ -5154,7 +5172,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第1章 IP 地址基础与分类（选择题）",
         "branch": [
           "第1章 IP 地址基础与分类（选择题）",
@@ -5234,7 +5252,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第1章 IP 地址基础与分类（选择题）",
         "branch": [
           "第1章 IP 地址基础与分类（选择题）",
@@ -5313,7 +5331,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第2章 CIDR、网络前缀与地址块",
         "branch": [
           "第2章 CIDR、网络前缀与地址块",
@@ -5392,7 +5410,7 @@
       "illus": "wl/illus/net-02-cidr.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第2章 CIDR、网络前缀与地址块",
         "branch": [
           "第2章 CIDR、网络前缀与地址块",
@@ -5470,7 +5488,7 @@
       "illus": "wl/illus/net-02-cidr.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第2章 CIDR、网络前缀与地址块",
         "branch": [
           "第2章 CIDR、网络前缀与地址块",
@@ -5550,7 +5568,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第2章 CIDR、网络前缀与地址块",
         "branch": [
           "第2章 CIDR、网络前缀与地址块",
@@ -5630,7 +5648,7 @@
       "illus": "wl/illus/net-02-cidr.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第2章 CIDR、网络前缀与地址块",
         "branch": [
           "第2章 CIDR、网络前缀与地址块",
@@ -5708,7 +5726,7 @@
       "illus": "wl/illus/net-01-and.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第2章 CIDR、网络前缀与地址块",
         "branch": [
           "第2章 CIDR、网络前缀与地址块",
@@ -5786,7 +5804,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第2章 CIDR、网络前缀与地址块",
         "branch": [
           "第2章 CIDR、网络前缀与地址块",
@@ -5864,7 +5882,7 @@
       "illus": "wl/illus/net-04-subnet.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第3章 子网划分与地址分配",
         "branch": [
           "第3章 子网划分与地址分配",
@@ -5942,7 +5960,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第3章 子网划分与地址分配",
         "branch": [
           "第3章 子网划分与地址分配",
@@ -6020,7 +6038,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第3章 子网划分与地址分配",
         "branch": [
           "第3章 子网划分与地址分配",
@@ -6100,7 +6118,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第3章 子网划分与地址分配",
         "branch": [
           "第3章 子网划分与地址分配",
@@ -6180,7 +6198,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第3章 子网划分与地址分配",
         "branch": [
           "第3章 子网划分与地址分配",
@@ -6259,7 +6277,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第3章 子网划分与地址分配",
         "branch": [
           "第3章 子网划分与地址分配",
@@ -6339,7 +6357,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第3章 子网划分与地址分配",
         "branch": [
           "第3章 子网划分与地址分配",
@@ -6418,7 +6436,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第3章 子网划分与地址分配",
         "branch": [
           "第3章 子网划分与地址分配",
@@ -6497,7 +6515,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第3章 子网划分与地址分配",
         "branch": [
           "第3章 子网划分与地址分配",
@@ -6595,7 +6613,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第4章 IPv4 数据报分片",
         "branch": [
           "第4章 IPv4 数据报分片",
@@ -6675,7 +6693,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第4章 IPv4 数据报分片",
         "branch": [
           "第4章 IPv4 数据报分片",
@@ -6755,7 +6773,7 @@
       "illus": "wl/illus/net-05-fragment.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第4章 IPv4 数据报分片",
         "branch": [
           "第4章 IPv4 数据报分片",
@@ -6835,7 +6853,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第5章 IPv6",
         "branch": [
           "第5章 IPv6",
@@ -6913,7 +6931,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第5章 IPv6",
         "branch": [
           "第5章 IPv6",
@@ -6993,7 +7011,7 @@
       "illus": "wl/illus/net-07-ipv6.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第5章 IPv6",
         "branch": [
           "第5章 IPv6",
@@ -7071,7 +7089,7 @@
       "illus": "wl/illus/net-03-aggregate.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#network-map",
+        "url": "notes/map.html#network",
         "label": "计算机网络知识路径 · 第6章 路由聚合（路由汇总）",
         "branch": [
           "第6章 路由聚合（路由汇总）",
@@ -7833,7 +7851,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -7906,7 +7924,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -7979,7 +7997,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8052,7 +8070,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8125,7 +8143,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8198,7 +8216,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8271,7 +8289,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8344,7 +8362,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8417,7 +8435,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8490,7 +8508,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8563,7 +8581,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8636,7 +8654,7 @@
       "illus": "wy/illus/web-04-box.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8709,7 +8727,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8782,7 +8800,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8855,7 +8873,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -8928,7 +8946,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9001,7 +9019,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9074,7 +9092,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9147,7 +9165,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9220,7 +9238,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9293,7 +9311,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9366,7 +9384,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9439,7 +9457,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9512,7 +9530,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9585,7 +9603,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9658,7 +9676,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9731,7 +9749,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9804,7 +9822,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9877,7 +9895,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -9950,7 +9968,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -10023,7 +10041,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -10096,7 +10114,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -10169,7 +10187,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -10242,7 +10260,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · CSS / CSS3 课页",
         "branch": [
           "CSS / CSS3 课页",
@@ -10315,7 +10333,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -10388,7 +10406,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -10461,7 +10479,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -10534,7 +10552,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -10607,7 +10625,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -10680,7 +10698,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -10753,7 +10771,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -10826,7 +10844,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -10899,7 +10917,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -10972,7 +10990,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -11045,7 +11063,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -11118,7 +11136,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -11191,7 +11209,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -11264,7 +11282,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -11337,7 +11355,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -11410,7 +11428,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -11483,7 +11501,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -11556,7 +11574,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -11727,7 +11745,7 @@
       "illus": "wy/illus/web-10-quiz.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML 基础课页",
         "branch": [
           "HTML 基础课页",
@@ -11800,7 +11818,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML5 课页",
         "branch": [
           "HTML5 课页",
@@ -11873,7 +11891,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML5 课页",
         "branch": [
           "HTML5 课页",
@@ -11946,7 +11964,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML5 课页",
         "branch": [
           "HTML5 课页",
@@ -12019,7 +12037,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML5 课页",
         "branch": [
           "HTML5 课页",
@@ -12092,7 +12110,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML5 课页",
         "branch": [
           "HTML5 课页",
@@ -12165,7 +12183,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML5 课页",
         "branch": [
           "HTML5 课页",
@@ -12238,7 +12256,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML5 课页",
         "branch": [
           "HTML5 课页",
@@ -12311,7 +12329,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML5 课页",
         "branch": [
           "HTML5 课页",
@@ -12384,7 +12402,7 @@
       "illus": "",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · HTML5 课页",
         "branch": [
           "HTML5 课页",
@@ -12448,7 +12466,7 @@
       "illus": "wy/illus/web-05-link.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · 课堂截图补充",
         "branch": [
           "课堂截图补充",
@@ -12520,7 +12538,7 @@
       "illus": "wy/illus/web-05-link.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · 课堂截图补充",
         "branch": [
           "课堂截图补充",
@@ -12592,7 +12610,7 @@
       "illus": "wy/illus/web-05-link.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · 课堂截图补充",
         "branch": [
           "课堂截图补充",
@@ -12664,7 +12682,7 @@
       "illus": "wy/illus/web-05-link.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · 课堂截图补充",
         "branch": [
           "课堂截图补充",
@@ -12736,7 +12754,7 @@
       "illus": "wy/illus/web-05-link.webp",
       "video_clips": [],
       "mindmap": {
-        "url": "notes/map.html#web-map",
+        "url": "notes/map.html#web",
         "label": "网页设计知识路径 · 课堂截图补充",
         "branch": [
           "课堂截图补充",
@@ -13163,7 +13181,7 @@
       "chapter_title": "第二板块 三大从句核心体系",
       "title": "名词性从句",
       "order": 1,
-      "url": "yy/index.html#yyvideos",
+      "url": "yy/yy5.html#topic-5",
       "prereq_ids": [
         "english.attributive.basics"
       ],
@@ -13265,7 +13283,7 @@
       "chapter_title": "第二板块 三大从句核心体系",
       "title": "状语从句",
       "order": 1,
-      "url": "yy/index.html#yyvideos",
+      "url": "yy/yy5.html#topic-6",
       "prereq_ids": [
         "english.attributive.basics",
         "english.noun.basics"
