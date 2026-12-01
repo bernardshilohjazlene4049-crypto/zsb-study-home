@@ -145,7 +145,7 @@
     }, { passive: true });
 
     // 全站按 / 键快速进入搜索页（search.html 自身已有聚焦逻辑）
-    if (rel !== "search.html") {
+    if (rel !== "search.html" && rel !== "index.html") {
       d.addEventListener("keydown", function (e) {
         if (e.defaultPrevented || e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
         var tag = (d.activeElement && d.activeElement.tagName) || "";
@@ -170,32 +170,29 @@
     return "";
   })();
   d.documentElement.setAttribute("data-shell-kind", KIND || "plain");
+  d.documentElement.setAttribute("data-shell-page", rel);
 
   window.ZSBShell = { root: ROOT.href, rel: rel, base: base(), kind: KIND, svg: svg };
 
-  function ensureLiquidGlassStyle() {
-    if (!d.querySelector('link[data-shell-style="motion-studio"]')) {
-      var ms = d.createElement("link");
-      ms.rel = "stylesheet";
-      ms.href = new URL("assets/css/motion-studio.css", ROOT).href;
-      ms.setAttribute("data-shell-style", "motion-studio");
-      if (d.head) d.head.appendChild(ms);
+  function appendStudyStyle(name) {
+    var link = d.querySelector('link[data-shell-style="' + name + '"]');
+    if (!link) {
+      link = d.createElement("link");
+      link.rel = "stylesheet";
+      link.href = new URL("assets/css/" + name + ".css", ROOT).href;
+      link.setAttribute("data-shell-style", name);
     }
-    var existing = d.querySelector('link[data-shell-style="liquid-glass"]');
-    if (!existing) {
-      existing = d.createElement("link");
-      existing.rel = "stylesheet";
-      existing.href = new URL("assets/css/liquid-glass.css", ROOT).href;
-      existing.setAttribute("data-shell-style", "liquid-glass");
-    }
-    if (d.head && d.head.lastElementChild !== existing) {
-      d.head.appendChild(existing);
-    }
+    d.head.appendChild(link);
   }
-  ensureLiquidGlassStyle();
+
+  function mountTheme() {
+    appendStudyStyle("motion-studio");
+    appendStudyStyle("linen-cobalt");
+  }
+  mountTheme();
 
   function mountLessonStyles() {
-    if (KIND !== "lecture" || rel.indexOf("wy/") !== 0) return;
+    if (KIND !== "lecture" || !/^(wy|gs)\//.test(rel)) return;
     if (d.querySelector('link[data-shell-style="lesson-upgrade"]')) return;
     var link = d.createElement("link");
     link.rel = "stylesheet";
@@ -204,29 +201,14 @@
     d.head.appendChild(link);
   }
 
-  function mountAmbientOrbs() {
-    if (!d.body || d.querySelector(".lg-ambient")) return;
-    var amb = d.createElement("div");
-    amb.className = "lg-ambient";
-    amb.setAttribute("aria-hidden", "true");
-    amb.innerHTML = '<span class="lg-orb lg-orb--blue1"></span><span class="lg-orb lg-orb--red1"></span><span class="lg-orb lg-orb--blue2"></span><span class="lg-orb lg-orb--red2"></span>';
-    d.body.insertBefore(amb, d.body.firstChild);
-  }
-
   function start() {
     mountLessonStyles();
-    ensureLiquidGlassStyle();
-    mountAmbientOrbs();
+    mountTheme();
     mountChrome();
     var bootMotion = function () {
       import(new URL("assets/js/motion/site-motion.js", ROOT).href)
-        .then(function (m) { m.initSiteMotion(); })
+        .then(function (m) { m.initSiteMotion({ decorateHero: false }); })
         .catch(function () {});
-      if (KIND === "home") {
-        import(new URL("assets/js/motion/scenes-3d.js", ROOT).href)
-          .then(function (m) { return m.mountHeroCrystal3D(); })
-          .catch(function () {});
-      }
     };
     if (window.requestIdleCallback) window.requestIdleCallback(bootMotion, { timeout: 900 });
     else setTimeout(bootMotion, 120);

@@ -297,10 +297,12 @@ function bindQuizCelebrations() {
   });
 }
 
-export function initSiteMotion() {
+export function initSiteMotion({ decorateHero = true } = {}) {
   mountMotionInteractions();
-  mountHeroWaveSvg();
   mountNumericAndFollowerTweens();
-  void mountHeroLottieBadge();
+  if (decorateHero) {
+    mountHeroWaveSvg();
+    void mountHeroLottieBadge();
+  }
   bindQuizCelebrations();
 }

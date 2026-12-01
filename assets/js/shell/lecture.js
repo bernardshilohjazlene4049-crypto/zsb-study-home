@@ -49,7 +49,11 @@ function q(sel) { return sel ? document.querySelector(sel) : null; }
 // 纯数据接口也供 node:test 使用；anchors 包含分区内全部原始 id。
 export function pointTabLabel(id, original = "") {
   const numbered = /^(point|topic)-(\d+)$/.exec(id);
-  if (numbered) return (numbered[1] === "point" ? "考点" : "专题") + cnNumber(Number(numbered[2]));
+  if (numbered) {
+    const label = (numbered[1] === "point" ? "考点" : "专题") + cnNumber(Number(numbered[2]));
+    const title = original.startsWith(label) ? original.slice(label.length).replace(/^[\s:：、·.．-]+/, "") : original;
+    return title.trim() || label;
+  }
   const chapter = /^chapter-(\d+(?:\.\d+)+)$/.exec(id);
   return chapter ? chapter[1] : original;
 }
@@ -328,7 +332,7 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
   const list = el("div", { class: "lx-point-tabs", role: "tablist", "aria-label": "考点切换", "aria-orientation": "horizontal" });
   const arrow = (previous) => el("button", { type: "button", class: "lx-point-arrow", "aria-label": previous ? "上一个考点" : "下一个考点", hidden: true }, [icon(previous ? "chevronLeft" : "chevron", 16)]);
   const left = arrow(true), right = arrow(false);
-  const drawer = el("button", { type: "button", class: "lx-point-directory", "aria-label": "本章目录", "aria-controls": "lx-toc" }, [icon("chevronDown", 18)]);
+  const drawer = el("button", { type: "button", class: "lx-point-directory", "aria-label": "本章目录", "aria-controls": "lx-toc", "aria-expanded": "false" }, [icon("chevronDown", 18)]);
   drawer.addEventListener("click", openToc);
   strip.append(el("strong", { class: "lx-point-switch__label", text: "考点切换" }), left, list, right, drawer);
   // 整条放在 hero 之后；多章长页（≥3章）额外增加「章节速切」条，1 秒定位任意章。
@@ -501,7 +505,10 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
       event.preventDefault();
       activate(panels[index], { historyMode: "replaceState", revealBar: true, focus: true });
     });
-    panel.node.addEventListener("beforematch", () => activate(panel, { historyMode: "replaceState" }));
+    panel.node.addEventListener("beforematch", () => {
+      const historyMode = panelForHash(panels, location.hash) === panel ? null : "replaceState";
+      activate(panel, { historyMode });
+    });
     let head = panel.node.querySelector(":scope > .topic-header, :scope > .chapter-heading, :scope > .chapter-top, :scope > .mind-head, :scope > .route-heading, :scope > .reference-heading, :scope > .index-head");
     if (!head) {
       const title = panel.node.querySelector("h2, h3");
@@ -521,7 +528,7 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
   list.addEventListener("scroll", updateOverflow, { passive: true });
   new ResizeObserver(() => { if (active) showTab(active); else updateOverflow(); }).observe(list);
 
-  function navigateHash({ focus = false } = {}) {
+  function navigateHash({ focus = false, revealContent = false } = {}) {
     cancelAnimationFrame(routeFrame);
     routeFrame = requestAnimationFrame(() => {
       const panel = panelForHash(panels, location.hash);
@@ -533,6 +540,12 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
       if (target) {
         for (let ancestor = target.parentElement; ancestor && ancestor !== panel?.node; ancestor = ancestor.parentElement) {
           if (ancestor.tagName === "DETAILS") ancestor.open = true;
+        }
+        if (revealContent) {
+          const material = target.querySelector("[data-gs-source]") || target;
+          if (!material.getClientRects().length) {
+            sk.body.querySelector('[data-view-mode="all"][aria-pressed="false"]')?.click();
+          }
         }
         alignTarget(target, focus);
       }
@@ -549,9 +562,9 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
     event.preventDefault();
     // 旧讲义的平滑滚动处理不能在分区切换前抢先定位。
     event.stopPropagation();
-    if (sk.toc.classList.contains("is-open")) closeToc();
+    if (sk.toc.classList.contains("is-open")) closeToc({ restoreFocus: false });
     history.pushState(null, "", url.hash);
-    navigateHash({ focus: true });
+    navigateHash({ focus: true, revealContent: Boolean(a.closest(".gs1-hero-links, .gs1-point-jumps")) });
   }, true);
   // hash-scroll 将既有校正窗口交给标签控制器，避免两个定位器互相拉动。
   globalThis.zsbHashScroll?.setNavigator(navigateHash);
@@ -636,8 +649,28 @@ export async function mount(shell) {
   const backdrop = el("div", { class: "lx-backdrop", hidden: true });
   document.body.append(backdrop);
   let lastFocus = null;
-  const openToc = () => { lastFocus = document.activeElement; drawer.classList.add("is-open"); backdrop.hidden = false; document.documentElement.classList.add("lx-lock"); drawer.querySelector(".lx-toc__close")?.focus(); };
-  const closeToc = () => { drawer.classList.remove("is-open"); backdrop.hidden = true; document.documentElement.classList.remove("lx-lock"); lastFocus?.focus?.(); };
+  const openToc = (event) => {
+    lastFocus = event.currentTarget;
+    // Put both fixed elements above the lecture layout's stacking contexts.
+    backdrop.after(drawer);
+    drawer.classList.add("is-open");
+    backdrop.hidden = false;
+    document.documentElement.classList.add("lx-lock");
+    lastFocus.setAttribute("aria-expanded", "true");
+    drawer.querySelector(".lx-toc__close")?.focus();
+  };
+  const closeToc = ({ restoreFocus = true } = {}) => {
+    if (!drawer.classList.contains("is-open")) return;
+    drawer.classList.remove("is-open");
+    backdrop.hidden = true;
+    document.documentElement.classList.remove("lx-lock");
+    sk.grid.prepend(drawer);
+    lastFocus?.setAttribute("aria-expanded", "false");
+    if (restoreFocus) lastFocus?.focus({ preventScroll: true });
+  };
+  matchMedia("(max-width: 820px)").addEventListener("change", (event) => {
+    if (!event.matches) closeToc({ restoreFocus: false });
+  });
   backdrop.addEventListener("click", closeToc);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drawer.classList.contains("is-open")) closeToc(); });
 
@@ -653,7 +686,7 @@ export async function mount(shell) {
   const { close } = renderToc(model, { toc: sk.toc, subjectId, chapterIds, rel, base, cfg, current, extras, onPick: pick });
   close.addEventListener("click", closeToc);
 
-  const tocBtn = el("button", { type: "button", class: "sh-btn lx-bar__toc", "aria-controls": "lx-toc" }, [icon("list", 16), el("span", { text: "本章目录" })]);
+  const tocBtn = el("button", { type: "button", class: "sh-btn lx-bar__toc", "aria-controls": "lx-toc", "aria-expanded": "false" }, [icon("list", 16), el("span", { text: "本章目录" })]);
   tocBtn.addEventListener("click", openToc);
   const pager = el("div", { class: "lx-pager" });
   const crumbSlot = el("div", { class: "lx-bar__crumbs" });

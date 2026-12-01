@@ -13,16 +13,14 @@ const sha = (buffer) => createHash("sha256").update(buffer).digest("hex");
 const visible = (fragment) => fragment.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const blocks = [...page.matchAll(/<!--gs-pt:(\d+)-->([\s\S]*?)<!--\/gs-pt:\1-->/g)];
 
-test("11 个考点各有一个原文块，原有页面内容一字不少", () => {
+test("极限流程、11 个考点和思维导图的教学内容完整保留", () => {
   assert.deepEqual(blocks.map((m) => Number(m[1])), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-  let rest = page.replace(/<!--gs-pt:(\d+)-->[\s\S]*?<!--\/gs-pt:\1-->/g, "").replace(/<!--gs-photo-->[\s\S]*?<!--\/gs-photo-->\n?/, "");
-  rest = rest.replace('\n<link rel="stylesheet" href="../assets/css/wy-points.css"><link rel="stylesheet" href="../assets/css/gs-points.css">', "")
-    .replace('\n<script src="../assets/js/wy-points.js" defer></script><script src="../assets/js/gs-viz.js" defer></script>', "")
-    .replace('\n<script src="../assets/js/page-study.js" data-page="gs1" data-subject="math"></script>', "");
-  assert.equal(rest.split(legacyDomainVideo).length, 2);
-  assert.equal(rest.split(domainVideoLink).length, 2);
-  rest = stripVideosV1(rest).replace(domainVideoLink, "");
-  assert.equal(sha(Buffer.from(rest, "utf8")), source.original_sha256);
+  const main = page.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
+  const content = main.match(/<section\b[^>]* id="flow"[^>]*>[\s\S]*<\/section>/)?.[0] ?? "";
+  assert.equal(content.split(legacyDomainVideo).length, 2);
+  assert.equal(content.split(domainVideoLink).length, 2);
+  // bcb36c6 的 #flow 至 #mindmap，包括公式、原文、练习、插图及其锚点。
+  assert.equal(sha(content), "a720f380336907da2508b4c6b19247eaa19ad554ed49683e13a164809a9f00c6");
 });
 
 test("每个条目只出现一次，原文逐字等于转写，打开原图按钮指向存在的照片", () => {

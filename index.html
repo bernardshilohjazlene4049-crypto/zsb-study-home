@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f8fa">
+  <meta name="theme-color" content="#fbf4ec">
   <link rel="canonical" href="https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/index.html">
   <meta name="description" content="辽宁专升本计算机类学习站：按知识路径学习计算机网络、网页制作等课程，并把课堂原图、例题自测和到期复习连接起来。">
   <title>辽宁专升本 · 计算机类学习站</title>
@@ -41,118 +41,99 @@
 
     <main class="site-main home-main" id="main">
       <div class="home-wrap">
-        <header class="home-hero">
-          <div class="home-hero__body">
-            <h1 class="home-hero__title">复习，从一个知识点开始</h1>
-            <p class="home-hero__lead">搜缩写、题型或章节，直接打开讲解和例题。</p>
+        <div class="home-landing">
+          <header class="home-hero">
+            <h1 class="home-hero__title">备考工作台</h1>
             <form class="home-search" role="search" action="search.html" method="get">
               <label class="sh-sr" for="home-q">搜索知识点、章节、课堂原图和例题</label>
               <span class="home-search__icon" data-icon="search" aria-hidden="true"></span>
-              <input id="home-q" name="q" type="search" placeholder="例如 RIP、CRC、子网掩码" autocomplete="off" enterkeyhint="search" required>
-              <button class="sh-btn sh-btn--primary home-search__submit" type="submit">搜索<span>知识点</span></button>
+              <input id="home-q" name="q" type="search" placeholder="找知识点、讲义或练习" autocomplete="off" enterkeyhint="search" required>
+              <button class="sh-btn sh-btn--primary home-search__submit" type="submit">搜索</button>
             </form>
             <div class="home-search__examples" aria-label="常用搜索" data-pagefind-ignore>
+              <a href="search.html?q=等价无穷小">等价无穷小</a>
               <a href="search.html?q=RIP">RIP</a>
               <a href="search.html?q=CRC">CRC</a>
               <a href="search.html?q=CIDR%20地址块">CIDR 地址块</a>
               <a href="search.html?q=表单归属">表单归属</a>
             </div>
-          </div>
-          <a class="home-hero__example" href="notes/network-review.html#n11-rip-distance-vector" data-pagefind-ignore>
-            <span>知识点示例</span>
-            <strong>RIP 距离向量与路由表更新</strong>
-            <small>计算机网络 / 路由与转发</small>
-          </a>
-        </header>
-
-        <div class="home-grid">
-          <section class="sh-card home-continue" id="continue" aria-labelledby="continue-title">
-            <header class="sh-card__head"><h2 class="sh-card__title" id="continue-title"><span class="sh-ico" data-icon="playCircle" aria-hidden="true"></span><span>继续学习</span></h2></header>
-            <div class="home-continue__body" data-slot="continue" aria-busy="true">
-              <div class="home-start">
-                <span class="home-start__art" data-icon="book" aria-hidden="true"></span>
-                <span class="home-start__copy"><strong>从一门科目开始</strong><span>按顺序复习课堂知识点。</span></span>
-                <a class="sh-btn sh-btn--primary home-start__action" href="#subjects">选择科目</a>
+          </header>
+          <div class="home-grid">
+            <section class="home-continue" id="continue" aria-labelledby="continue-title">
+              <header class="home-section-head"><h2 id="continue-title">继续学习</h2></header>
+              <div class="home-continue__body" data-slot="continue" aria-busy="true">
+                <div class="home-start">
+                  <span class="home-start__art" data-icon="book" aria-hidden="true"></span>
+                  <span class="home-start__copy"><strong>从一门科目开始</strong></span>
+                  <a class="sh-btn home-start__action" href="#subjects">选择科目</a>
+                </div>
               </div>
-            </div>
-          </section>
-          <section class="sh-card home-due" id="due" aria-labelledby="due-title">
-            <header class="sh-card__head"><h2 class="sh-card__title" id="due-title"><span class="sh-ico" data-icon="clock" aria-hidden="true"></span><span>今日到期复习</span><small class="sh-card__sub">（知识点）</small></h2></header>
-            <div data-slot="due"><div class="home-due__empty"><p class="sh-empty-line">完成一次自测后，复习任务会在这里排队。</p><a href="notes/index.html">选择第一个知识点 →</a></div></div>
-          </section>
+            </section>
+            <section class="home-due" id="due" aria-labelledby="due-title">
+              <header class="home-section-head"><h2 id="due-title">今日复习</h2><span class="home-section-count" data-slot="due-count" hidden></span></header>
+              <div data-slot="due"><div class="home-due__empty"><p class="sh-empty-line">自测后，到期知识点会出现在这里。</p></div></div>
+            </section>
+          </div>
         </div>
 
-        <section class="home-notes" id="review-subjects" aria-labelledby="home-notes-title">
-          <div class="home-section-head">
-            <h2 id="home-notes-title">按科目复习</h2>
-            <a class="sh-btn" href="#subjects">全部科目 →</a>
-          </div>
-          <div class="home-notes-grid">
-            <a class="sh-card home-note-card home-note-card--network" href="wl/index.html">
-              <span class="home-note-card__icon" data-icon="network" aria-hidden="true"></span>
-              <div><h3>计算机网络</h3><p>29 个考纲点 · IPv4 分类、CIDR、子网划分与聚合</p></div>
-              <strong>查看目录 →</strong>
-            </a>
-            <a class="sh-card home-note-card home-note-card--web" href="wy/index.html">
-              <span class="home-note-card__icon" data-icon="web" aria-hidden="true"></span>
-              <div><h3>网页设计</h3><p>74 个考纲点 · 纯 HTML + CSS 结构、盒模型与布局</p></div>
-              <strong>查看目录 →</strong>
-            </a>
-          </div>
-        </section>
-
-        <div class="home-utilities" aria-label="资料与记录">
-          <a href="notes/index.html">课堂资料</a>
-          <a href="notes/map.html">学习地图</a>
-          <a href="notes/sources.html">早期课堂原图</a>
-          <a href="study/index.html#settings">本机学习记录备份与恢复</a>
-        </div>
-
-        <section class="sh-card home-map" id="subjects" aria-labelledby="subjects-title">
-          <header class="sh-card__head"><h2 class="sh-card__title" id="subjects-title"><span class="sh-ico" data-icon="layers" aria-hidden="true"></span><span>学习科目地图</span></h2></header>
+        <section class="home-map" id="subjects" aria-labelledby="subjects-title">
+          <header class="home-section-head" id="review-subjects"><h2 id="subjects-title">科目目录</h2><span class="home-section-count">6 门可学</span></header>
+          <div class="home-map__groups">
           <div class="home-map__row">
             <h3 class="home-map__group">公共课</h3>
-            <div class="home-map__list home-map__list--public">
+            <div class="home-map__list">
             <a class="home-subject" href="yy/index.html" data-subject="english">
               <span class="home-subject__icon" data-icon="english" aria-hidden="true"></span>
-              <span class="home-subject__body"><span class="home-subject__name">英语</span><span class="home-subject__meta" data-subject-meta></span></span>
+              <span class="home-subject__body"><span class="home-subject__name">英语</span><span class="home-subject__summary">从句、非谓语与特殊句式</span><span class="home-subject__meta" data-subject-meta></span></span>
               <span class="home-subject__chev" aria-hidden="true"></span>
             </a>
             <a class="home-subject" href="gs/index.html" data-subject="math">
               <span class="home-subject__icon" data-icon="sigma" aria-hidden="true"></span>
-              <span class="home-subject__body"><span class="home-subject__name">高等数学</span><span class="home-subject__meta" data-subject-meta></span></span>
+              <span class="home-subject__body"><span class="home-subject__name">高等数学</span><span class="home-subject__summary">函数极限、多元微分与积分</span><span class="home-subject__meta" data-subject-meta></span></span>
               <span class="home-subject__chev" aria-hidden="true"></span>
             </a>
             <a class="home-subject" href="jsj/index.html" data-subject="computer_basics">
               <span class="home-subject__icon" data-icon="monitor" aria-hidden="true"></span>
-              <span class="home-subject__body"><span class="home-subject__name">计算机基础</span><span class="home-subject__meta" data-subject-meta></span></span>
+              <span class="home-subject__body"><span class="home-subject__name">计算机基础</span><span class="home-subject__summary">计算机系统、SQL 与 Office</span><span class="home-subject__meta" data-subject-meta></span></span>
               <span class="home-subject__chev" aria-hidden="true"></span>
             </a>
             </div>
           </div>
           <div class="home-map__row">
             <h3 class="home-map__group">专业课</h3>
-            <div class="home-map__list home-map__list--pro">
+            <div class="home-map__list">
             <a class="home-subject" href="c/index.html" data-subject="c_language">
               <span class="home-subject__icon" data-icon="code" aria-hidden="true"></span>
-              <span class="home-subject__body"><span class="home-subject__name">C 语言</span><span class="home-subject__meta" data-subject-meta></span></span>
+              <span class="home-subject__body"><span class="home-subject__name">C 语言</span><span class="home-subject__summary">分支循环、数组、函数与指针</span><span class="home-subject__meta" data-subject-meta></span></span>
               <span class="home-subject__chev" aria-hidden="true"></span>
             </a>
-            <a class="home-subject" href="wy/index.html" data-subject="web_design">
+            <a class="home-subject home-note-card--web" href="wy/index.html" data-subject="web_design">
               <span class="home-subject__icon" data-icon="web" aria-hidden="true"></span>
-              <span class="home-subject__body"><span class="home-subject__name">网页设计（含制作基础专题）</span><span class="home-subject__meta" data-subject-meta></span></span>
+              <span class="home-subject__body"><span class="home-subject__name">网页设计</span><span class="home-subject__summary">HTML、CSS 与网页制作基础专题</span><span class="home-subject__meta" data-subject-meta></span></span>
+              <span class="home-subject__chev" aria-hidden="true"></span>
+            </a>
+            <a class="home-subject home-note-card--network" href="wl/index.html" data-subject="network">
+              <span class="home-subject__icon" data-icon="network" aria-hidden="true"></span>
+              <span class="home-subject__body"><span class="home-subject__name">计算机网络</span><span class="home-subject__summary">IPv4、子网划分与路由转发</span><span class="home-subject__meta" data-subject-meta></span></span>
               <span class="home-subject__chev" aria-hidden="true"></span>
             </a>
             <div class="home-subject home-subject--closed" data-subject="database">
               <span class="home-subject__icon" data-icon="db" aria-hidden="true"></span>
               <span class="home-subject__body"><span class="home-subject__name">数据库</span><span class="home-subject__soon">即将开放</span></span>
             </div>
-            <a class="home-subject" href="wl/index.html" data-subject="network">
-              <span class="home-subject__icon" data-icon="network" aria-hidden="true"></span>
-              <span class="home-subject__body"><span class="home-subject__name">计算机网络</span><span class="home-subject__meta" data-subject-meta></span></span>
-              <span class="home-subject__chev" aria-hidden="true"></span>
-            </a>
             </div>
+          </div>
+          </div>
+        </section>
+
+        <section class="home-resources" aria-labelledby="home-resources-title">
+          <header class="home-section-head"><h2 id="home-resources-title">资料与记录</h2></header>
+          <div class="home-utilities">
+            <a href="notes/index.html">课堂资料</a>
+            <a href="notes/map.html">学习地图</a>
+            <a href="notes/sources.html">早期课堂原图</a>
+            <a href="notes/network-review.html#n11-rip-distance-vector">RIP 距离向量示例</a>
+            <a href="study/index.html#settings">学习记录备份与恢复</a>
           </div>
         </section>
       </div>

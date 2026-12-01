@@ -353,9 +353,7 @@ test("正文页记录沿用 zsb-study v1，不另建数据库或第二套打卡�
   assert.doesNotMatch(pageStudy, /localStorage\.setItem/);
 });
 
-test("stage4 原文哈希仍按原规则剥离新增接入脚本", () => {
-  const stage4 = readFileSync(new URL("./stage4-gs-points.mjs", import.meta.url), "utf8");
-  assert.match(stage4, /page-study\.js.*data-page="gs1".*data-subject="math"/);
-  assert.match(stage4, /rest\.split\(legacyDomainVideo\)\.length, 2/);
-  assert.match(stage4, /rest\.split\(domainVideoLink\)\.length, 2/);
+test("第一章页面加载绑定高数科目的自评脚本", () => {
+  const page = readFileSync(new URL("../gs/gs1.html", import.meta.url), "utf8");
+  assert.match(page, /<script\b[^>]*src="\.\.\/assets\/js\/page-study\.js"[^>]*data-page="gs1"[^>]*data-subject="math"/);
 });

@@ -3,96 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#eef2f8">
+  <meta name="theme-color" content="#fbf4ec">
   <meta name="description" content="当前离线，辽宁专升本学习站暂时无法连接网络，可继续访问已缓存的页面与离线实操。">
   <title>当前离线 · 辽宁专升本</title>
   <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./assets/css/liquid-glass.css">
+  <link rel="stylesheet" href="./assets/css/linen-cobalt.css">
   <style>
-    :root {
-      color-scheme: light;
-      --ink: #0f131a;
-      --muted: #47505e;
-      --blue: #1d4ed8;
-      --blue-deep: #1e3a8a;
-      --red: #b91c1c;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    *, *::before, *::after { box-sizing: border-box; }
-    html { min-height: 100%; background-color: #eef2f8; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      min-height: 100dvh;
-      color: var(--ink);
-      background-color: #eef2f8;
-      background-image:
-        radial-gradient(640px circle at 12% 8%, rgba(37, 99, 235, 0.16), transparent 64%),
-        radial-gradient(540px circle at 88% 16%, rgba(220, 38, 38, 0.11), transparent 62%),
-        radial-gradient(600px circle at 20% 88%, rgba(29, 78, 216, 0.10), transparent 65%),
-        linear-gradient(180deg, #f5f8fc 0%, #eaf0f8 100%);
-    }
-    .site-header {
-      height: 60px;
-      background-color: rgba(255, 255, 255, 0.74);
-      background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(244, 248, 254, 0.66));
-      backdrop-filter: blur(26px) saturate(190%);
-      -webkit-backdrop-filter: blur(26px) saturate(190%);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.82);
-      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06), 0 0.5px 0 rgba(15, 23, 42, 0.08);
-    }
-    .site-container { max-width: 1280px; margin: 0 auto; padding: 0 20px; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 680; font-size: 15px; }
-    .brand-mark {
-      width: 26px; height: 26px; border-radius: 9px 13px 11px 13px; position: relative; flex: none;
-      background: radial-gradient(120% 120% at 25% 20%, #2563eb 0, #1d4ed8 46%, #111318 100%);
-      box-shadow: 0 3px 10px rgba(17, 19, 24, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-    }
-    .brand-mark::after { content: ""; position: absolute; left: 7px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.78); }
-    .search-link { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 999px; color: var(--ink); text-decoration: none; }
-    .search-link:hover { background: rgba(255, 255, 255, 0.75); color: var(--blue); }
-    .main { min-height: calc(100dvh - 60px); display: grid; place-items: center; padding: 32px 20px 72px; }
-    .offline-card {
-      width: min(100%, 580px);
-      padding: clamp(26px, 4vw, 40px);
-      border-radius: 24px;
-      text-align: center;
-      background-color: rgba(255, 255, 255, 0.76);
-      background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.90) 0%, rgba(246, 250, 255, 0.64) 100%);
-      backdrop-filter: blur(24px) saturate(190%);
-      -webkit-backdrop-filter: blur(24px) saturate(190%);
-      border: 1px solid rgba(255, 255, 255, 0.88);
-      box-shadow: inset 0 1px 0 #ffffff, 0 18px 44px -10px rgba(15, 23, 42, 0.12), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
-    }
-    .offline-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 12px; font-weight: 700; margin-bottom: 14px; }
-    h1 { font-size: clamp(24px, 3.2vw, 32px); font-weight: 720; letter-spacing: -0.025em; line-height: 1.3; margin: 0 0 12px; color: var(--ink); }
-    .offline-copy { margin: 0 auto 24px; color: var(--muted); font-size: 14px; line-height: 1.75; max-width: 460px; }
-    .offline-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-    .glass-btn {
-      display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 13px;
-      border: 1px solid rgba(255, 255, 255, 0.92);
-      background-color: rgba(255, 255, 255, 0.85);
-      background-image: linear-gradient(180deg, #ffffff, rgba(241, 245, 252, 0.78));
-      color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 650; text-decoration: none; cursor: pointer;
-      box-shadow: inset 0 1px 0 #ffffff, 0 3px 10px rgba(15, 23, 42, 0.07), 0 0 0 0.5px rgba(15, 23, 42, 0.12);
-    }
-    .glass-btn--primary {
-      background-color: #1d4ed8;
-      background-image: linear-gradient(180deg, rgba(96, 165, 250, 0.38) 0%, rgba(29, 78, 216, 0) 50%, rgba(23, 37, 84, 0.34) 100%);
-      border-color: rgba(96, 165, 250, 0.55);
-      color: #ffffff;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 20px -4px rgba(29, 78, 216, 0.42);
-    }
-    .glass-btn--primary:hover { background-color: #1e40af; }
-    :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
-  </style>
+*,*::before,*::after{box-sizing:border-box}
+html{min-height:100%}
+body{margin:0;min-height:100dvh}
+.site-header{min-height:60px;border-bottom:1px solid var(--lc-line)}
+.site-container{width:min(100% - 2 * var(--lc-gutter),1320px);min-height:60px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--lc-ink);font-size:15px;font-weight:700;text-decoration:none}
+.brand-mark{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--lc-accent-soft);color:var(--lc-cobalt)}
+.brand-mark::after{content:"升"}
+.search-link{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:var(--lc-field-radius);color:var(--lc-cobalt)}
+.search-link:hover{background:var(--lc-card)}
+.main{min-height:calc(100dvh - 60px);display:grid;place-items:center;padding:24px var(--lc-gutter) 52px}
+.offline-card{width:min(100%,620px);padding:clamp(22px,4vw,40px);border-radius:var(--lc-radius);background:var(--lc-card)}
+.offline-pill{display:inline-block;margin-bottom:10px;color:var(--lc-muted);font-size:var(--lc-caption);font-weight:650}
+h1{margin:0;font-size:var(--lc-title);line-height:1.2}
+.offline-copy{margin:12px 0 20px;color:var(--lc-text);font-size:var(--lc-body);line-height:1.65}
+.offline-actions{display:flex;flex-wrap:wrap;gap:8px}
+.offline-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 13px;border:1px solid var(--lc-line);border-radius:var(--lc-field-radius);background:var(--lc-paper);color:var(--lc-cobalt);font:650 15px/1.2 var(--lc-font);text-decoration:none;cursor:pointer}
+.offline-link:hover{background:var(--lc-accent-soft)}
+.offline-link--primary{border-color:var(--lc-cobalt);background:var(--lc-cobalt);color:#fff;font-size:17px}
+.offline-link--primary:hover{background:var(--lc-cobalt-hover)}
+:focus-visible{outline:2px solid var(--lc-cobalt);outline-offset:2px}
+</style>
   <link rel="canonical" href="https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/offline.html">
   <meta name="zsb-module" content="site">
   <meta name="zsb-status" content="error">
 </head>
 <body>
-  <div class="lg-ambient" aria-hidden="true"><span class="lg-orb lg-orb--blue1"></span><span class="lg-orb lg-orb--red1"></span><span class="lg-orb lg-orb--blue2"></span><span class="lg-orb lg-orb--red2"></span></div>
+
   <header class="site-header">
     <div class="site-container">
       <a class="brand" href="./index.html" aria-label="辽宁专升本 · 计算机类学习站">
@@ -110,9 +54,9 @@
       <h1>当前处于离线状态</h1>
       <p class="offline-copy">已缓存的首页、讲义及纯本地运行的在线代码实操台仍可继续打开使用；恢复网络后点击重新连接即可同步最新内容。</p>
       <div class="offline-actions">
-        <button class="glass-btn" type="button" onclick="location.reload()">重新连接</button>
-        <a class="glass-btn glass-btn--primary" href="./index.html">打开离线首页 →</a>
-        <a class="glass-btn" href="./study/lab.html">💻 离线代码实操台</a>
+        <button class="offline-link" type="button" onclick="location.reload()">重新连接</button>
+        <a class="offline-link offline-link--primary" href="./index.html">打开离线首页 →</a>
+        <a class="offline-link" href="./study/lab.html">离线代码实操台</a>
       </div>
     </section>
   </main>

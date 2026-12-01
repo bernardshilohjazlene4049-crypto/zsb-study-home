@@ -21,9 +21,10 @@ hydrateIcons();
 const TYPES = [["topic", "知识点", "list"], ["chapter", "章节", "book"], ["source", "课堂原图", "file"], ["example", "例题 / 自测", "list"], ["doc", "讲义 / 资料", "file"]];
 const SUBJECT_BY_DIR = { gs: "math", yy: "english", jsj: "computer_basics", c: "c_language", wy: "web_design", wl: "network" };
 const ROOT = new URL("../../", import.meta.url);
+const MATH_LECTURE = new URL("gs/gs1.html", ROOT);
 const OTHER_SUBJECT = "__other";
-const state = { items: [], subject: "", types: new Set(TYPES.map((t) => t[0])), subjects: new Set(), expanded: new Set() };
-let pagefind, serial = 0, model = null, noteSupportPromise = null, cardsPromise = null;
+const state = { query: "", items: [], subject: "", types: new Set(TYPES.map((t) => t[0])), subjects: new Set(), expanded: new Set() };
+let pagefind, serial = 0, model = null, noteSupportPromise = null, cardsPromise = null, mathLecturePromise = null;
 
 function loadCardsMap() {
   if (!cardsPromise) {
@@ -179,6 +180,97 @@ function supportItems(matcher) {
   });
 }
 
+function loadMathLecture() {
+  if (!mathLecturePromise) {
+    mathLecturePromise = fetch(MATH_LECTURE).then(async (response) => {
+      if (!response.ok) throw new Error(`Math lecture ${response.status}`);
+      // The existing lecture is the source for its authored exercises and original photos.
+      // Template content stays inert and does not request lecture media.
+      const template = document.createElement("template");
+      template.innerHTML = (await response.text()).replace(/^\s*<!doctype[^>]*>/i, "");
+      const lecture = template.content;
+      const chapter = lecture.querySelector("title")?.textContent.trim().split(" · ")[0] || "高等数学第一章";
+      const context = (node) => {
+        const section = node.closest(".topic-section");
+        return { point: section?.id, topic: section?.querySelector(":scope > .topic-header .topic-title")?.textContent.trim() };
+      };
+      const questions = [...lecture.querySelectorAll('article[id^="q-"][data-question]')].flatMap((card) => {
+        const stem = card.querySelector(".question-stem");
+        if (!stem) return [];
+        stem.querySelector(".question-lead")?.remove();
+        for (const formula of stem.querySelectorAll("[aria-label]")) formula.textContent = formula.getAttribute("aria-label");
+        const text = stem.textContent.replace(/\s+/g, " ").trim();
+        return [{ id: card.id, label: card.dataset.question, text, ...context(card) }];
+      });
+      const photoContexts = new Map();
+      for (const button of lecture.querySelectorAll("[data-open-photo][data-photos]")) {
+        const info = { ...context(button), entry: button.closest(".wy-entry")?.querySelector("h3")?.textContent.trim() };
+        for (const number of button.dataset.photos.split(",")) {
+          if (!photoContexts.has(number)) photoContexts.set(number, []);
+          photoContexts.get(number).push(info);
+        }
+      }
+      const photos = [...lecture.querySelectorAll("[data-photo-number][data-photo]")].map((button) => ({
+        number: Number(button.dataset.photoNumber),
+        title: button.textContent.trim(),
+        href: new URL(button.dataset.photo, MATH_LECTURE).pathname,
+        contexts: photoContexts.get(button.dataset.photoNumber) || []
+      }));
+      return { chapter, questions, photos };
+    }).catch((error) => {
+      mathLecturePromise = null;
+      console.warn("高数第一章练习与原图索引加载失败", error);
+      return null;
+    });
+  }
+  return mathLecturePromise;
+}
+
+async function mathLectureItems(m, matcher, query, catalog, docsPromise) {
+  const fromLecture = (item) => item.subject === "math" && new URL(item.href, ROOT).pathname === MATH_LECTURE.pathname;
+  const normalized = query.normalize("NFKC");
+  const exerciseReference = /^(?:#?q-)?(?:[1-9]|1[01]|补)-\d+$/i.test(normalized);
+  const photoReference = /^(?:(?:高数|高等数学)[\s·]*)?(?:第一章[\s·]*)?(?:课堂)?原图\s*(\d+)?$/.exec(normalized);
+  if (!exerciseReference && !photoReference && !catalog.some(fromLecture) && !(await docsPromise.catch(() => [])).some(fromLecture)) return [];
+  const lecture = await loadMathLecture();
+  if (!lecture) return [];
+
+  const termsByPoint = new Map();
+  for (const topic of m.chaptersOf("math").flatMap((node) => node.topics)) {
+    const href = topicHref(topic, "");
+    if (!href) continue;
+    const url = new URL(href, ROOT);
+    if (url.pathname !== MATH_LECTURE.pathname || !url.hash) continue;
+    const point = url.hash.slice(1);
+    const terms = termsByPoint.get(point) || [];
+    terms.push(topic.title, ...(topic.aliases || []));
+    termsByPoint.set(point, terms);
+  }
+  const matchesTopic = ({ point, topic, entry }) => [topic, entry, ...(termsByPoint.get(point) || [])].some(matcher);
+  const questions = lecture.questions.flatMap((item) => {
+    const direct = [item.id, `#${item.id}`, item.label, item.text].some(matcher);
+    if (!direct && !matchesTopic(item)) return [];
+    return [{
+      type: "example", subject: "math",
+      title: `${item.topic || "补充练习"} · 第 ${item.label} 题`,
+      meta: lecture.chapter,
+      excerpt: item.text.length > 180 ? `${item.text.slice(0, 177)}…` : item.text,
+      href: `${MATH_LECTURE.pathname}#${encodeURIComponent(item.id)}`,
+      score: direct ? 34 : 24
+    }];
+  });
+  const photos = lecture.photos.flatMap((item) => {
+    const direct = photoReference && (!photoReference[1] || Number(photoReference[1]) === item.number);
+    if (!direct && !matcher(`${lecture.chapter} ${item.title}`) && !item.contexts.some(matchesTopic)) return [];
+    const topics = [...new Set(item.contexts.map(({ topic }) => topic).filter(Boolean))];
+    return [{
+      type: "source", subject: "math", title: item.title,
+      meta: lecture.chapter, excerpt: topics.join(" · "), href: item.href, score: 22
+    }];
+  });
+  return [...questions, ...photos];
+}
+
 function counts(items, key) {
   const map = new Map();
   for (const it of items) map.set(it[key], (map.get(it[key]) || 0) + 1);
@@ -220,6 +312,12 @@ function checkbox(id, label, n, checked, onChange) {
   return el("label", { class: "srch-check" }, [box, el("span", { text: label }), el("span", { class: "srch-check__n", text: `（${n}）` })]);
 }
 
+function resetFilters() {
+  state.types = new Set(TYPES.map(([id]) => id));
+  state.subjects.clear();
+  state.subject = "";
+}
+
 function renderFilters() {
   const activeId = filters.contains(document.activeElement) ? document.activeElement.id : "";
   const byType = counts(state.items.filter(matchesSubject), "type");
@@ -229,7 +327,7 @@ function renderFilters() {
   const typeGroup = el("fieldset", { class: "srch-fieldset" }, [el("legend", { text: "结果类型" }), ...TYPES.map(([id, label]) => checkbox(`srch-type-${id}`, label, byType.get(id) || 0, state.types.has(id), (on) => { if (on) state.types.add(id); else state.types.delete(id); paint(); }))]);
   const subjectGroup = el("fieldset", { class: "srch-fieldset" }, [el("legend", { text: "所属科目" }), ...model.subjects.filter((s) => bySubject.get(s.id)).map((s) => checkbox(`srch-subject-${s.id}`, shortSubjectName(s), bySubject.get(s.id), state.subjects.has(s.id), (on) => { if (on) state.subjects.add(s.id); else state.subjects.delete(s.id); state.subject = ""; paint(); }))]);
   const reset = el("button", { id: "srch-filter-reset", type: "button", class: "sh-btn", text: "重置" });
-  reset.addEventListener("click", () => { state.types = new Set(TYPES.map((t) => t[0])); state.subjects.clear(); state.subject = ""; paint(); });
+  reset.addEventListener("click", () => { resetFilters(); paint(); });
   const apply = el("button", { type: "button", class: "sh-btn sh-btn--primary", text: "应用" });
   apply.addEventListener("click", closeFilters);
   filters.replaceChildren(head, typeGroup, subjectGroup, el("div", { class: "srch-filters__foot" }, [reset, apply]));
@@ -297,6 +395,17 @@ function paint() {
   renderTabs();
   renderFilters();
   const items = visible();
+  if (state.items.length && !items.length) {
+    status.textContent = "没有符合筛选条件的结果";
+    const clear = el("button", { type: "button", class: "sh-btn sh-btn--primary srch-filter-clear", text: "清除筛选" });
+    clear.addEventListener("click", () => {
+      resetFilters();
+      paint();
+      list.querySelector(".srch-item")?.focus();
+    });
+    list.replaceChildren(el("div", { class: "sh-card sh-empty" }, [clear]));
+    return;
+  }
   const groups = new Map();
   for (const it of items) (groups.get(it.subject) || groups.set(it.subject, []).get(it.subject)).push(it);
   const best = items.find((item) => item.type === "topic");
@@ -311,7 +420,7 @@ function paint() {
       more
     ]);
   }));
-  if (state.items.length) status.textContent = items.length ? `共 ${items.length} 条结果` : "没有符合筛选条件的结果";
+  if (state.items.length) status.textContent = `共 ${items.length} 条结果`;
 }
 
 async function search(q) {
@@ -320,11 +429,13 @@ async function search(q) {
   if (q) u.searchParams.set("q", q); else u.searchParams.delete("q");
   history.replaceState(null, "", u);
   clearBtn.hidden = !q;
-  state.items = []; state.subject = ""; state.subjects.clear(); state.expanded.clear();
+  const query = q.trim();
+  if (query !== state.query) resetFilters();
+  state.query = query;
+  state.items = []; state.expanded.clear();
   list.replaceChildren();
   closeFilters();
   tabs.hidden = true; filters.hidden = true; filterBtn.hidden = true;
-  const query = q.trim();
   const matcher = createSearchMatcher(query);
   if (!matcher) { status.textContent = ""; renderDiscoveryHub(); return; }
   status.textContent = "搜索中…";
@@ -344,8 +455,11 @@ async function search(q) {
   const catalog = [...review, ...catalogItems(m, matcher, cardsMap)];
   state.items = mergeSearchResults(catalog, ROOT);
   if (state.items.length) paint();
-  let docs = [], support = [], docError = false;
-  const [docsResult, supportResult] = await Promise.allSettled([docItems(query), supportItems(matcher)]);
+  let docs = [], support = [], math = [], docError = false;
+  const docsPromise = docItems(query);
+  const [docsResult, supportResult, mathResult] = await Promise.allSettled([
+    docsPromise, supportItems(matcher), mathLectureItems(m, matcher, query, catalog, docsPromise)
+  ]);
   if (docsResult.status === "fulfilled") docs = docsResult.value;
   else {
     docError = true;
@@ -353,8 +467,10 @@ async function search(q) {
   }
   if (supportResult.status === "fulfilled") support = supportResult.value;
   else console.warn("课堂笔记资料搜索失败", supportResult.reason);
+  if (mathResult.status === "fulfilled") math = mathResult.value;
+  else console.warn("高数第一章资料搜索失败", mathResult.reason);
   if (ticket !== serial) return;
-  state.items = mergeSearchResults([...catalog, ...support, ...docs], ROOT);
+  state.items = mergeSearchResults([...catalog, ...support, ...math, ...docs], ROOT);
   if (!state.items.length) {
     status.textContent = docError ? "全文搜索暂不可用，请稍后重试" : "没有找到相关内容";
     const suggestions = el("div", { class: "srch-suggestions", "aria-label": "推荐搜索词" },

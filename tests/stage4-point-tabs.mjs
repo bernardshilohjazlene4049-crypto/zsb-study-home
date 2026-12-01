@@ -16,13 +16,18 @@ const order = [
   topic("p49", "gs/next.html#point-49")
 ];
 
-test("标签名：考点和专题复用中文数字，PPT 保留原编号", () => {
+test("标签名：优先显示考点和专题名称，缺省时保留编号", () => {
   for (const [id, expected] of [
     ["point-1", "考点一"], ["point-10", "考点十"], ["point-11", "考点十一"],
     ["point-20", "考点二十"], ["point-36", "考点三十六"], ["point-48", "考点四十八"],
     ["topic-4", "专题四"], ["topic-8", "专题八"],
     ["chapter-5.1", "5.1"], ["chapter-5.6", "5.6"]
-  ]) assert.equal(pointTabLabel(id, "原始标题"), expected);
+  ]) assert.equal(pointTabLabel(id), expected);
+  assert.equal(pointTabLabel("point-1", "定义域"), "定义域");
+  assert.equal(pointTabLabel("point-11", "考点十一：闭区间上连续函数性质"), "闭区间上连续函数性质");
+  assert.equal(pointTabLabel("topic-8", "专题八 · 完形填空"), "完形填空");
+  assert.equal(pointTabLabel("topic-8", "专题八"), "专题八");
+  assert.equal(pointTabLabel("chapter-5.6", "PPT 演示文稿"), "5.6");
 });
 
 test("附加分区和 jsj1 的标签保留原目录或第一个标题，不自造文案", () => {

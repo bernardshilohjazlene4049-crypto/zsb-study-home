@@ -3,6 +3,11 @@ import { el, icon } from "./ui.js";
 const ROOT = new URL("../../../", import.meta.url);
 const CHECKLIST_KEY = "zsb.lesson-checklist.v1";
 let guidePromise = null;
+const MATH_CHECKS = [
+  "我能说明本节公式或定理的适用条件",
+  "我能独立写出一道练习的关键步骤",
+  "我已记下需要再练的错题或题型"
+];
 
 function normalize(text) {
   return String(text || "").replace(/\s+/g, " ").trim();
@@ -129,10 +134,11 @@ function addBrief(article, guide, rel) {
 function addReview(article, guide, rel) {
   if (article.querySelector(".lesson-review")) return;
   const title = normalize(article.querySelector("h1")?.textContent || document.title.split("·")[0]);
+  const math = rel.startsWith("gs/");
   const all = readChecklist();
   const state = { ...(all[rel] || {}) };
   const list = el("div", { class: "lesson-review__checks" });
-  const checks = guide.checks || fallbackGuide(rel, title, "").checks;
+  const checks = math ? MATH_CHECKS : guide.checks || fallbackGuide(rel, title, "").checks;
   checks.forEach((text, index) => {
     const id = `lesson-check-${rel.replace(/[^a-z0-9]+/gi, "-")}-${index}`;
     const input = el("input", { id, type: "checkbox" });
@@ -149,20 +155,20 @@ function addReview(article, guide, rel) {
   const updateSummary = () => {
     const done = Object.values(state).filter(Boolean).length;
     summary.textContent = done === checks.length
-      ? "本页复盘完成。建议用下方上一节/下一节继续学习，并在到期复习时回看。"
+      ? math ? "本页复盘完成。" : "本页复盘完成。建议用下方上一节/下一节继续学习，并在到期复习时回看。"
       : `已完成 ${done} / ${checks.length} 项。`;
   };
 
   const review = el("section", { class: "lesson-review", "aria-labelledby": "lesson-review-title" }, [
     el("div", { class: "lesson-review__head" }, [
       el("div", {}, [
-        el("p", { class: "lesson-brief__eyebrow", text: "QUICK REVIEW" }),
-        el("h2", { id: "lesson-review-title", text: "用 1 分钟完成本页复盘" })
+        math ? null : el("p", { class: "lesson-brief__eyebrow", text: "QUICK REVIEW" }),
+        el("h2", { id: "lesson-review-title", text: math ? "练习复盘" : "用 1 分钟完成本页复盘" })
       ]),
       summary
     ]),
     list,
-    el("p", { class: "lesson-review__source" }, [
+    math ? null : el("p", { class: "lesson-review__source" }, [
       el("strong", { text: "内容说明：" }),
       el("span", { text: guide.source || "站内课程目录与页面原内容整理" }),
       el("span", { text: " “重点”表示站内复习优先级，不等同官方考纲。" })
@@ -341,7 +347,11 @@ function addSelectorCalculator(article) {
 
 export async function enhanceLesson({ shell, sk, current }) {
   const rel = shell.rel;
-  const article = sk.body.querySelector(".wy-article") || sk.body.querySelector("article");
+  if (rel.startsWith("gs/")) {
+    addReview(sk.body, {}, rel);
+    return;
+  }
+  const article = sk.body.querySelector(".wy-article") || sk.body.querySelector("article:not([data-question], .question-card, .practice-card)");
   if (!article) return;
   const guides = await loadGuides();
   const title = normalize(article.querySelector("h1")?.textContent || document.title.split("·")[0]);

@@ -757,11 +757,7 @@ export function mountCodeLab() {
     }
   }
 
-  function switchLang(lang, runNow = true) {
-    // 切换前保存当前内容
-    state[activeLang].code = editor.value;
-    if (activeLang === "c") state.c.stdin = stdinInput.value;
-
+  function switchLang(lang) {
     activeLang = lang;
     for (const tab of langTabs) {
       const on = tab.dataset.labLang === lang;
@@ -790,12 +786,16 @@ export function mountCodeLab() {
     renderSqlSchema();
     renderSymBar();
     setMobilePane("code");
-    if (runNow) runActive();
+    runActive();
   }
 
   // 事件绑定
   for (const tab of langTabs) {
-    tab.addEventListener("click", () => switchLang(tab.dataset.labLang, true));
+    tab.addEventListener("click", () => {
+      state[activeLang].code = editor.value;
+      if (activeLang === "c") state.c.stdin = stdinInput.value;
+      switchLang(tab.dataset.labLang);
+    });
   }
 
   tplSelect.addEventListener("change", () => {
@@ -869,7 +869,7 @@ export function mountCodeLab() {
     }
   });
 
-  switchLang(activeLang, true);
+  switchLang(activeLang);
   if (autoRun) statusEl.textContent += "（已自动载入讲义代码）";
 }
 

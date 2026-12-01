@@ -83,6 +83,7 @@ export async function mount(shell) {
   const progress = model.subjectProgress(subjectId);
   const { chapter: current, topic: currentTopic } = selectCurrentTopic(nodes, subjectId, model.continueItem(), model.topicStatus);
   const mobile = matchMedia("(max-width: 760px)");
+  const currentHref = (currentTopic && topicHref(currentTopic, base)) || (current && firstHref(current, base));
   const allTopics = nodes.flatMap((node) => node.topics);
   const remember = (topic, anchor = location.hash.slice(1)) => {
     if (!topic) return;
@@ -106,7 +107,11 @@ export async function mount(shell) {
 
   function subjectCard(compact = false) {
     const heading = compact ? "strong" : courseEntry ? "h2" : "h1";
-    const headingText = courseEntry && !compact ? "讲义学习进度" : name;
+    const headingText = courseEntry && !compact ? "当前学习" : name;
+    const nextLink = !compact && currentHref ? el("a", {
+      class: "sh-btn sh-btn--primary subj-head__resume", href: currentHref,
+      onclick: () => remember(currentTopic, new URL(currentHref, location.href).hash.slice(1))
+    }, [progress.hasRecords ? "继续学习" : "开始学习", icon("chevron", 16)]) : null;
     return el(compact ? "div" : "header", { class: `subj-head${compact ? " subj-head--compact" : " sh-card"}` }, [
       el("span", { class: "subj-head__icon" }, [icon(SUBJECT_ICON[subjectId] || "book", 24)]),
       el("div", { class: "subj-head__title" }, [el(heading, { text: headingText })]),
@@ -115,7 +120,14 @@ export async function mount(shell) {
             el("div", { class: "subj-head__row" }, [el("strong", { text: `${progress.pct}%` }), el("span", { text: `${progress.done} / ${progress.total} 个知识点` })]),
             bar(progress.pct, `${name}学习进度`)
           ])
-        : el("div", { class: "subj-head__progress subj-head__progress--empty", text: `${progress.total} 个知识点 · 还没有学习记录` })
+        : el("div", { class: "subj-head__progress subj-head__progress--empty", text: `${progress.total} 个知识点` }),
+      nextLink ? el("div", { class: "subj-head__next" }, [
+        el("div", { class: "subj-head__next-copy" }, [
+          el("strong", { text: currentTopic?.title || current.chapter.title }),
+          currentTopic ? el("span", { text: current.chapter.title }) : null
+        ]),
+        nextLink
+      ]) : null
     ]);
   }
 
@@ -141,7 +153,7 @@ export async function mount(shell) {
     ])]);
   }
 
-  function chapterList(prefix) {
+  function chapterList(prefix, expandCurrent) {
     return el("ol", { class: "subj-chapters" }, nodes.map((node, index) => {
       const panel = topicList(node, `${prefix}-${index}`);
       const button = el("button", {
@@ -149,19 +161,19 @@ export async function mount(shell) {
         onclick: () => setExpanded(button, panel, panel.hidden)
       }, [icon("chevron", 16, "subj-chapter__chev"), el("span", { class: "subj-chapter__title", text: node.chapter.title }),
         el("small", { class: "subj-chapter__count", text: `${node.topics.length} 个知识点` })]);
-      setExpanded(button, panel, node === current);
+      setExpanded(button, panel, expandCurrent && node === current);
       return el("li", { class: `subj-chapter${node === current ? " is-current" : ""}` }, [button, panel]);
     }));
   }
 
-  const tocChapters = el("div", { id: "shell-toc-chapters" }, [chapterList("shell-toc-chapter")]);
+  const tocChapters = el("div", { id: "shell-toc-chapters" }, [chapterList("shell-toc-chapter", false)]);
   const tocMap = el("ol", { class: "subj-chapters subj-toc__map", id: "shell-toc-map", hidden: true }, nodes.map((node) => {
     const href = firstHref(node, base);
     return el("li", {}, [el(href ? "a" : "div", { class: "subj-toc__map-link", href: href || null }, [
       el("span", { text: node.chapter.title }), icon("chevron", 14)
     ])]);
   }));
-  const tabButtons = ["本章目录", "学习地图"].map((label, index) => el("button", {
+  const tabButtons = ["章节速查", "学习地图"].map((label, index) => el("button", {
     type: "button", class: "subj-toc__tab", "aria-pressed": String(index === 0),
     "aria-controls": index === 0 ? tocChapters.id : tocMap.id,
     onclick: () => selectTocTab(index)
@@ -185,7 +197,7 @@ export async function mount(shell) {
   // 科目页自己没有资料内容时（例如只有目录的科目），不显示空的「学习资料」标题和入口。
   const hasMaterials = Boolean(materialsHost && [...materialsHost.children].some((c) => c !== fallbackMap && !c.matches(".page-hero") && c.textContent.trim()));
   const navItems = [
-    [mapTitle, "#shell-map"],
+    ["章节目录", "#shell-map"],
     ["练习", PRACTICE[subjectId] ? base + PRACTICE[subjectId] : `${base}study/index.html#/practice`],
     ["错题与复习", `${base}study/index.html#/mistakes`],
     ...(hasMaterials ? [["学习资料", "#shell-materials"]] : [])
@@ -193,7 +205,7 @@ export async function mount(shell) {
   const subnav = el("nav", { class: "subj-nav sh-card", "aria-label": `${name}导航` }, navItems.map(([label, href], i) =>
     el("a", { class: `subj-nav__link${i === 0 ? " is-active" : ""}`, href }, [label])));
 
-  const mapPanel = el("div", { id: "shell-map-panel" }, [chapterList("shell-map-chapter")]);
+  const mapPanel = el("div", { id: "shell-map-panel" }, [chapterList("shell-map-chapter", !mobile.matches)]);
   const mapToggle = el("button", {
     type: "button", class: "subj-disclosure subj-map__toggle", "aria-controls": mapPanel.id,
     onclick: () => setExpanded(mapToggle, mapPanel, mapPanel.hidden)
@@ -234,7 +246,7 @@ export async function mount(shell) {
   function syncViewport() {
     selectTocTab(0);
     setExpanded(tocToggle, tocPanel, !mobile.matches);
-    setExpanded(mapToggle, mapPanel, !mobile.matches || location.hash === "#shell-map");
+    setExpanded(mapToggle, mapPanel, true);
   }
   syncViewport();
   mobile.addEventListener("change", syncViewport);

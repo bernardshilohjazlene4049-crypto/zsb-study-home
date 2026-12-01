@@ -17,10 +17,9 @@ function startState(model) {
   return el("div", { class: "home-start" }, [
     el("span", { class: "home-start__art" }, [icon("book", 24)]),
     el("span", { class: "home-start__copy" }, [
-      el("strong", { text: "还没有学习记录" }),
-      el("span", { text: "从一门科目的知识目录开始。" })
+      el("strong", { text: "从一门科目开始" })
     ]),
-    el("a", { class: "sh-btn sh-btn--primary home-start__action", href: "#review-subjects" }, "选择科目")
+    el("a", { class: "sh-btn home-start__action", href: "#subjects" }, "选择科目")
   ]);
 }
 
@@ -29,12 +28,9 @@ function dueEmptyState(model, base) {
   return el("div", { class: "home-due__empty" }, [
     el("p", {
       class: "sh-empty-line",
-      text: hasRecords ? "今天没有到期的复习。" : "完成一次自测后，复习任务会在这里排队。"
+      text: hasRecords ? "今天没有到期的复习。" : "自测后，到期知识点会出现在这里。"
     }),
-    el("a", {
-      href: hasRecords ? `${base}study/overview.html` : "#review-subjects",
-      text: hasRecords ? "查看全部学习记录 →" : "选择第一个知识点 →"
-    })
+    hasRecords ? el("a", { href: `${base}study/overview.html`, text: "查看学习记录" }) : null
   ]);
 }
 
@@ -43,7 +39,7 @@ export async function mount(shell) {
   for (const chev of document.querySelectorAll(".home-subject__chev:empty")) chev.append(icon("chevron", 16));
   const q = document.querySelector("#home-q");
   document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) {
+    if (e.key === "/" && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !document.activeElement?.isContentEditable && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) {
       e.preventDefault();
       q?.focus();
     }
@@ -55,9 +51,14 @@ export async function mount(shell) {
       const meta = node.querySelector("[data-subject-meta]");
       if (!meta) continue;
       const p = model.subjectProgress(node.dataset.subject);
-      if (!p.hasRecords) continue;
-      meta.replaceChildren(bar(p.pct, `${shortSubjectName(model.subjectById.get(node.dataset.subject))}进度`), el("span", { class: "sh-pct", text: `${p.pct}%` }));
-      node.classList.add("has-progress");
+      meta.replaceChildren();
+      node.classList.toggle("has-progress", p.hasRecords);
+      if (p.hasRecords) {
+        meta.append(
+          bar(p.pct, `${shortSubjectName(model.subjectById.get(node.dataset.subject))}进度`),
+          el("span", { class: "sh-pct", text: `已学 ${p.done}/${p.total} · 已掌握 ${p.mastered}` })
+        );
+      }
     }
 
     const cont = model.continueItem();
@@ -80,6 +81,11 @@ export async function mount(shell) {
     slot?.setAttribute("aria-busy", "false");
 
     const due = model.dueTopics();
+    const dueCount = document.querySelector('[data-slot="due-count"]');
+    if (dueCount) {
+      dueCount.hidden = !due.length;
+      dueCount.textContent = `${due.length} 个`;
+    }
     const dueSlot = document.querySelector('[data-slot="due"]');
     if (due.length && dueSlot) {
       dueSlot.replaceChildren(el("ul", { class: "home-due__list" }, due.slice(0, 5).map((row) => {

@@ -1990,12 +1990,13 @@ export function renderMasteryHeatmap({ model, cardsDoc, base, subjectId = "" }) 
       ]),
       el("div", { class: "sys-heat-cells" }, g.topics.map((t, idx) => {
         const st = model.topicStatus(t.id);
+        const ordinal = String(idx + 1);
         const cell = el("button", {
           type: "button",
           class: `sys-heat-cell is-${st}`,
           title: `${t.title}（${STATUS_LABEL[st] || "未学"}）`,
-          "aria-label": `${t.title}：${STATUS_LABEL[st] || "未学"}`,
-          text: String(idx + 1)
+          "aria-label": `${ordinal} ${t.title}：${STATUS_LABEL[st] || "未学"}`,
+          text: ordinal
         });
         cell.addEventListener("click", () => selectTopic(t));
         return cell;
@@ -2779,67 +2780,39 @@ export async function enhanceReviewPage({ shell }) {
   }
 }
 
-// 9. 首页与学习总览页增强（首屏 6 科全展示 + 全科掌握度热力图 + 滑卡复习入口）
+// 9. 首页与学习总览页的实操、图解与掌握度热力图
 export async function enhanceHomeAndOverview({ shell, model }) {
   const cardsDoc = await loadTopicCards();
   const base = shell.base;
 
   if (shell.rel === "index.html") {
-    // 升级首页 #review-subjects，让全部 6 门已上线科目都在首屏网格展示，解决只展示 2 科的割裂问题
-    const notesGrid = document.querySelector("#review-subjects .home-notes-grid");
-    const sectionTitle = document.querySelector("#home-notes-title");
-    if (sectionTitle) sectionTitle.textContent = "按科目系统学习";
-    if (notesGrid && !notesGrid.dataset.sysAllSubjects) {
-      notesGrid.dataset.sysAllSubjects = "1";
-      const subjectCardsMeta = [
-        ["math", "gs/index.html", "sigma", "高等数学", "30 个考纲点 · 极限与连续、多元微分学、二重积分与级数（配视频、导图与 Manim 动画）"],
-        ["english", "yy/index.html", "english", "英语", "11 个核心专题 · 非谓语动词、三大从句、主谓一致与特殊句式（配视频与导图）"],
-        ["computer_basics", "jsj/index.html", "monitor", "计算机基础", "9 大能力模块 · 计算机系统与 SQL 基础、Excel 公式函数、PPT 演示设计"],
-        ["network", "wl/index.html", "network", "计算机网络", "29 个考纲点 + 22 节复习 · IPv4 分类、CIDR、VLSM 子网划分、分片与聚合"],
-        ["web_design", "wy/index.html", "web", "网页设计", "74 个纯 HTML + CSS 考纲点 · 文档骨架、语义表单、选择器层叠、盒模型与 Flex 布局"],
-        ["c_language", "c/index.html", "code", "C 语言", "30 个考纲点 · 第 1–10 章递进体系、遮挡背诵、数组函数指针与 54 道随堂真题"]
-      ];
-      notesGrid.replaceChildren(...subjectCardsMeta.map(([sid, href, icoName, title, desc]) => {
-        const p = model.subjectProgress(sid);
-        return el("a", { class: `sh-card home-note-card home-note-card--${sid}`, href: base + href }, [
-          el("span", { class: "home-note-card__icon" }, [icon(icoName, 22)]),
-          el("div", {}, [
-            el("h3", { text: title }),
-            el("p", { text: desc }),
-            p.hasRecords ? el("p", { class: "sys-home-card-pct", text: `已学 ${p.done}/${p.total} (${p.pct}%) · 已掌握 ${p.mastered}` }) : null
-          ]),
-          el("strong", { text: "系统学习 →" })
-        ]);
-      }));
-    }
-
     const mapSec = document.getElementById("subjects");
     if (mapSec && !document.querySelector(".sys-home-lab")) {
-      const labBanner = el("section", { class: "sh-card sys-home-lab", "aria-label": "专业课在线代码实操台" }, [
+      const labBanner = el("section", { class: "sh-card sys-home-lab", "aria-labelledby": "home-lab-title" }, [
         el("div", { class: "sys-home-lab__copy" }, [
-          el("span", { class: "sys-home-lab__badge", text: "纯本地零依赖 · 手机/电脑随时可练" }),
-          el("h2", { class: "sys-home-lab__title", text: "💻 专业课在线代码实操台" }),
-          el("p", { class: "sys-home-lab__desc", text: "无需安装 Dev-C++ / VS Code / SQL Server：支持 C 语言 1–9 章（含指针、数组、递归与 stdin 输入）、HTML + CSS 网页实时沙箱、SQL Server 教务四表联查；每个知识点页内也可随时一键打开随堂实操。" })
+          el("h2", { class: "sys-home-lab__title", id: "home-lab-title", text: "代码实操" }),
+          el("p", { class: "sys-home-lab__desc", text: "在浏览器中运行 C 语言、HTML + CSS 和 SQL 练习。" })
         ]),
         el("div", { class: "sys-home-lab__actions" }, [
-          el("a", { class: "sh-btn sh-btn--primary sys-home-lab__btn", href: `${base}study/lab.html?lang=c`, text: "⚙️ C 语言（1–9 章）" }),
-          el("a", { class: "sh-btn sys-home-lab__btn", href: `${base}study/lab.html?lang=html`, text: "🌐 HTML + CSS 网页" }),
-          el("a", { class: "sh-btn sys-home-lab__btn", href: `${base}study/lab.html?lang=sql`, text: "🗄️ SQL 教务四表" })
+          el("a", { class: "sh-btn sys-home-lab__btn", href: `${base}study/lab.html?lang=c` }, [icon("code", 18), "C 语言（1–9 章）"]),
+          el("a", { class: "sh-btn sys-home-lab__btn", href: `${base}study/lab.html?lang=html` }, [icon("web", 18), "HTML + CSS"]),
+          el("a", { class: "sh-btn sys-home-lab__btn", href: `${base}study/lab.html?lang=sql` }, [icon("db", 18), "SQL 教务四表"])
         ])
       ]);
-      mapSec.before(labBanner);
+      mapSec.after(labBanner);
     }
+    const lab = document.querySelector(".sys-home-lab");
     if (mapSec && !document.querySelector(".sys-motion-studio")) {
       import("../motion/interactive-studio.js")
         .then((m) => {
           if (!document.querySelector(".sys-motion-studio")) {
-            mapSec.before(m.renderMotionStudio({ base }));
+            (lab || mapSec).after(m.renderMotionStudio({ base }));
           }
         })
         .catch(() => {});
     }
     if (mapSec && !document.querySelector(".sys-heatmap")) {
-      mapSec.before(renderMasteryHeatmap({ model, cardsDoc, base }));
+      (lab || mapSec).after(renderMasteryHeatmap({ model, cardsDoc, base }));
     }
   } else if (shell.rel === "study/overview.html") {
     const grid = document.querySelector(".ov-grid");

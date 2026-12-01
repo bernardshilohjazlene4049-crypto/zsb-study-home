@@ -88,11 +88,11 @@ test("gifenc 编码器可在 Node / 浏览器无依赖生成合法 GIF 字节流
 });
 
 test("全站外壳、关系图白板与指挥塔 3D 空间已按需动态接线", () => {
-  assert.match(read("assets/js/site-shell.js"), /motion-studio\.css/);
+  assert.match(read("assets/js/site-shell.js"), /appendStudyStyle\("motion-studio"\)/);
   assert.match(read("assets/js/site-shell.js"), /assets\/js\/motion\/site-motion\.js/);
-  assert.match(read("assets/js/site-shell.js"), /assets\/js\/motion\/scenes-3d\.js/);
   assert.match(read("assets/js/shell/graph.js"), /交互白板画布/);
   assert.match(read("assets/js/shell/graph.js"), /graph-konva\.js/);
   assert.match(read("assets/js/tower.js"), /mountTower3D/);
+  assert.match(read("assets/js/tower.js"), /motion\/scenes-3d\.js/);
   assert.match(read("assets/js/shell/system-study.js"), /renderMotionStudio/);
 });

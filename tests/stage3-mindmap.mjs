@@ -99,8 +99,12 @@ test("gs1 和 jsj 导图按需加载与属性检查", () => {
   assert.match(gs1ImgMatch, /data-src="gs1\/mindmap\.jpg"/);
   assert.match(gs1ImgMatch, /width="2000"/);
   assert.match(gs1ImgMatch, /height="1377"/);
-  assert.match(gs1Html, /MutationObserver/);
-  assert.match(gs1Html, /loadMindmap/);
+  assert.match(gs1Html, /<script src="\.\.\/assets\/js\/gs-chapter-one\.js" defer>/);
+  const gs1Script = read("assets/js/gs-chapter-one.js");
+  assert.match(gs1Script, /new IntersectionObserver/);
+  assert.match(gs1Script, /if \(!entries\.some\(entry => entry\.isIntersecting\)\) return;\s*loadPreview\(\)/);
+  assert.match(gs1Script, /const openMap = mapSection\.querySelector\("#mindmapZoom"\)/);
+  assert.match(gs1Script, /observer\.observe\(openMap\)/);
 
   const jsjHtml = read("jsj/index.html");
   const jsjImgMatch = jsjHtml.match(/<img[^>]*data-src="mindmap\.png"[^>]*>/)[0];
