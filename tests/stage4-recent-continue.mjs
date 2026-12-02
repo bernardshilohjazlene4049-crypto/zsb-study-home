@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildModel } from "../assets/js/shell/model.js";
+import { buildModel, continueLocation } from "../assets/js/shell/model.js";
 
 const site = {
   subjects: [
@@ -68,4 +68,39 @@ test("最近学习与答题、进度共用同一条时间线", () => {
     }
   }, Date.parse("2026-11-15T09:00:00.000Z"));
   assert.equal(olderRecent.continueItem().topic.id, "math.domain");
+});
+
+test("继续入口保留同一知识点最近打开的题目及名称", () => {
+  const model = buildModel(site, {
+    ok: true, attempts: [], mistakes: [], progress: [],
+    recentTopic: {
+      topic_id: "math.limits",
+      page_url: "gs/gs1.html",
+      anchor: "q-2-3",
+      position_label: "第 3 题",
+      opened_at: "2026-11-15T08:45:00.000Z"
+    }
+  });
+  assert.deepEqual(continueLocation(model.continueItem(), "../"), { href: "../gs/gs1.html#q-2-3", label: "第 3 题" });
+});
+
+test("旧记录或页面不匹配时回到知识点，旧题目锚点仍可续学", () => {
+  const topic = site.topics[1];
+  const fallback = { href: "gs/gs1.html#point-2", label: "" };
+  assert.deepEqual(continueLocation({ topic }), fallback);
+  assert.deepEqual(continueLocation({ topic, recent: { page_url: "gs/gs45.html", anchor: "q-2-3" } }), fallback);
+  assert.deepEqual(continueLocation({ topic, recent: { page_url: "gs/gs1.html", anchor: "q-2-3%0A" } }), fallback);
+  assert.deepEqual(continueLocation({ topic, recent: { page_url: "gs/gs1.html", anchor: "q-2-3" } }), {
+    href: "gs/gs1.html#q-2-3", label: "第 3 题"
+  });
+});
+
+test("英语科目页知识卡与同一专题的讲义题可分别使用自己的落点", () => {
+  const topic = { id: "english.attributive.basics", subject_id: "english", legacy_url: "yy/index.html#yyvideos" };
+  assert.deepEqual(continueLocation({ topic, recent: { page_url: "yy/yy5.html", anchor: "q-4-4", position_label: "第 4 题" } }), {
+    href: "yy/yy5.html#q-4-4", label: "第 4 题"
+  });
+  assert.deepEqual(continueLocation({ topic, recent: { page_url: "yy/index.html", anchor: "sys-topic-english-attributive-basics" } }), {
+    href: "yy/index.html#sys-topic-english-attributive-basics", label: ""
+  });
 });

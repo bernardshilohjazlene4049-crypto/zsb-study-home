@@ -48,6 +48,7 @@ const SHELL = [
   "data/lesson-guides.json",
   // 搜索的知识点、旧例题与原图索引，以及离线搜索可直达的课堂复习。
   "search.html",
+  "data/search-index.json",
   "assets/css/site-search.css",
   "assets/js/site-search.js",
   "assets/js/site-search-format.js",

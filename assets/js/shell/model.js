@@ -3,7 +3,7 @@
 import { mapLearningTopics, resolveTopicId } from "../features/topic-merges.js";
 import { getAll } from "../core/storage.js";
 import { withResolvedTopics } from "../features/records.js";
-import { isExcludedQuestionId, topicIdsForQuestionId } from "../features/topic-index.js";
+import { englishLectureAnchor, isExcludedQuestionId, topicIdsForQuestionId } from "../features/topic-index.js";
 import { isMistakeRecord } from "../features/mistake-rules.js";
 import { readRecentTopic } from "../features/recent-learning.js";
 
@@ -284,12 +284,16 @@ export function buildModel(site, learning, now = Date.now()) {
     for (const [id, s] of statsByTopic) {
       const t = topicById.get(id);
       if (!t || !s.last) continue;
-      if (!best || s.last > best.last) best = { topic: t, last: s.last };
+      if (!best || s.last > best.last || (s.last === best.last && id === recentTopicId)) best = { topic: t, last: s.last };
     }
     if (!best) return null;
     const chapter = topLevel(best.topic.chapter_id);
     const node = chapter ? chapterNodes.get(chapter.id) : null;
-    return { topic: best.topic, subject: subjectById.get(best.topic.subject_id), chapter, progress: node ? progressOf(node.topics) : null };
+    return {
+      topic: best.topic, subject: subjectById.get(best.topic.subject_id), chapter,
+      progress: node ? progressOf(node.topics) : null,
+      recent: best.topic.id === recentTopicId ? learning.recentTopic : null
+    };
   }
 
   return {
@@ -319,6 +323,35 @@ export function topicHref(topic, base) {
   const url = topic?.legacy_url || topic?.source_ref || "";
   if (!/\.html(#|$)/.test(url)) return "";
   return siteHref(url, base);
+}
+
+export function continueLocation(item, base) {
+  const href = topicHref(item?.topic, base);
+  const fallback = { href, label: "" };
+  const recent = item?.recent;
+  const page = pagePath(item?.topic?.legacy_url || item?.topic?.source_ref);
+  const lecture = lectureTopicUrl(item?.topic);
+  const recentPage = pagePath(recent?.page_url);
+  if (!href || typeof recent?.anchor !== "string" || (recentPage !== page && recentPage !== pagePath(lecture))) return fallback;
+  let anchor = recent.anchor;
+  try { anchor = decodeURIComponent(anchor); } catch { /* 旧记录也可能已是原始 id。 */ }
+  if (!anchor || /[\s#]/u.test(anchor) || (recentPage === page && anchor === anchorOf(href))) return fallback;
+  let encoded;
+  try { encoded = encodeURIComponent(anchor); } catch { return fallback; }
+  const mathNumber = item.topic.subject_id === "math" && /^q-(?:\d+-)?(\d+)$/.exec(anchor);
+  return {
+    href: siteHref(`${recentPage}#${encoded}`, base),
+    label: (typeof recent.position_label === "string" && recent.position_label) || (mathNumber ? `第 ${mathNumber[1]} 题` : "")
+  };
+}
+
+export function lectureTopicUrl(topic) {
+  const anchor = topic?.subject_id === "english" && englishLectureAnchor(topic.id);
+  return anchor ? `yy/yy5.html#${anchor}` : topic?.legacy_url || topic?.source_ref || "";
+}
+
+export function inlineTopicId(topic) {
+  return `sys-topic-${topic.id.replace(/[^0-9A-Za-z_-]/g, "-")}`;
 }
 
 export function pagePath(url) {

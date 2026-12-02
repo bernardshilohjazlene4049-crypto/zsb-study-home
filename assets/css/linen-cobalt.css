@@ -429,7 +429,7 @@ html[data-shell-kind="home"] :is(.home-start__art, .home-continue__art) {
 html[data-shell-kind="home"] .home-start__art { display: inline-flex; align-items: center; justify-content: center; }
 html[data-shell-kind="home"] .home-start__copy { flex: 1; min-width: 0; }
 html[data-shell-kind="home"] .home-start__action { flex: none; width: auto; min-height: 44px; padding-inline: 8px; color: var(--lc-cobalt); }
-html[data-shell-kind="home"] .home-continue__where { white-space: normal; }
+html:is([data-shell-kind="home"], [data-shell-kind="overview"]) .home-continue__where { white-space: normal; }
 html[data-shell-kind="home"] .home-continue__play { background: none; color: var(--lc-cobalt); }
 html[data-shell-kind="home"] a.home-continue__item:hover { background: var(--lc-well); box-shadow: none; }
 html[data-shell-kind="home"] [data-slot="due"] { padding-inline: 14px; }

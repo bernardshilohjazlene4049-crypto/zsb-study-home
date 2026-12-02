@@ -8,6 +8,7 @@ const html = readFileSync(new URL("../gs/gs45.html", import.meta.url), "utf8");
 const playerScript = readFileSync(new URL("../assets/js/videos-v1.js", import.meta.url), "utf8");
 const PUBLIC_BASE = "https://github.com/bernardshilohjazlene4049-crypto/zsb-study-home/releases/download/videos-gs45-v1/";
 const BLOCK = /<!-- videos-gs45-v1:start -->\n.*?<!-- videos-gs45-v1:end -->\n/gs;
+const PRACTICE_ANCHOR = /<article class="question-card practice-card" id="q-([^"]+)" data-question="\1">(?=\s*<div class="practice-card__top"><span class="practice-id">\1<\/span>)/gu;
 const EXPECTED = [
   {
     "id": "gs45.p36",
@@ -199,8 +200,11 @@ test("legacy gs45 players and the page study / viz-plane hooks remain intact", (
   assert.match(html, /<script src="\.\.\/assets\/js\/viz-plane\.js"><\/script>/u);
 });
 
-test("removing all gs45 video blocks restores the exact b8b8ef8 page bytes", () => {
-  const clean = html.replace(BLOCK, "");
+test("removing video blocks and stable practice anchors restores the exact b8b8ef8 page bytes", () => {
+  const questionNumbers = [...html.matchAll(PRACTICE_ANCHOR)].map((match) => match[1]);
+  assert.equal(questionNumbers.length, 85);
+  assert.equal(new Set(questionNumbers).size, questionNumbers.length);
+  const clean = html.replace(BLOCK, "").replace(PRACTICE_ANCHOR, '<article class="question-card practice-card">');
   assert.equal(Buffer.byteLength(clean, "utf8"), 245131);
   assert.equal(
     createHash("sha256").update(clean, "utf8").digest("hex"),

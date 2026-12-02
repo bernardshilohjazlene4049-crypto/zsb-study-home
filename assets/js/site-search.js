@@ -1,5 +1,5 @@
 // 先匹配结构化知识点与课程目录，再补充全文、例题与原图结果。
-import { createSearchMatcher, excerptText, groupResults, knowledgeScore, pageHeading, resultHref, sectionHeading } from "./site-search-format.js";
+import { createSearchMatcher, englishExerciseItems, excerptText, groupResults, knowledgeScore, pageHeading, projectSearchCards, readEnglishExercises, resultHref, sectionHeading } from "./site-search-format.js";
 import { findReviewTopics, mergeSearchResults } from "./site-search-topics.js";
 import { loadSite, buildModel, topicHref } from "./shell/model.js";
 import { el, icon, SUBJECT_ICON, shortSubjectName } from "./shell/ui.js";
@@ -22,16 +22,28 @@ const TYPES = [["topic", "知识点", "list"], ["chapter", "章节", "book"], ["
 const SUBJECT_BY_DIR = { gs: "math", yy: "english", jsj: "computer_basics", c: "c_language", wy: "web_design", wl: "network" };
 const ROOT = new URL("../../", import.meta.url);
 const MATH_LECTURE = new URL("gs/gs1.html", ROOT);
+const ENGLISH_LECTURE = new URL("yy/yy5.html", ROOT);
+const DOC_BATCH = 8;
+const DOC_MAX = 30;
 const OTHER_SUBJECT = "__other";
-const state = { query: "", items: [], subject: "", types: new Set(TYPES.map((t) => t[0])), subjects: new Set(), expanded: new Set() };
-let pagefind, serial = 0, model = null, noteSupportPromise = null, cardsPromise = null, mathLecturePromise = null;
+const state = { query: "", items: [], subject: "", types: new Set(TYPES.map((t) => t[0])), subjects: new Set(), expanded: new Set(), moreDocs: null };
+let serial = 0, model = null, modelPromise, pagefindPromise, noteSupportPromise, searchDataPromise, cardsPromise, englishPromise, mathLecturePromise;
 
-function loadCardsMap() {
+function loadSearchData() {
+  if (!searchDataPromise) {
+    searchDataPromise = fetch(new URL("data/search-index.json", ROOT))
+      .then((response) => response.ok ? response.json() : null)
+      .catch(() => null);
+  }
+  return searchDataPromise;
+}
+
+function loadUnbuiltCards() {
   if (!cardsPromise) {
     cardsPromise = fetch(new URL("data/topic-cards.json", ROOT))
-      .then((r) => (r.ok ? r.json() : { cards: {} }))
-      .catch(() => ({ cards: {} }))
-      .then((d) => d.cards || {});
+      .then((response) => response.ok ? response.json() : {})
+      .then((data) => projectSearchCards(data.cards))
+      .catch(() => ({}));
   }
   return cardsPromise;
 }
@@ -77,18 +89,25 @@ function sourceTitle(file) {
   return (match?.[1] || stem).replaceAll("_", " ");
 }
 
-async function getModel() {
-  if (!model) model = buildModel(await loadSite(), { ok: true, attempts: [], mistakes: [], progress: [] });
-  return model;
+function getModel() {
+  if (!modelPromise) {
+    modelPromise = loadSite().then((site) => {
+      model = buildModel(site, { ok: true, attempts: [], mistakes: [], progress: [] });
+      return model;
+    }).catch((error) => { console.warn("站点目录搜索失败", error); return null; });
+  }
+  return modelPromise;
 }
 
-async function loadIndex() {
-  if (!pagefind) {
-    pagefind = await import("../../pagefind/pagefind.js");
-    await pagefind.options({ baseUrl: ROOT.pathname });
-    await pagefind.init();
+function loadIndex() {
+  if (!pagefindPromise) {
+    pagefindPromise = import("../../pagefind/pagefind.js").then(async (engine) => {
+      await engine.options({ baseUrl: ROOT.pathname });
+      await engine.init();
+      return engine;
+    });
   }
-  return pagefind;
+  return pagefindPromise;
 }
 
 function subjectForUrl(url) {
@@ -103,7 +122,7 @@ function subjectForUrl(url) {
 
 function catalogItems(m, matcher, cardsMap = {}) {
   const out = [];
-  for (const subject of m.subjects) {
+  for (const subject of m?.subjects || []) {
     for (const node of m.chaptersOf(subject.id)) {
       const first = node.topics.map((t) => topicHref(t, "")).find(Boolean);
       if (matcher(node.chapter.title) && first) out.push({ type: "chapter", subject: subject.id, title: node.chapter.title, meta: shortSubjectName(subject), href: first, score: 32 });
@@ -131,10 +150,17 @@ function catalogItems(m, matcher, cardsMap = {}) {
   return out;
 }
 
-async function docItems(q) {
+async function findDocPages(q, isCurrent) {
   const engine = await loadIndex();
+  if (!isCurrent()) return [];
   const result = await engine.search(q.normalize("NFKC"));
-  const raw = await Promise.all(result.results.slice(0, 30).map((r) => r.data()));
+  return result.results.slice(0, DOC_MAX);
+}
+
+async function docItems(pages) {
+  const results = await Promise.allSettled(pages.map((page) => page.data()));
+  const raw = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+  if (pages.length && !raw.length) throw results[0].reason;
   const out = [];
   for (const group of groupResults(raw, 4)) {
     const page = pageHeading(group.entry);
@@ -144,6 +170,19 @@ async function docItems(q) {
     }
   }
   return out;
+}
+
+async function unbuiltEnglishItems(matcher, query, catalog, docsPromise) {
+  const fromLecture = (item) => item.subject === "english" && new URL(item.href, ROOT).pathname === ENGLISH_LECTURE.pathname;
+  const questionReference = /^(?:#?q-|英语\s*)?[4-8]-\d+$/i.test(query.normalize("NFKC"));
+  if (!questionReference && !catalog.some((item) => item.subject === "english") && !(await docsPromise.catch(() => [])).some(fromLecture)) return [];
+  if (!englishPromise) {
+    englishPromise = fetch(ENGLISH_LECTURE).then(async (response) => {
+      if (!response.ok) throw new Error(`English lecture ${response.status}`);
+      return readEnglishExercises(await response.text());
+    }).catch((error) => { englishPromise = null; throw error; });
+  }
+  return englishExerciseItems(await englishPromise, matcher);
 }
 
 function supportItems(matcher) {
@@ -236,7 +275,7 @@ async function mathLectureItems(m, matcher, query, catalog, docsPromise) {
   if (!lecture) return [];
 
   const termsByPoint = new Map();
-  for (const topic of m.chaptersOf("math").flatMap((node) => node.topics)) {
+  for (const topic of (m?.chaptersOf("math") || []).flatMap((node) => node.topics)) {
     const href = topicHref(topic, "");
     if (!href) continue;
     const url = new URL(href, ROOT);
@@ -294,7 +333,7 @@ function subjectName(id) {
 
 function renderTabs() {
   const bySubject = counts(state.items.filter((it) => state.types.has(it.type)), "subject");
-  const entries = [["", "全部", [...bySubject.values()].reduce((a, b) => a + b, 0)], ...model.subjects.filter((s) => bySubject.get(s.id)).map((s) => [s.id, shortSubjectName(s), bySubject.get(s.id)])];
+  const entries = [["", "全部", [...bySubject.values()].reduce((a, b) => a + b, 0)], ...(model?.subjects || []).filter((s) => bySubject.get(s.id)).map((s) => [s.id, shortSubjectName(s), bySubject.get(s.id)])];
   if (bySubject.get("")) entries.push([OTHER_SUBJECT, "其他", bySubject.get("")]);
   tabs.replaceChildren(...entries.map(([id, label, n]) => {
     const on = state.subject === id;
@@ -325,7 +364,7 @@ function renderFilters() {
   const head = el("div", { class: "srch-filters__head" }, [el("h2", { text: "筛选" }), el("button", { id: "srch-filter-close", type: "button", class: "lx-toc__close srch-filters__close", "aria-label": "关闭筛选" }, [icon("close", 18)])]);
   head.querySelector("button").addEventListener("click", closeFilters);
   const typeGroup = el("fieldset", { class: "srch-fieldset" }, [el("legend", { text: "结果类型" }), ...TYPES.map(([id, label]) => checkbox(`srch-type-${id}`, label, byType.get(id) || 0, state.types.has(id), (on) => { if (on) state.types.add(id); else state.types.delete(id); paint(); }))]);
-  const subjectGroup = el("fieldset", { class: "srch-fieldset" }, [el("legend", { text: "所属科目" }), ...model.subjects.filter((s) => bySubject.get(s.id)).map((s) => checkbox(`srch-subject-${s.id}`, shortSubjectName(s), bySubject.get(s.id), state.subjects.has(s.id), (on) => { if (on) state.subjects.add(s.id); else state.subjects.delete(s.id); state.subject = ""; paint(); }))]);
+  const subjectGroup = el("fieldset", { class: "srch-fieldset" }, [el("legend", { text: "所属科目" }), ...(model?.subjects || []).filter((s) => bySubject.get(s.id)).map((s) => checkbox(`srch-subject-${s.id}`, shortSubjectName(s), bySubject.get(s.id), state.subjects.has(s.id), (on) => { if (on) state.subjects.add(s.id); else state.subjects.delete(s.id); state.subject = ""; paint(); }))]);
   const reset = el("button", { id: "srch-filter-reset", type: "button", class: "sh-btn", text: "重置" });
   reset.addEventListener("click", () => { resetFilters(); paint(); });
   const apply = el("button", { type: "button", class: "sh-btn sh-btn--primary", text: "应用" });
@@ -392,9 +431,29 @@ function itemNode(it, best = false) {
 }
 
 function paint() {
+  const focusedHref = document.activeElement?.closest(".srch-item")?.getAttribute("href");
   renderTabs();
   renderFilters();
   const items = visible();
+  const moreDocs = state.moreDocs;
+  const ticket = serial;
+  const more = moreDocs && state.types.has("doc") ? el("button", {
+    type: "button", class: "sh-btn srch-more-docs", text: "查看更多全文结果",
+    onclick: async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await moreDocs();
+        if (ticket !== serial || button.isConnected) return;
+        (list.querySelector(".srch-more-docs") || [...list.querySelectorAll(".srch-item, .srch-more")].at(-1))?.focus();
+      } catch (error) {
+        if (!button.isConnected) return;
+        button.disabled = false;
+        status.textContent = "更多全文结果暂不可用，可重试。";
+        console.warn("Pagefind excerpts failed", error);
+      }
+    }
+  }) : null;
   if (state.items.length && !items.length) {
     status.textContent = "没有符合筛选条件的结果";
     const clear = el("button", { type: "button", class: "sh-btn sh-btn--primary srch-filter-clear", text: "清除筛选" });
@@ -403,13 +462,13 @@ function paint() {
       paint();
       list.querySelector(".srch-item")?.focus();
     });
-    list.replaceChildren(el("div", { class: "sh-card sh-empty" }, [clear]));
+    list.replaceChildren(el("div", { class: "sh-card sh-empty" }, [clear, more]));
     return;
   }
   const groups = new Map();
   for (const it of items) (groups.get(it.subject) || groups.set(it.subject, []).get(it.subject)).push(it);
   const best = items.find((item) => item.type === "topic");
-  list.replaceChildren(...[...groups].map(([id, rows]) => {
+  const sections = [...groups].map(([id, rows]) => {
     const open = state.expanded.has(id);
     const shown = open ? rows : rows.slice(0, 5);
     const more = rows.length > 5 ? el("button", { type: "button", class: "srch-more", text: open ? "收起" : `查看全部 ${rows.length} 条` }) : null;
@@ -419,8 +478,11 @@ function paint() {
       el("div", { class: "srch-group__items" }, shown.map((item) => itemNode(item, item === best))),
       more
     ]);
-  }));
-  if (state.items.length) status.textContent = `共 ${items.length} 条结果`;
+  });
+  if (more) sections.push(more);
+  list.replaceChildren(...sections);
+  if (focusedHref) [...list.querySelectorAll(".srch-item")].find((link) => link.getAttribute("href") === focusedHref)?.focus({ preventScroll: true });
+  if (state.items.length || more) status.textContent = `共 ${items.length} 条结果`;
 }
 
 async function search(q) {
@@ -432,46 +494,77 @@ async function search(q) {
   const query = q.trim();
   if (query !== state.query) resetFilters();
   state.query = query;
-  state.items = []; state.expanded.clear();
+  state.items = []; state.expanded.clear(); state.moreDocs = null;
   list.replaceChildren();
   closeFilters();
   tabs.hidden = true; filters.hidden = true; filterBtn.hidden = true;
   const matcher = createSearchMatcher(query);
   if (!matcher) { status.textContent = ""; renderDiscoveryHub(); return; }
   status.textContent = "搜索中…";
-  const [m, cardsMap] = await Promise.all([getModel(), loadCardsMap()]);
-  if (ticket !== serial) return;
-  const review = findReviewTopics(query).map((topic) => {
-    const anchor = (topic.href || "").split("#")[1] || "";
-    const rCard = cardsMap[`review:${anchor}`];
-    return {
-      ...topic,
-      type: "topic",
-      review: true,
-      meta: `${subjectName(topic.subject)} · ${topic.chapter}`,
-      excerpt: rCard?.summary || ""
-    };
-  });
-  const catalog = [...review, ...catalogItems(m, matcher, cardsMap)];
-  state.items = mergeSearchResults(catalog, ROOT);
-  if (state.items.length) paint();
-  let docs = [], support = [], math = [], docError = false;
-  const docsPromise = docItems(query);
-  const [docsResult, supportResult, mathResult] = await Promise.allSettled([
-    docsPromise, supportItems(matcher), mathLectureItems(m, matcher, query, catalog, docsPromise)
-  ]);
-  if (docsResult.status === "fulfilled") docs = docsResult.value;
-  else {
-    docError = true;
-    console.warn("Pagefind search failed", docsResult.reason);
+  const buckets = { catalog: [], notes: [], math: [], english: [], docs: [] };
+  const modelReady = getModel();
+  const dataReady = loadSearchData();
+  const reviewTopics = findReviewTopics(query);
+  let docError = false;
+
+  async function publish(source, items) {
+    await modelReady;
+    if (ticket !== serial) return items;
+    buckets[source] = items;
+    state.items = mergeSearchResults(Object.values(buckets).flat(), ROOT);
+    if (state.items.length || state.moreDocs) paint();
+    return items;
   }
-  if (supportResult.status === "fulfilled") support = supportResult.value;
-  else console.warn("课堂笔记资料搜索失败", supportResult.reason);
-  if (mathResult.status === "fulfilled") math = mathResult.value;
-  else console.warn("高数第一章资料搜索失败", mathResult.reason);
+
+  function catalog(m, cards = {}) {
+    if (ticket !== serial) return [];
+    const review = reviewTopics.map((topic) => {
+      const anchor = topic.href.split("#")[1];
+      return {
+        ...topic, type: "topic", review: true, meta: `${subjectName(topic.subject)} · ${topic.chapter}`,
+        excerpt: cards[`review:${anchor}`]?.summary || ""
+      };
+    });
+    return publish("catalog", [...review, ...catalogItems(m, matcher, cards)]);
+  }
+
+  async function loadDocuments(pages, offset) {
+    if (ticket !== serial) return [];
+    const end = Math.min(pages.length, offset + DOC_BATCH);
+    const docs = await docItems(pages.slice(offset, end));
+    if (ticket !== serial) return docs;
+    let next;
+    state.moreDocs = end < pages.length ? () => next ??= loadDocuments(pages, end).catch((error) => {
+      next = null;
+      throw error;
+    }) : null;
+    await publish("docs", [...buckets.docs, ...docs]);
+    if (offset && !buckets.math.length) {
+      await mathLectureItems(model, matcher, query, [], Promise.resolve(docs)).then((items) => publish("math", items));
+    }
+    return docs;
+  }
+
+  const initialCatalog = modelReady.then((m) => catalog(m));
+  const cardsReady = dataReady.then((data) => data?.cards ?? loadUnbuiltCards());
+  const enrichedCatalog = Promise.all([modelReady, cardsReady]).then(([m, cards]) => catalog(m, cards));
+  const firstDocs = findDocPages(query, () => ticket === serial).then((pages) => loadDocuments(pages, 0)).catch((error) => {
+    docError = true;
+    console.warn("Pagefind search failed", error);
+    return [];
+  });
+  const candidates = Promise.all([enrichedCatalog, firstDocs]).then(([topics, docs]) => [...topics, ...docs]);
+  const notes = supportItems(matcher).then((items) => publish("notes", items));
+  const math = initialCatalog.then((items) => mathLectureItems(model, matcher, query, items, candidates)).then((items) => publish("math", items));
+  const english = dataReady.then(async (data) => data?.english ? englishExerciseItems(data.english, matcher)
+    : unbuiltEnglishItems(matcher, query, await initialCatalog, candidates)).then((items) => publish("english", items));
+  const supplemental = await Promise.allSettled([notes, math, english]);
+  for (const result of supplemental) {
+    if (result.status === "rejected") console.warn("搜索补充资料失败", result.reason);
+  }
+  await candidates;
   if (ticket !== serial) return;
-  state.items = mergeSearchResults([...catalog, ...support, ...math, ...docs], ROOT);
-  if (!state.items.length) {
+  if (!state.items.length && !state.moreDocs) {
     status.textContent = docError ? "全文搜索暂不可用，请稍后重试" : "没有找到相关内容";
     const suggestions = el("div", { class: "srch-suggestions", "aria-label": "推荐搜索词" },
       ["CIDR", "HTML 表单", "数组", "等价无穷小"].map((word) => el("a", {
@@ -489,7 +582,6 @@ async function search(q) {
     ]));
     return;
   }
-  paint();
 }
 
 let inputTimer = 0;

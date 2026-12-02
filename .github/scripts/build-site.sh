@@ -32,6 +32,9 @@ if [ "${#EXCLUDED[@]}" -gt 0 ]; then
 fi
 touch "$OUT/.nojekyll"
 
+# 目录摘要与逐题链接直接从已有内容生成，供首屏和离线检索使用。
+node .github/scripts/search-index.mjs "$OUT"
+
 # 站内搜索索引：Pagefind（npm 包，版本固定），输出到 _site/pagefind/，与站点同源。
 if [ "${SKIP_PAGEFIND:-}" != "1" ]; then
   node .github/scripts/search-anchors.mjs "$OUT"

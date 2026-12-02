@@ -7,6 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { writeSearchIndex } from "../.github/scripts/search-index.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(root, path), "utf8");
@@ -51,6 +52,7 @@ const PRECACHE_SHELL = [
   "data/page-questions.json",
   "data/lesson-guides.json",
   "search.html",
+  "data/search-index.json",
   "assets/css/site-search.css",
   "assets/js/site-search.js",
   "assets/js/site-search-format.js",
@@ -78,7 +80,7 @@ const MUST_EXCLUDE = [
 ];
 
 // 预缓存条目数上限（精简后应远小于旧的 ~204 项）
-const PRECACHE_MAX = 50;
+const PRECACHE_MAX = 51;
 
 function shellArray(source, name) {
   const groups = [...source.matchAll(new RegExp(`^${name}(?:\\+)?=\\(([^)]*)\\)`, "gm"))];
@@ -94,7 +96,9 @@ function fixture(t) {
   // 收集 fixture 所需文件：根目录白名单 + 精简预缓存清单所有文件（确保 sw-build.mjs 存在性校验通过）
   const paths = new Set([
     ...shellArray(read(".github/scripts/build-site.sh"), "ROOT_FILES"),
-    ...PRECACHE_SHELL,
+    ...PRECACHE_SHELL.filter((path) => path !== "data/search-index.json"),
+    "data/topic-cards.json",
+    "yy/yy5.html",
   ]);
   // 覆盖不应预缓存的媒体/位图/字幕扩展名（用于验证排除逻辑）
   for (const extension of ["mp4", "webm", "png", "jpg", "vtt"]) {
@@ -106,6 +110,7 @@ function fixture(t) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     copyFileSync(join(root, path), join(dir, path));
   }
+  writeSearchIndex(dir);
   return { dir, paths: [...paths] };
 }
 
@@ -168,6 +173,9 @@ test("首页、搜索和两科复习的离线入口完整预缓存", (t) => {
   for (const path of PRECACHE_SHELL) {
     assert.ok(precache.includes(path), `预缓存清单应包含 ${path}`);
   }
+  const index = JSON.parse(readFileSync(join(dir, "data/search-index.json"), "utf8"));
+  assert.equal(index.english.length, 50);
+  assert.ok(!precache.includes("data/topic-cards.json"), "离线搜索只预缓存精简索引");
 });
 
 test("预缓存清单规模有上限且不含讲义页", (t) => {

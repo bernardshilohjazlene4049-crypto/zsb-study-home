@@ -175,6 +175,8 @@ export function initialMistake(attempt, decision, schedule, id, now) {
 export function mergeMistake(existing, incoming) {
   if (!existing) return incoming;
   if (existing.deleted_at && !incoming.deleted_at) return existing;
+  const exactQuestionPage = existing.page?.url === incoming.page?.url && incoming.page?.anchor?.startsWith("q-");
+  const page = exactQuestionPage ? incoming.page : existing.page || incoming.page;
   const attemptIds = [...(existing.attempt_ids || [])];
   for (const id of incoming.attempt_ids || []) {
     if (id && !attemptIds.includes(id)) attemptIds.push(id);
@@ -208,7 +210,7 @@ export function mergeMistake(existing, incoming) {
     stem_snapshot: existing.stem_snapshot,
     provenance: existing.provenance,
     counts_toward_real_stats: existing.counts_toward_real_stats,
-    ...(existing.page || incoming.page ? { page: existing.page || incoming.page } : {})
+    ...(page ? { page } : {})
   };
 }
 

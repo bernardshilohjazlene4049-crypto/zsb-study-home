@@ -1,9 +1,10 @@
 // 全科系统学习引擎：统一知识点卡（结论/必背/讲解/例题/易错/自测/随手备忘）、遮挡背诵、手机/桌面滑卡速刷、
 // 随堂闯关测验、讲义分栏专注筛选、专项练习题内提示判分、视频秒级片段直达、交互式思维导图、掌握度热力图与每日目标台。
-import { loadModel, resetLearningCache, topicHref, pagePath, anchorOf } from "./model.js";
+import { loadModel, resetLearningCache, topicHref, pagePath, anchorOf, inlineTopicId } from "./model.js";
 import { el, icon, bar, statusDot, shortSubjectName, formatDay, STATUS_LABEL, SUBJECT_ICON } from "./ui.js";
 import { commitSubmission, ratingOutcome, saveNote } from "../features/records.js";
 import { choiceOutcome } from "../features/page-attempts.js";
+import { isExcludedQuestionId, topicIdsForQuestionId } from "../features/topic-index.js";
 import { get } from "../core/storage.js";
 import { LEARNER_ID } from "../core/schema.js";
 
@@ -311,8 +312,9 @@ export function setPageClozeMode(root, clozeOn) {
 }
 
 // 保存作答或自评到 IndexedDB (zsb-study)
-export async function saveCardAttempt({ card, model, quizId, stem, answerText, choice, correct, rating, pageUrl }) {
+export async function saveCardAttempt({ card, model, quizId, stem, answerText, choice, correct, rating, pageUrl, pageAnchor, topicIds }) {
   const realTopicId = resolveCanonicalTopicId(card, model);
+  const linkedTopicIds = topicIds ?? [realTopicId];
   const outcome = rating ? ratingOutcome(rating) : choiceOutcome(choice, correct);
   const qid = quizId || `page:sys-${realTopicId.replace(/[^0-9A-Za-z_.-]/g, "-")}:self`;
   const result = await commitSubmission({
@@ -321,7 +323,7 @@ export async function saveCardAttempt({ card, model, quizId, stem, answerText, c
       revision: 1,
       stem: stem || card.summary || card.title,
       answer: { text: answerText || card.summary || "" },
-      topic_ids: [realTopicId],
+      topic_ids: linkedTopicIds,
       subject_id: card.subject_id,
       provenance: { kind: "page", verified: true },
       source: "system-study-card"
@@ -338,12 +340,12 @@ export async function saveCardAttempt({ card, model, quizId, stem, answerText, c
     page: {
       url: pageUrl || pagePath(card.url) || "index.html",
       title: card.title,
-      anchor: anchorOf(card.url) || card.anchor || ""
+      anchor: pageAnchor || anchorOf(card.url) || card.anchor || ""
     }
   });
   resetLearningCache();
   if (typeof document !== "undefined") {
-    document.dispatchEvent(new CustomEvent("zsb:learning-updated", { detail: { topicId: realTopicId } }));
+    document.dispatchEvent(new CustomEvent("zsb:learning-updated", { detail: { topicId: linkedTopicIds[0] || null } }));
   }
   return result;
 }
@@ -2225,7 +2227,7 @@ export async function enhanceSubjectPage({ shell, model, subjectId }) {
     if (rawHref) {
       const targetUrl = new URL(rawHref, location.href);
       if (targetUrl.pathname === location.pathname && (!targetUrl.hash || targetUrl.hash === "#yyvideos")) {
-        link.setAttribute("href", `#sys-topic-${topic.id.replace(/[^0-9A-Za-z_-]/g, "-")}`);
+        link.setAttribute("href", `#${inlineTopicId(topic)}`);
       }
     }
 
@@ -2270,7 +2272,7 @@ export async function enhanceSubjectPage({ shell, model, subjectId }) {
         const c = cardsDoc.cards[t.id];
         if (!c) return null;
         const wrap = el("div", {
-          id: `sys-topic-${t.id.replace(/[^0-9A-Za-z_-]/g, "-")}`,
+          id: inlineTopicId(t),
           class: "sys-inline-card-wrap"
         });
         const cardEl = renderKnowledgeCard(c, {
@@ -2405,32 +2407,113 @@ function renderLectureViewFilter(activePanelEl = null) {
   ]);
 }
 
-// 6.9 讲义原页专项练习题内「第一眼破题提示 + 选项直点判分 + FSRS 三档自评」增强（对标 Brilliant.org / Khan Academy）
-export function enhancePagePracticeCards({ root, cardsDoc, model, pageUrl }) {
-  const excludedIds = new Set(["36-7", "38-2", "46-5", "补-5", "-5"]);
-  const pageKey = pageUrl.includes("gs45") ? "gs45" : pageUrl.includes("c/notes") ? "c-notes" : "gs1";
+const MATH_PRACTICE_RATINGS = {
+  good: "独立做对",
+  fuzzy: "看提示后做对",
+  again: "做错"
+};
 
-  for (const pCard of (root || document).querySelectorAll(".practice-card")) {
+function mathPracticeHistory(model, pageKey) {
+  const prefix = "page:" + pageKey + ":";
+  const attempts = new Map();
+  for (const attempt of model?.learning?.attempts || []) {
+    if (!attempt.question_id?.startsWith(prefix) || !Object.hasOwn(MATH_PRACTICE_RATINGS, attempt.response?.rating)) continue;
+    const previous = attempts.get(attempt.question_id);
+    if (!previous || previous.submitted_at <= attempt.submitted_at) attempts.set(attempt.question_id, attempt);
+  }
+  const mistakes = new Map((model?.learning?.mistakes || [])
+    .filter((item) => !item.deleted_at && item.question_id?.startsWith(prefix))
+    .map((item) => [item.question_id, item]));
+  return { attempts, mistakes };
+}
+
+function renderMathPracticeRating({ label, previous, mistake, save }) {
+  const status = el("span", { class: "sys-pcard-rate__msg", role: "status" });
+  const review = el("a", { class: "sys-pcard-rate__review", href: new URL("study/index.html#/mistakes?tab=plan", ROOT).href, text: "复习计划" });
+  let saving = false;
+  let rated = previous?.response?.rating;
+  const buttons = Object.entries(MATH_PRACTICE_RATINGS).map(([rating, text]) => el("button", {
+    type: "button", class: "sh-btn", "data-math-rating": rating, text,
+    onclick: async () => {
+      if (saving) return;
+      saving = true;
+      for (const button of buttons) button.setAttribute("aria-disabled", "true");
+      status.textContent = "正在记录…";
+      try {
+        const result = await save({ rating });
+        if (result.skipped) throw new Error("题目没有记录。");
+        rated = rating;
+        renderStatus(result.mistake);
+      } catch {
+        status.textContent = "保存失败，请重试。";
+      } finally {
+        saving = false;
+        for (const button of buttons) button.removeAttribute("aria-disabled");
+      }
+    }
+  }));
+  const renderStatus = (entry) => {
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.mathRating === rated));
+    const date = entry?.status === "active" ? formatDay(entry.next_review_at) : "";
+    const parts = rated ? ["已记录：" + MATH_PRACTICE_RATINGS[rated]] : [];
+    if (date) parts.push("下次复习 " + date);
+    status.textContent = parts.join(" · ");
+    review.hidden = !date;
+  };
+  renderStatus(mistake);
+  return el("div", { class: "sys-pcard-rate sys-pcard-rate--math", role: "group", "aria-label": label, "data-pagefind-ignore": "" }, [
+    el("div", { class: "sys-pcard-rate__choices" }, buttons),
+    el("div", { class: "sys-pcard-rate__feedback" }, [status, review])
+  ]);
+}
+
+// 讲义专项练习沿用站内记录与复习调度，保留原题和解答按钮。
+export function enhancePagePracticeCards({ root, cardsDoc, model, pageUrl }) {
+  const math = /^gs\/gs(?:1|45)\.html$/.test(pageUrl);
+  const pageKey = pageUrl.includes("gs45") ? "gs45" : pageUrl.includes("c/notes") ? "c-notes" : "gs1";
+  const host = root || document;
+  const practiceCards = [...host.querySelectorAll(".practice-card")];
+  const domainExercise = pageKey === "gs1" && math ? host.querySelector(".wy-entry#gs1-1-2") : null;
+  if (domainExercise) practiceCards.push(domainExercise);
+  const history = math ? mathPracticeHistory(model, pageKey) : null;
+
+  for (const pCard of practiceCards) {
     if (pCard.dataset.sysPracticeEnhanced) continue;
     pCard.dataset.sysPracticeEnhanced = "1";
 
-    const pidRaw = pCard.querySelector(".practice-id")?.textContent.trim() || pCard.dataset.question || "";
-    if (!pidRaw || excludedIds.has(pidRaw)) continue;
+    const isDomain = pCard === domainExercise;
+    const pidRaw = isDomain ? "1-1" : pCard.dataset.question || pCard.querySelector(".practice-id")?.textContent.trim();
+    if (!pidRaw) continue;
+    const quizId = "page:" + pageKey + ":" + pidRaw;
+    if (isExcludedQuestionId(quizId)) continue;
 
     const topicSec = pCard.closest(".topic-section[id]");
     const ownerCard = (topicSec && cardsDoc?.byAnchor?.get(`${pageUrl}#${topicSec.id}`))
-      || (cardsDoc?.byPage?.get(pageUrl)?.[0])
+      || (!math && cardsDoc?.byPage?.get(pageUrl)?.[0])
       || null;
-    if (!ownerCard) continue;
+    if (!ownerCard && !math) continue;
 
-    const stemEl = pCard.querySelector(".question-stem");
+    const stemEl = pCard.querySelector(isDomain ? "[data-gs-source]" : ".question-stem");
     const detailsEl = pCard.querySelector("details.solution-toggle");
     const firstLookEl = pCard.querySelector(".solution-part--第一眼判断 .solution-part__text");
-    const ansEl = pCard.querySelector(".solution-part--答案 .solution-part__text") || pCard.querySelector(".solution-body");
+    const ansEl = pCard.querySelector(isDomain ? ".wy-supplement" : ".solution-part--答案 .solution-part__text")
+      || pCard.querySelector(".solution-body");
 
     const stemText = (stemEl?.textContent || "").replace(/^题目\s*/, "").replace(/\s+/g, " ").trim();
     const firstLookText = (firstLookEl?.textContent || "").replace(/\s+/g, " ").trim();
     const ansText = (ansEl?.textContent || "").replace(/^答[：:]\s*/, "").replace(/\s+/g, " ").trim().replace(/[。.]+$/, "");
+    const topicIds = math ? topicIdsForQuestionId(quizId) : undefined;
+    const title = topicSec?.querySelector(".topic-title")?.textContent.trim() || "高等数学练习";
+    const attemptCard = ownerCard || { id: topicIds[0] || "", title, subject_id: "math" };
+    let saved = Promise.resolve();
+    const save = (input) => {
+      const next = saved.then(() => saveCardAttempt({
+        card: attemptCard, model, quizId, stem: stemText.slice(0, 180), answerText: ansText,
+        pageUrl, pageAnchor: math ? pCard.id : undefined, topicIds, ...input
+      }));
+      saved = next.catch(() => {});
+      return next;
+    };
 
     // (1) 注入「💡 第一眼破题提示」按钮（不剧透完整答案）
     if (firstLookText && detailsEl) {
@@ -2474,22 +2557,24 @@ export function enhancePagePracticeCards({ root, cardsDoc, model, pageUrl }) {
             b.classList.add("is-picked", isRight ? "is-correct" : "is-wrong");
             resultMsg.hidden = false;
             resultMsg.className = `sys-quiz__result ${isRight ? "is-ok" : "is-bad"}`;
-            resultMsg.textContent = isRight
+            const gradeMessage = isRight ? "答对。" : "答错，正确答案是 " + correctOpt + "。";
+            resultMsg.textContent = math ? gradeMessage + " 正在记录…" : isRight
               ? "✓ 答对！已记入本考点掌握进度"
               : `✗ 答错，正确答案是 ${correctOpt}（已自动排入明日 FSRS 复习队列并展开解析）`;
             if (!isRight) detailsEl.open = true;
             try {
-              await saveCardAttempt({
-                card: ownerCard,
-                model,
-                quizId: `page:${pageKey}:${pidRaw}`,
+              const result = await save({
                 stem: parts[0].trim(),
-                answerText: ansText,
                 choice: opt.id,
-                correct: correctOpt,
-                pageUrl
+                correct: correctOpt
               });
-            } catch { /* ignore */ }
+              if (math) {
+                const date = formatDay(result.mistake?.next_review_at);
+                resultMsg.textContent = gradeMessage + (date ? " 已记录，下次复习 " + date + "。" : " 已记录。");
+              }
+            } catch {
+              if (math) resultMsg.textContent = gradeMessage + " 未能保存记录。";
+            }
           });
           return b;
         });
@@ -2497,22 +2582,25 @@ export function enhancePagePracticeCards({ root, cardsDoc, model, pageUrl }) {
       }
     }
 
-    // (3) 在解答面板底部注入 FSRS 三档自评打卡条（让填空题、计算题也能一键记入间隔复习）
+    if (math) {
+      if (isDomain) pCard.dataset.resumeQuestion = "定义域专项练习";
+      pCard.append(renderMathPracticeRating({
+        label: "练习 " + pidRaw + " 自评",
+        previous: history.attempts.get(quizId),
+        mistake: history.mistakes.get(quizId),
+        save
+      }));
+      continue;
+    }
+
+    // C 语言讲义仍在原解答面板中自评。
     const answerPanel = pCard.querySelector(".answer-panel");
     if (answerPanel) {
       const rateStatus = el("span", { class: "sys-pcard-rate__msg", text: "做完本题自评：" });
       const rateQuestion = async (rating, label) => {
         rateStatus.textContent = "正在记录…";
         try {
-          await saveCardAttempt({
-            card: ownerCard,
-            model,
-            quizId: `page:${pageKey}:${pidRaw}`,
-            stem: stemText.slice(0, 180),
-            answerText: ansText,
-            rating,
-            pageUrl
-          });
+          await save({ rating });
           rateStatus.textContent = `✓ 已记录「${label}」`;
         } catch {
           rateStatus.textContent = "保存失败";

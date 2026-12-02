@@ -1,5 +1,5 @@
 // 学习总览：继续学习、今日到期复习、各科进度、薄弱点、学习节奏。全部来自本机记录；没有记录显示空状态。
-import { loadModel, topicHref } from "./model.js";
+import { continueLocation, loadModel, topicHref } from "./model.js";
 import { localDay } from "../features/page-attempts.js";
 import { el, icon, bar, SUBJECT_ICON, shortSubjectName } from "./ui.js";
 import { hydrateIcons } from "./common.js";
@@ -79,13 +79,13 @@ export async function mount(shell) {
 
   const cont = model.continueItem();
   if (cont) {
-    const href = topicHref(cont.topic, base);
+    const { href, label } = continueLocation(cont, base);
     const pct = cont.progress?.pct ?? 0;
     slot("continue").replaceChildren(el(href ? "a" : "div", { class: "home-continue__item", href: href || null }, [
       el("span", { class: "home-continue__art" }, [icon("book", 24)]),
       el("span", { class: "home-continue__text" }, [
         el("strong", { text: shortSubjectName(cont.subject) }),
-        el("span", { class: "home-continue__where", text: [cont.chapter?.title, cont.topic.title].filter(Boolean).join(" · ") }),
+        el("span", { class: "home-continue__where", text: [cont.chapter?.title, cont.topic.title, label].filter(Boolean).join(" · ") }),
         el("span", { class: "home-continue__progress" }, [bar(pct, "本章进度"), el("span", { class: "sh-pct", text: `${pct}%` })])
       ]),
       el("span", { class: "home-continue__play" }, [icon("play", 16)])

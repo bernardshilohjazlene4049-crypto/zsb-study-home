@@ -1936,6 +1936,40 @@ body[data-sys-lecture-view="card-only"] :is(.topic-section, .wy-entry, .wy-lesso
   color: #2d333d;
   margin-right: auto;
 }
+.sys-pcard-rate--math {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--sh-line);
+}
+.sys-pcard-rate__choices, .sys-pcard-rate__feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.sys-pcard-rate--math .sh-btn {
+  min-height: 44px;
+  padding: 4px 9px;
+  border-color: var(--sh-line);
+  background: var(--sh-bg);
+  color: var(--sh-accent-strong);
+  font-size: 13px;
+}
+.sys-pcard-rate--math .sh-btn:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--sh-accent-line);
+  background: var(--sh-accent-soft);
+}
+.sys-pcard-rate--math .sh-btn[aria-disabled="true"] { cursor: progress; }
+.sys-pcard-rate--math .sys-pcard-rate__msg { color: var(--sh-ink-2); }
+.sys-pcard-rate__review {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 5px;
+  color: var(--sh-accent-strong);
+  font-size: 13px;
+}
+.sys-pcard-rate__review[hidden] { display: none; }
 
 /* 4. Quizlet / LeetCode 风格：随堂闯关测验弹窗 */
 .sys-quiz-dialog { width: min(760px, 96vw); }

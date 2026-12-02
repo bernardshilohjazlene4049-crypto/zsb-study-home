@@ -5,7 +5,7 @@
 条目级、笔记题级图用 <!--lab:illus-键--> 包裹，插在整理/可视化之后。
 可单独运行，也可由 mount_lab.py 在末尾调用。
 """
-import os
+import posixpath
 import re
 import sys
 from pathlib import Path, PurePosixPath
@@ -52,7 +52,7 @@ OTHER_RE = re.compile(r"<!--lab:illus-[^>]*-->.*?<!--/lab:illus-[^>]*-->", re.S)
 
 def relpath(page, asset):
     start = PurePosixPath(page).parent
-    return PurePosixPath(os.path.relpath(asset, start)).as_posix()
+    return posixpath.relpath(asset, start)
 
 
 def dims(asset):
@@ -135,7 +135,7 @@ def process(rel):
             text = insert_after_lab(text, page, anchor, asset, alt)
         else:
             sys.exit(f"未知方式 {kind}")
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))
 
 
 def apply():

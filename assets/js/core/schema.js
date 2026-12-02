@@ -42,6 +42,7 @@ export const UI_KEYS = {
   optionalSubject: "zsb.ui.optional.digital_electronics",
   lastTopic: "zsb.ui.lastTopic",
   lastTopicAt: "zsb.ui.lastTopicAt",
+  lastTopicLocation: "zsb.ui.lastTopicLocation",
   lastExportAt: "zsb.ui.lastExportAt",
   tutorApiBase: "zsb.ui.tutorApiBase",
   ocrApiBase: "zsb.ui.ocrApiBase",

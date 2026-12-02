@@ -23,6 +23,11 @@ const YY5_TOPIC = Object.freeze({
   8: "english.special.basics"
 });
 
+export function englishLectureAnchor(topicId) {
+  const number = Object.keys(YY5_TOPIC).find((key) => YY5_TOPIC[key] === topicId);
+  return number ? `topic-${number}` : "";
+}
+
 const GS1_TOPIC = Object.freeze({
   1: "math.domain",
   2: "math.function_properties",

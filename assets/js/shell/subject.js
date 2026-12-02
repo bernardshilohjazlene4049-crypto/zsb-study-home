@@ -1,11 +1,18 @@
 // 科目首页：真实章节目录、学习地图和本章概览；讲义原文保留在学习资料中。
-import { loadModel, topicHref } from "./model.js";
+import { continueLocation, inlineTopicId, loadModel, topicHref } from "./model.js";
 import { el, icon, bar, SUBJECT_ICON, shortSubjectName, statusDot } from "./ui.js";
 import { hydrateIcons } from "./common.js";
 import { saveRecentTopic } from "../features/recent-learning.js";
 
 const SUBJECT_BY_PAGE = { "gs/index.html": "math", "yy/index.html": "english", "jsj/index.html": "computer_basics", "c/index.html": "c_language", "wy/index.html": "web_design", "wl/index.html": "network" };
-const PRACTICE = { math: "gs/practice.html" };
+const PRACTICE = {
+  math: "gs/practice.html",
+  english: "yy/yy5.html#quiz-4",
+  computer_basics: "jsj/jsj1.html#mind-1.1",
+  c_language: "c/notes.html#practice-1",
+  web_design: "wy/html/quiz.html",
+  network: "notes/network-review.html#topics"
+};
 
 export function splitChapterTitle(title) {
   const m = /^(第\s*[0-9一二三四五六七八九十百]+\s*[章节]|专题[一二三四五六七八九十]+)\s*(.*)$/.exec(String(title || ""));
@@ -81,26 +88,34 @@ export async function mount(shell) {
   const name = shortSubjectName(subject);
   const nodes = model.chaptersOf(subjectId);
   const progress = model.subjectProgress(subjectId);
-  const { chapter: current, topic: currentTopic } = selectCurrentTopic(nodes, subjectId, model.continueItem(), model.topicStatus);
+  const continued = model.continueItem();
+  const { chapter: current, topic: currentTopic } = selectCurrentTopic(nodes, subjectId, continued, model.topicStatus);
   const mobile = matchMedia("(max-width: 760px)");
-  const currentHref = (currentTopic && topicHref(currentTopic, base)) || (current && firstHref(current, base));
+  const resume = currentTopic && continued?.topic.id === currentTopic.id ? continueLocation(continued, base) : null;
+  const currentHref = resume?.href || (currentTopic && topicHref(currentTopic, base)) || (current && firstHref(current, base));
   const allTopics = nodes.flatMap((node) => node.topics);
-  const remember = (topic, anchor = location.hash.slice(1)) => {
+  const rootPath = new URL(shell.root).pathname;
+  const relativePage = (address) => {
+    const path = address.pathname.slice(rootPath.length);
+    return path.endsWith("/") ? `${path}index.html` : path;
+  };
+  const remember = (topic, address = location, positionLabel = "") => {
     if (!topic) return;
     void saveRecentTopic({
       topicId: topic.id,
-      pageUrl: topic.legacy_url || "",
-      anchor,
-      title: topic.title
+      pageUrl: relativePage(address),
+      anchor: address.hash.slice(1),
+      title: topic.title,
+      positionLabel
     }).catch(() => {
       // 记录失败不影响科目目录与讲义跳转。
     });
   };
-  const topicForCurrentHash = () => allTopics.find((topic) => {
+  const topicForCurrentHash = () => location.hash && allTopics.find((topic) => {
     const href = topicHref(topic, base);
     if (!href) return false;
     const target = new URL(href, location.href);
-    return target.pathname === location.pathname && target.hash === location.hash;
+    return relativePage(target) === shell.rel && (target.hash === location.hash || location.hash === `#${inlineTopicId(topic)}`);
   });
   remember(topicForCurrentHash());
   addEventListener("hashchange", () => remember(topicForCurrentHash()));
@@ -110,8 +125,8 @@ export async function mount(shell) {
     const headingText = courseEntry && !compact ? "当前学习" : name;
     const nextLink = !compact && currentHref ? el("a", {
       class: "sh-btn sh-btn--primary subj-head__resume", href: currentHref,
-      onclick: () => remember(currentTopic, new URL(currentHref, location.href).hash.slice(1))
-    }, [progress.hasRecords ? "继续学习" : "开始学习", icon("chevron", 16)]) : null;
+      onclick: (event) => remember(currentTopic, event.currentTarget, resume?.label)
+    }, [resume || progress.hasRecords ? "继续学习" : "开始学习", icon("chevron", 16)]) : null;
     return el(compact ? "div" : "header", { class: `subj-head${compact ? " subj-head--compact" : " sh-card"}` }, [
       el("span", { class: "subj-head__icon" }, [icon(SUBJECT_ICON[subjectId] || "book", 24)]),
       el("div", { class: "subj-head__title" }, [el(heading, { text: headingText })]),
@@ -124,7 +139,7 @@ export async function mount(shell) {
       nextLink ? el("div", { class: "subj-head__next" }, [
         el("div", { class: "subj-head__next-copy" }, [
           el("strong", { text: currentTopic?.title || current.chapter.title }),
-          currentTopic ? el("span", { text: current.chapter.title }) : null
+          currentTopic ? el("span", { text: [current.chapter.title, resume?.label].filter(Boolean).join(" · ") }) : null
         ]),
         nextLink
       ]) : null
@@ -147,7 +162,7 @@ export async function mount(shell) {
           el("span", { class: "subj-topic__title", text: topic.title }),
           href ? icon("chevron", 14, "subj-topic__chev") : null
         ]);
-        if (href) topicLink.addEventListener("click", () => remember(topic, new URL(href, location.href).hash.slice(1)));
+        if (href) topicLink.addEventListener("click", (event) => remember(topic, event.currentTarget));
         return el("li", {}, [topicLink]);
       }))
     ])]);
@@ -198,7 +213,7 @@ export async function mount(shell) {
   const hasMaterials = Boolean(materialsHost && [...materialsHost.children].some((c) => c !== fallbackMap && !c.matches(".page-hero") && c.textContent.trim()));
   const navItems = [
     ["章节目录", "#shell-map"],
-    ["练习", PRACTICE[subjectId] ? base + PRACTICE[subjectId] : `${base}study/index.html#/practice`],
+    ["练习", base + PRACTICE[subjectId]],
     ["错题与复习", `${base}study/index.html#/mistakes`],
     ...(hasMaterials ? [["学习资料", "#shell-materials"]] : [])
   ];
@@ -262,6 +277,17 @@ export async function mount(shell) {
 
   import("./system-study.js")
     .then((m) => m.enhanceSubjectPage({ shell, model, subjectId }))
+    .then(() => {
+      const link = main.querySelector(".subj-head__resume");
+      const card = currentTopic && document.getElementById(inlineTopicId(currentTopic));
+      if (link && card && relativePage(link) === shell.rel && (!link.hash || link.hash === "#yyvideos")) {
+        link.hash = card.id;
+      }
+      const target = topicForCurrentHash();
+      if (target && location.hash === `#${inlineTopicId(target)}`) {
+        document.getElementById(inlineTopicId(target))?.scrollIntoView({ block: "start" });
+      }
+    })
     .then(() => import("../features/topic-kit-e2.js"))
     .then((m) => m.mountSubjectTopicKitE2({ doc: document, rel: shell.rel, root: shell.root }))
     .catch(() => {});

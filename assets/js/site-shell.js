@@ -8,7 +8,12 @@
   d.documentElement.setAttribute("data-shell", "");
   d.documentElement.classList.add("shell-js");
   var themeMeta = d.querySelector('meta[name="theme-color"]');
-  if (themeMeta) themeMeta.setAttribute("content", "#e8eef7");
+  if (!themeMeta) {
+    themeMeta = d.createElement("meta");
+    themeMeta.name = "theme-color";
+    d.head.appendChild(themeMeta);
+  }
+  themeMeta.content = "#fbf4ec";
 
   var ROOT = new URL("../../", script.src);
   var here = new URL(location.href);
@@ -213,7 +218,11 @@
     if (window.requestIdleCallback) window.requestIdleCallback(bootMotion, { timeout: 900 });
     else setTimeout(bootMotion, 120);
     if (!KIND) return;
-    import(new URL("assets/js/shell/" + KIND + ".js", ROOT).href)
+    var hashReady = (KIND === "lecture" || KIND === "subject") && !window.zsbHashScroll
+      ? import(new URL("assets/js/hash-scroll.js", ROOT).href).catch(function () {})
+      : Promise.resolve();
+    hashReady
+      .then(function () { return import(new URL("assets/js/shell/" + KIND + ".js", ROOT).href); })
       .then(function (m) { return m.mount(window.ZSBShell); })
       .catch(function (error) {
         d.documentElement.classList.add("shell-failed");

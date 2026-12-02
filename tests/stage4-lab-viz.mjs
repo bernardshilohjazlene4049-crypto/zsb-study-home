@@ -213,20 +213,30 @@ test("讲解图：每张图挂到对应页面或条目，src 文件存在、alt 
 });
 
 test("mount_lab.py 重跑无 diff", () => {
-  const { execFileSync, spawnSync } = require("node:child_process");
+  const { execFileSync } = require("node:child_process");
   const { fileURLToPath } = require("node:url");
-  const { dirname, join } = require("node:path");
-  const { mkdtempSync, rmSync } = require("node:fs");
+  const { dirname, join, relative } = require("node:path");
+  const { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } = require("node:fs");
   const { tmpdir } = require("node:os");
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const tmp = mkdtempSync(join(tmpdir(), "lab-illus-"));
+  const dirs = ["wl", "wy", "notes"];
+  const scripts = join(".github", "scripts", "lab");
+  const list = (prefix, dir) => readdirSync(join(prefix, dir), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(prefix, join(entry.parentPath, entry.name)))
+    .sort();
   try {
-    execFileSync("cp", ["-a", "wl", "wy", "notes", tmp], { cwd: root });
-    execFileSync("python3", [".github/scripts/lab/mount_lab.py"], { cwd: root, encoding: "utf8" });
-    for (const dir of ["wl", "wy", "notes"]) {
-      const result = spawnSync("diff", ["-rq", join(tmp, dir), dir], { cwd: root, encoding: "utf8" });
-      assert.equal((result.stdout || "") + (result.stderr || ""), "", dir);
-      assert.equal(result.status, 0, dir);
+    mkdirSync(dirname(join(tmp, scripts)), { recursive: true });
+    for (const dir of [...dirs, scripts]) cpSync(join(root, dir), join(tmp, dir), { recursive: true });
+    const python = process.platform === "win32" ? "python" : "python3";
+    execFileSync(python, [join(scripts, "mount_lab.py")], { cwd: tmp, encoding: "utf8" });
+    for (const dir of dirs) {
+      const files = list(root, dir);
+      assert.deepEqual(list(tmp, dir), files, dir);
+      for (const file of files) {
+        assert.equal(sha(readFileSync(join(tmp, file))), sha(readFileSync(join(root, file))), file);
+      }
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true });

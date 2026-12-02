@@ -8,10 +8,18 @@ function localRecentTopic() {
   try {
     const topicId = localStorage.getItem(UI_KEYS.lastTopic) || "";
     if (!topicId) return null;
+    const openedAt = localStorage.getItem(UI_KEYS.lastTopicAt) || LEGACY_OPENED_AT;
+    const rawLocation = localStorage.getItem(UI_KEYS.lastTopicLocation);
+    if (rawLocation) {
+      try {
+        const saved = JSON.parse(rawLocation);
+        if (saved?.topic_id === topicId && saved.opened_at === openedAt) return saved;
+      } catch { /* 再尝试旧版记录。 */ }
+    }
     return {
       key: RECENT_TOPIC_META_KEY,
       topic_id: topicId,
-      opened_at: localStorage.getItem(UI_KEYS.lastTopicAt) || LEGACY_OPENED_AT,
+      opened_at: openedAt,
       source: "localStorage"
     };
   } catch {
@@ -51,7 +59,7 @@ export async function readRecentTopic() {
   return stored;
 }
 
-export async function saveRecentTopic({ topicId, pageUrl = "", anchor = "", title = "", now = new Date().toISOString() } = {}) {
+export async function saveRecentTopic({ topicId, pageUrl = "", anchor = "", title = "", positionLabel = "", now = new Date().toISOString() } = {}) {
   if (!topicId) throw new Error("保存最近学习记录需要 topicId。");
   const record = {
     key: RECENT_TOPIC_META_KEY,
@@ -60,6 +68,7 @@ export async function saveRecentTopic({ topicId, pageUrl = "", anchor = "", titl
     title,
     page_url: pageUrl,
     anchor,
+    position_label: positionLabel,
     opened_at: now,
     source: "local"
   };
@@ -68,6 +77,7 @@ export async function saveRecentTopic({ topicId, pageUrl = "", anchor = "", titl
   try {
     localStorage.setItem(UI_KEYS.lastTopic, topicId);
     localStorage.setItem(UI_KEYS.lastTopicAt, now);
+    localStorage.setItem(UI_KEYS.lastTopicLocation, JSON.stringify(record));
   } catch {
     // 是否仍能持久化由 IndexedDB 写入结果决定。
   }

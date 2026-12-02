@@ -102,3 +102,47 @@ export function knowledgeScore(title, aliases, matcher, review = false) {
   if (aliasMatch === 2) return review ? 80 : 50;
   return review ? 70 : 45;
 }
+
+export function projectSearchCards(cards = {}) {
+  return Object.fromEntries(Object.entries(cards).map(([id, card]) => [id, {
+    ...(card.summary ? { summary: card.summary } : {}),
+    ...(card.must_know?.length ? { must_know: card.must_know.slice(0, 3) } : {})
+  }]).filter(([, card]) => card.summary || card.must_know));
+}
+
+function visibleQuizText(html) {
+  const entities = { amp: "&", apos: "'", quot: '"', lt: "<", gt: ">", nbsp: " " };
+  return html.replace(/<[^>]*>/g, "").replace(/&(amp|apos|quot|lt|gt|nbsp|#\d+|#x[\da-f]+);/gi, (source, entity) => {
+    if (entity[0] !== "#") return entities[entity.toLowerCase()] ?? source;
+    const hexadecimal = entity[1].toLowerCase() === "x";
+    const code = Number.parseInt(entity.slice(hexadecimal ? 2 : 1), hexadecimal ? 16 : 10);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : source;
+  }).replace(/\s+/g, " ").trim();
+}
+
+export function readEnglishExercises(html) {
+  const topicTitles = new Map([...html.matchAll(/<h2\b[^>]*\bid="chapter-title-(\d+)"[^>]*>([\s\S]*?)<\/h2>/g)]
+    .map(([, number, title]) => [number, visibleQuizText(title)]));
+  const cards = html.matchAll(/<article\b([^>]*\bclass="[^"]*\bquiz-question\b[^"]*"[^>]*)>([\s\S]*?)<\/article>/g);
+  return [...cards].map(([, attrs, body]) => {
+    const id = attrs.match(/\bid="(q-(\d+)-(\d+))"/) || [];
+    const question = attrs.match(/\bdata-question="([^"]+)"/)?.[1];
+    const prompt = body.match(/<div\b[^>]*\bclass="question-prompt"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+    const topic = topicTitles.get(id[2]);
+    if (id[1] !== `q-${question}` || !prompt || !topic) throw new Error(`英语练习 ${question} 缺少题目、专题或锚点`);
+    return { id: id[1], topic, number: Number(id[3]), prompt: visibleQuizText(prompt) };
+  });
+}
+
+export function englishExerciseItems(exercises, matcher) {
+  return exercises.flatMap((exercise) => {
+    const question = exercise.id.slice(2);
+    const direct = [exercise.id, `#${exercise.id}`, question, `英语 ${question}`, exercise.prompt].some(matcher);
+    if (!direct && !matcher(exercise.topic)) return [];
+    return [{
+      type: "example", subject: "english", score: direct ? 34 : 24,
+      title: `${exercise.topic} · 第 ${exercise.number} 题`, meta: "英语原创练习", excerpt: exercise.prompt,
+      href: `yy/yy5.html#${exercise.id}`
+    }];
+  });
+}

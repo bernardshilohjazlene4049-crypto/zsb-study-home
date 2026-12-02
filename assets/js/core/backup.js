@@ -69,6 +69,7 @@ export async function importBundle(data) {
         pageUrl: recentTopic.page_url || "",
         anchor: recentTopic.anchor || "",
         title: recentTopic.title || "",
+        positionLabel: recentTopic.position_label || "",
         now: recentTopic.opened_at || new Date().toISOString()
       });
     }
@@ -189,6 +190,7 @@ export async function wipeLocalLearningData() {
   try {
     localStorage.removeItem(UI_KEYS.lastTopic);
     localStorage.removeItem(UI_KEYS.lastTopicAt);
+    localStorage.removeItem(UI_KEYS.lastTopicLocation);
   } catch {
     // 浏览器禁止 localStorage 时，IndexedDB 中的对应记录已随其他学习记录清空。
   }

@@ -135,7 +135,7 @@ def process(rel_path):
     else:
         text = re.sub(r'<link rel="stylesheet" href="[^"]*lab-viz\.css">\n?', "", text)
         text = re.sub(r'<script src="[^"]*(?:calc-net|lab-viz)\.js" defer></script>\n?', "", text)
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))
     return len(used)
 
 

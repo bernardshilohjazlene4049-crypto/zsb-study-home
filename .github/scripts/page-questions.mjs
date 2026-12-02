@@ -18,7 +18,15 @@ export function scanPage(file, html) {
   let n = 0;
   for (const _ of html.matchAll(/class="qitem"[^>]*data-answer=/g)) items.push(String(++n));
   for (const m of html.matchAll(/data-zsb-question="([^"]+)"/g)) items.push(m[1]);
-  const questions = [...new Set(items)].map((item) => `page:${page}:${item.replace(SAFE, "-")}`).filter((id) => !isExcludedQuestionId(id));
+  const practice = [];
+  if (subject === "math" && /^(gs1|gs45)$/.test(page)) {
+    if (page === "gs1" && html.includes('id="gs1-1-2"')) practice.push("1-1");
+    for (const m of html.matchAll(/<article\b[^>]*class="[^"]*\bpractice-card\b[^"]*"[^>]*data-question="([^"]+)"/g)) {
+      practice.push(m[1]);
+    }
+  }
+  const keys = [...practice, ...items.map((item) => item.replace(SAFE, "-"))];
+  const questions = [...new Set(keys)].map((key) => `page:${page}:${key}`).filter((id) => !isExcludedQuestionId(id));
   return { subject, url: file, questions };
 }
 

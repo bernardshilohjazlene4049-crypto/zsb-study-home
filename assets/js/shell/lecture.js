@@ -1,6 +1,6 @@
 // 讲义 / 知识点页外壳：桌面三栏（本章目录 | 讲义正文 | 学习路径 + 学习状态），手机上目录收进抽屉、学习路径放到正文后面。
 // 正文节点原样搬进中栏，不改动其中任何文字。
-import { loadModel, topicHref, pagePath, anchorOf, cnNumber } from "./model.js";
+import { loadModel, topicHref, lectureTopicUrl, pagePath, anchorOf, cnNumber } from "./model.js";
 import { el, icon, bar, statusDot, shortSubjectName, formatDay, STATUS_LABEL } from "./ui.js";
 import { splitChapterTitle } from "./subject.js";
 import { saveRecentTopic } from "../features/recent-learning.js";
@@ -46,6 +46,25 @@ export function lectureChapterIds(model, onPage, all, explicit = "") {
 
 function q(sel) { return sel ? document.querySelector(sel) : null; }
 
+function hashTarget() {
+  let id = location.hash.slice(1);
+  try { id = decodeURIComponent(id); } catch { /* 保留原始 id。 */ }
+  return id ? document.getElementById(id) : null;
+}
+
+const RESUME_QUESTION = ".question-card[id], [data-resume-question][id]";
+
+function positionLabel(target) {
+  const question = target?.closest(RESUME_QUESTION);
+  if (question) {
+    const number = /^q-(?:\d+-)?(\d+)$/.exec(question.id)?.[1];
+    return question.dataset.resumeQuestion || (number ? `第 ${number} 题` : "");
+  }
+  const heading = "h2, h3, h4, summary";
+  const label = target?.matches(heading) ? target : target?.querySelector(":scope > :is(h2, h3, h4, summary), :scope > .wy-entry-top h3");
+  return label?.textContent.trim().replace(/\s+/g, " ").slice(0, 72) || "";
+}
+
 // 纯数据接口也供 node:test 使用；anchors 包含分区内全部原始 id。
 export function pointTabLabel(id, original = "") {
   const numbered = /^(point|topic)-(\d+)$/.exec(id);
@@ -67,7 +86,7 @@ export function panelForHash(panels, hash) {
 
 export function pointNeighbors(panels, index, order, rel) {
   if (index < 0 || index >= panels.length) return { previous: null, next: null };
-  const pageIndices = order.map((topic, i) => pagePath(topic.legacy_url) === rel ? i : -1).filter((i) => i >= 0);
+  const pageIndices = order.map((topic, i) => pagePath(lectureTopicUrl(topic)) === rel ? i : -1).filter((i) => i >= 0);
   const first = pageIndices[0], last = pageIndices.at(-1);
   return {
     previous: index > 0 ? panels[index - 1] : (first > 0 ? order[first - 1] : null),
@@ -115,8 +134,8 @@ export function buildSkeleton(cfg) {
 }
 
 function tocItem(model, t, base, rel, cfg, current) {
-  const anchor = (cfg.anchor && cfg.anchor(t)) || anchorOf(t.legacy_url);
-  const samePage = pagePath(t.legacy_url) === rel;
+  const anchor = (cfg.anchor && cfg.anchor(t)) || anchorOf(lectureTopicUrl(t));
+  const samePage = pagePath(lectureTopicUrl(t)) === rel;
   const href = samePage && anchor ? `#${anchor}` : topicHref(t, base);
   const prefix = samePage ? labelPrefix(t, anchor) : "";
   const status = model.topicStatus(t.id);
@@ -454,7 +473,7 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
   function observeProxy() {
     if (proxyObserver) for (const panel of panels) proxyObserver.observe(panel.node, { attributes: true, attributeFilter: ["hidden"] });
   }
-  function activate(panel, { proxy = true, historyMode = null, revealBar = false, focus = false } = {}) {
+  function activate(panel, { proxy = true, historyMode = null, revealBar = false, focus = false, position = panel?.node } = {}) {
     if (!panel || printing) return;
     stopAlignment();
     const bounds = strip.getBoundingClientRect();
@@ -479,7 +498,7 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
         if (isOn) pill.setAttribute("aria-current", "true"); else pill.removeAttribute("aria-current");
       }
     }
-    onCurrent(panel.topic?.id);
+    onCurrent(panel.topic?.id, position);
     for (const [entry, hosts] of pagers) for (const host of hosts) paintPager(host, entry);
     showTab(panel);
     if (focus) panel.tab.focus({ preventScroll: true });
@@ -531,11 +550,9 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
   function navigateHash({ focus = false, revealContent = false } = {}) {
     cancelAnimationFrame(routeFrame);
     routeFrame = requestAnimationFrame(() => {
-      const panel = panelForHash(panels, location.hash);
-      let id = location.hash.slice(1);
-      try { id = decodeURIComponent(id); } catch { /* 原始 id */ }
-      const target = id ? document.getElementById(id) : null;
-      if (panel) activate(panel);
+      const target = hashTarget();
+      const panel = panelForHash(panels, location.hash) || (target && panels.find((p) => p.node.contains(target)));
+      if (panel) activate(panel, { position: target || panel.node });
       else if (!active || !location.hash) activate(panels.find((p) => p.topic) || panels[0]);
       if (target) {
         for (let ancestor = target.parentElement; ancestor && ancestor !== panel?.node; ancestor = ancestor.parentElement) {
@@ -607,8 +624,8 @@ export async function mount(shell) {
   const model = await loadModel();
   const subjectId = cfg.subject;
   const all = model.topicsOfSubject(subjectId);
-  const onPage = all.filter((t) => pagePath(t.legacy_url) === rel);
-  const anchorFor = (t) => (cfg.anchor && cfg.anchor(t)) || anchorOf(t.legacy_url);
+  const onPage = all.filter((t) => pagePath(lectureTopicUrl(t)) === rel);
+  const anchorFor = (t) => (cfg.anchor && cfg.anchor(t)) || anchorOf(lectureTopicUrl(t));
   const sectionTopics = cfg.sections ? onPage.filter((t) => anchorFor(t) && document.getElementById(anchorFor(t))) : [];
   // 同一锚点只保留第一个知识点（例如五专题讲义的总入口与专题共用页面）。
   const seenAnchor = new Set();
@@ -616,19 +633,20 @@ export async function mount(shell) {
   let current = (tracked[0] || onPage[0] || null)?.id || null;
   const explicitChapter = cfg.chapterPoints ? q(cfg.wrap)?.dataset.chapter || "" : "";
   const chapterIds = lectureChapterIds(model, onPage, all, explicitChapter);
-  const remember = (topicId) => {
+  const remember = (topicId, target) => {
     const topic = topicId ? model.topicById.get(topicId) : null;
     if (!topic) return;
+    const anchor = target?.id || anchorFor(topic);
     void saveRecentTopic({
       topicId: topic.id,
       pageUrl: rel,
-      anchor: location.hash.slice(1),
-      title: topic.title
+      anchor,
+      title: topic.title,
+      positionLabel: anchor !== anchorFor(topic) ? positionLabel(target) : ""
     }).catch(() => {
       // 最近学习不影响讲义正文与现有答题记录。
     });
   };
-  remember(current);
 
   // 原页面目录里不是知识点的条目（如总流程、方法索引、思维导图）。
   const topicAnchors = new Set(onPage.map(anchorFor).filter(Boolean));
@@ -695,7 +713,7 @@ export async function mount(shell) {
   const order = directoryTopics(all.filter((t) => topicHref(t, base)), cfg.chapterPoints);
   const linkFor = (t) => {
     const a = anchorFor(t);
-    return pagePath(t.legacy_url) === rel && a ? `#${a}` : topicHref(t, base);
+    return pagePath(lectureTopicUrl(t)) === rel && a ? `#${a}` : topicHref(t, base);
   };
   let pointTabs = null;
   function paint() {
@@ -742,19 +760,32 @@ export async function mount(shell) {
   let activeTopicId = current;
   if (tracked.length > 1) {
     pointTabs = mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFor, openToc, closeToc,
-      onCurrent: (id) => {
+      onCurrent: (id, position) => {
         activeTopicId = id || null;
-        if (id && id !== current) {
+        if (id) {
           current = id;
-          remember(id);
+          remember(id, position);
         }
         paint();
         sysController?.refreshCard?.();
       } });
     paint();
-  } else {
-    document.body.classList.add("lx-single");
   }
+  if (!pointTabs) {
+    document.body.classList.add("lx-single");
+    const rememberHash = () => {
+      const target = hashTarget();
+      const topic = onPage.find((t) => anchorFor(t) === target?.id);
+      activeTopicId = topic?.id || current;
+      remember(activeTopicId, target && sk.body.contains(target) ? target : null);
+    };
+    rememberHash();
+    addEventListener("hashchange", rememberHash);
+  }
+  sk.body.addEventListener("click", (event) => {
+    const question = event.target.closest(RESUME_QUESTION);
+    if (question) remember(activeTopicId, question);
+  }, true);
   if (!cfg.plain) await enhanceLesson({ shell, sk, current });
   document.addEventListener("zsb:learning-updated", async () => {
     const fresh = await loadModel();
@@ -767,6 +798,14 @@ export async function mount(shell) {
     .then((m) => m.enhanceLecturePage({ shell, sk, model, subjectId, order, getCurrent: () => activeTopicId, isMultiTab: tracked.length > 1 }))
     .then((ctrl) => {
       sysController = ctrl;
+      const target = hashTarget();
+      if (target && sk.body.contains(target) && !target.getClientRects().length) {
+        const allView = sk.body.querySelector('[data-view-mode="all"][aria-pressed="false"]');
+        if (allView) {
+          allView.click();
+          if (target.getClientRects().length) target.scrollIntoView({ block: "start" });
+        }
+      }
       void import("../features/topic-kit-e2.js")
         .then(({ mountLectureTopicKitE2 }) => mountLectureTopicKitE2({ doc: document, rel, root: shell.root }))
         .catch(() => {});

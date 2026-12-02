@@ -1,5 +1,5 @@
 // 首页：继续学习、今日到期复习、科目地图进度。没有本机记录时保持空状态。
-import { loadModel, resetLearningCache, topicHref } from "./model.js";
+import { continueLocation, loadModel, resetLearningCache, topicHref } from "./model.js";
 import { el, icon, bar, shortSubjectName } from "./ui.js";
 import { hydrateIcons } from "./common.js";
 
@@ -64,13 +64,13 @@ export async function mount(shell) {
     const cont = model.continueItem();
     const slot = document.querySelector('[data-slot="continue"]');
     if (cont && slot) {
-      const href = topicHref(cont.topic, base);
+      const { href, label } = continueLocation(cont, base);
       const pct = cont.progress?.pct ?? 0;
       slot.replaceChildren(el(href ? "a" : "div", { class: "home-continue__item", href: href || null }, [
         el("span", { class: "home-continue__art" }, [icon("book", 26)]),
         el("span", { class: "home-continue__text" }, [
           el("strong", { text: shortSubjectName(cont.subject) }),
-          el("span", { class: "home-continue__where", text: [cont.chapter?.title, cont.topic.title].filter(Boolean).join(" · ") }),
+          el("span", { class: "home-continue__where", text: [cont.chapter?.title, cont.topic.title, label].filter(Boolean).join(" · ") }),
           el("span", { class: "home-continue__progress" }, [bar(pct, "本章进度"), el("span", { class: "sh-pct", text: `${pct}%` })])
         ]),
         el("span", { class: "home-continue__play" }, [icon("play", 16)])

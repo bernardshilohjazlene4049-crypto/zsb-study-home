@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createSearchMatcher, excerptText, groupResults, knowledgeScore, pageHeading, resultHref, sectionHeading, statusMessage, stripHeadingPrefix } from "../assets/js/site-search-format.js";
+import { createSearchMatcher, englishExerciseItems, excerptText, groupResults, knowledgeScore, pageHeading, projectSearchCards, readEnglishExercises, resultHref, sectionHeading, statusMessage, stripHeadingPrefix } from "../assets/js/site-search-format.js";
 import { findReviewTopics, mergeSearchResults, reviewTopics } from "../assets/js/site-search-topics.js";
 import { addAnchors, addSectionContext, ignoreUi, visibleHeadingText } from "../.github/scripts/search-anchors.mjs";
 
@@ -60,6 +60,34 @@ test("英文缩写匹配词边界，旧中文词、别名与有意义的符号�
   assert.equal(createSearchMatcher("C++")("C 语言"), 0);
   assert.ok(knowledgeScore("HTML 表单", [], createSearchMatcher("html表单")) > 0);
   assert.ok(knowledgeScore("冒泡排序", ["交换排序"], createSearchMatcher("交换排序")) > 0);
+});
+
+test("英语搜索为原题生成独立的题干与可定位链接，沿用原本题号", () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  const html = read("yy/yy5.html");
+  const questions = JSON.parse(read("data/page-questions.json")).subjects.find(({ id }) => id === "english").questions;
+  const exercises = readEnglishExercises(html);
+  assert.equal(exercises.length, 50);
+  assert.deepEqual(exercises.map(({ id }) => `page:yy5:${id.slice(2)}`), questions);
+  assert.ok(exercises.every(({ id, number, prompt }) => prompt && html.includes(`id="${id}" data-resume-question="第 ${number} 题"`)));
+  const relative = englishExerciseItems(exercises, createSearchMatcher("定语从句"));
+  assert.deepEqual(relative.map((item) => [item.type, item.href]),
+    Array.from({ length: 10 }, (_, index) => ["example", `yy/yy5.html#q-4-${index + 1}`]));
+  assert.deepEqual(englishExerciseItems(exercises, createSearchMatcher("#q-8-10")).map(({ href }) => href), ["yy/yy5.html#q-8-10"]);
+  assert.equal(englishExerciseItems(exercises, createSearchMatcher("my grandmother"))[0]?.href, "yy/yy5.html#q-4-1");
+  assert.deepEqual(englishExerciseItems(exercises, createSearchMatcher("CIDR")), []);
+});
+
+test("搜索旧别名和摘要使用同样字段，首屏索引省去其余卡片内容", () => {
+  const raw = readFileSync(new URL("../data/topic-cards.json", import.meta.url), "utf8");
+  const { cards } = JSON.parse(raw);
+  const compact = projectSearchCards(cards);
+  for (const [id, card] of Object.entries(cards)) {
+    assert.equal(compact[id]?.summary, card.summary || undefined, id);
+    assert.deepEqual(compact[id]?.must_know || [], (card.must_know || []).slice(0, 3), id);
+    assert.ok(Object.keys(compact[id] || {}).every((key) => ["summary", "must_know"].includes(key)), id);
+  }
+  assert.ok(Buffer.byteLength(JSON.stringify(compact)) < Buffer.byteLength(raw) / 5);
 });
 
 test("正文标题和章节容器去重，旧讲义及原图保留为独立资料", () => {
