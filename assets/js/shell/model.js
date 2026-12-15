@@ -279,11 +279,11 @@ export function buildModel(site, learning, now = Date.now()) {
     return rows.sort((a, b) => b.count - a.count);
   }
 
-  function continueItem() {
+  function continueItem(subjectId = "") {
     let best = null;
     for (const [id, s] of statsByTopic) {
       const t = topicById.get(id);
-      if (!t || !s.last) continue;
+      if (!t || !s.last || (subjectId && t.subject_id !== subjectId)) continue;
       if (!best || s.last > best.last || (s.last === best.last && id === recentTopicId)) best = { topic: t, last: s.last };
     }
     if (!best) return null;

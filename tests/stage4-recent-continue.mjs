@@ -19,6 +19,23 @@ const site = {
   registry: { subjects: [] }
 };
 
+test("首页按科目续学时，只使用本科目的最近记录", () => {
+  const scopedSite = {
+    ...site,
+    subjects: [...site.subjects, { id: "english", name: "英语", order: 2 }],
+    chapters: [...site.chapters, { id: "english.ch1", subject_id: "english", title: "语法", order: 1 }],
+    topics: [...site.topics, { id: "english.clause", subject_id: "english", chapter_id: "english.ch1", title: "从句", order: 1 }]
+  };
+  const model = buildModel(scopedSite, {
+    ok: true, attempts: [], mistakes: [],
+    progress: [{ id: "math-p", topic_id: "math.domain", updated_at: "2026-11-15T08:00:00.000Z" }],
+    recentTopic: { topic_id: "english.clause", opened_at: "2026-11-16T08:00:00.000Z" }
+  });
+  assert.equal(model.continueItem().topic.id, "english.clause");
+  assert.equal(model.continueItem("math").topic.id, "math.domain");
+  assert.equal(model.continueItem("network"), null);
+});
+
 test("只打开讲义时，最近学习也能成为继续入口", () => {
   const model = buildModel(site, {
     ok: true,

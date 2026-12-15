@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fbf4ec">
+  <meta name="theme-color" content="#edf3fc">
   <meta name="description" content="当前离线，辽宁专升本学习站暂时无法连接网络，可继续访问已缓存的页面与离线实操。">
   <title>当前离线 · 辽宁专升本</title>
   <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
@@ -12,11 +12,9 @@
 *,*::before,*::after{box-sizing:border-box}
 html{min-height:100%}
 body{margin:0;min-height:100dvh}
-.site-header{min-height:60px;border-bottom:1px solid var(--lc-line)}
+.site-header{min-height:60px;background:linear-gradient(110deg,#edf3fc,#dbe6fe)}
 .site-container{width:min(100% - 2 * var(--lc-gutter),1320px);min-height:60px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--lc-ink);font-size:15px;font-weight:700;text-decoration:none}
-.brand-mark{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--lc-accent-soft);color:var(--lc-cobalt)}
-.brand-mark::after{content:"升"}
 .search-link{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:var(--lc-field-radius);color:var(--lc-cobalt)}
 .search-link:hover{background:var(--lc-card)}
 .main{min-height:calc(100dvh - 60px);display:grid;place-items:center;padding:24px var(--lc-gutter) 52px}
@@ -40,7 +38,7 @@ h1{margin:0;font-size:var(--lc-title);line-height:1.2}
   <header class="site-header">
     <div class="site-container">
       <a class="brand" href="./index.html" aria-label="辽宁专升本 · 计算机类学习站">
-        <span class="brand-mark" aria-hidden="true"></span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><defs><linearGradient id="blue-fold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#51bdff"/><stop offset="1" stop-color="#0050f2"/></linearGradient></defs><path fill="#0f59f5" d="M2 11c5 0 12 3 16 7v18C11 31 8 30 2 30Z"/><path fill="url(#blue-fold)" d="M38 11c-5 0-12 3-16 7v18c7-5 10-6 16-6Z"/><path fill="#339eff" d="M10 3q7 1 10 5.5Q23 4 30 3v7q-6 2-10 6-4-4-10-6Z"/></svg>
         <span>辽宁专升本 · 计算机类学习站</span>
       </a>
       <a class="search-link" href="./search.html" aria-label="搜索">
@@ -52,7 +50,7 @@ h1{margin:0;font-size:var(--lc-title);line-height:1.2}
     <section class="offline-card">
       <span class="offline-pill">离线模式 · 本地缓存可用</span>
       <h1>当前处于离线状态</h1>
-      <p class="offline-copy">已缓存的首页、讲义及纯本地运行的在线代码实操台仍可继续打开使用；恢复网络后点击重新连接即可同步最新内容。</p>
+      <p class="offline-copy">可以继续阅读已缓存的讲义和练习。网络恢复后，点击“重新连接”获取最新内容。</p>
       <div class="offline-actions">
         <button class="offline-link" type="button" onclick="location.reload()">重新连接</button>
         <a class="offline-link offline-link--primary" href="./index.html">打开离线首页 →</a>

@@ -506,7 +506,8 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
   }
 
   panels.forEach((panel, i) => {
-    const tab = el("button", { type: "button", class: "lx-point-tab", id: `lx-point-tab-${i + 1}`, role: "tab", "aria-selected": "false", "aria-controls": panel.id, tabindex: "-1", title: panel.topic?.title || panel.label, text: panel.label });
+    // 在首次按锚点定位前，键盘已能进入横向考点栏。定位后由 activate 移交焦点。
+    const tab = el("button", { type: "button", class: "lx-point-tab", id: `lx-point-tab-${i + 1}`, role: "tab", "aria-selected": "false", "aria-controls": panel.id, tabindex: i === 0 ? "0" : "-1", title: panel.topic?.title || panel.label, text: panel.label });
     panel.tab = tab;
     panel.node.classList.add("lx-point-panel");
     panel.node.setAttribute("role", "tabpanel");

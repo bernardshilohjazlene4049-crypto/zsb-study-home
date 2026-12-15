@@ -1832,15 +1832,16 @@ function renderDailyGoalBar({ model, cardsDoc, base, allCards, dueCards, subject
     if (saved === 3 || saved === 5 || saved === 10) goalTarget = saved;
   } catch { /* ignore */ }
 
-  const todayPrefix = new Date().toISOString().slice(0, 10);
+  const today = new Date().toDateString();
+  const isToday = (value) => value && new Date(value).toDateString() === today;
   const todayTopics = new Set();
   for (const a of model.learning?.attempts || []) {
-    if (String(a.submitted_at || "").startsWith(todayPrefix)) {
+    if (isToday(a.submitted_at)) {
       for (const tid of a.topic_ids || []) todayTopics.add(tid);
     }
   }
   for (const p of model.learning?.progress || []) {
-    if (String(p.updated_at || "").startsWith(todayPrefix)) {
+    if (isToday(p.updated_at)) {
       todayTopics.add(p.topic_id);
     }
   }
@@ -1848,7 +1849,8 @@ function renderDailyGoalBar({ model, cardsDoc, base, allCards, dueCards, subject
   const pct = Math.min(100, Math.round((doneToday / Math.max(1, goalTarget)) * 100));
 
   const fillEl = el("div", { class: "sys-goal__fill", style: `width:${pct}%` });
-  const textEl = el("strong", { class: "sys-goal__title", text: `🎯 今日学习目标：已学/练 ${doneToday} / ${goalTarget} 节 (${pct}%)` });
+  const goalLabel = (percent) => `今日已学 ${doneToday} / ${goalTarget} 节 · ${percent}%`;
+  const textEl = el("strong", { class: "sys-goal__title", text: goalLabel(pct) });
 
   const goalSelect = el("select", { class: "sys-goal__select", "aria-label": "设置每日目标节数" }, [
     [3, "目标 3 节/天（轻松）"],
@@ -1861,7 +1863,7 @@ function renderDailyGoalBar({ model, cardsDoc, base, allCards, dueCards, subject
     try { localStorage.setItem(GOAL_KEY, String(goalTarget)); } catch { /* ignore */ }
     const nextPct = Math.min(100, Math.round((doneToday / Math.max(1, goalTarget)) * 100));
     fillEl.style.width = `${nextPct}%`;
-    textEl.textContent = `🎯 今日学习目标：已学/练 ${doneToday} / ${goalTarget} 节 (${nextPct}%)`;
+    textEl.textContent = goalLabel(nextPct);
   });
 
   // 智能挑选今日 15 分钟通关队列：优先 due（到期复习）-> learning（学习中）-> none（未学新知）
@@ -1886,7 +1888,7 @@ function renderDailyGoalBar({ model, cardsDoc, base, allCards, dueCards, subject
     el("div", { class: "sys-goal__main" }, [
       el("div", { class: "sys-goal__top" }, [
         textEl,
-        el("span", { class: "sys-goal__sub", text: dueCards.length ? `今日有 ${dueCards.length} 节到期需优先复习` : "按「先复习到期 → 再攻克薄弱 → 最后推进新考点」智能编排" })
+        el("span", { class: "sys-goal__sub", text: dueCards.length ? `优先复习 ${dueCards.length} 节到期内容` : "先巩固学过的内容，再学习新考点。" })
       ]),
       el("div", { class: "sys-goal__track", "aria-hidden": "true" }, [fillEl])
     ]),
@@ -1900,9 +1902,9 @@ function renderDailyGoalBar({ model, cardsDoc, base, allCards, dueCards, subject
           model,
           cardsDoc,
           base,
-          title: `⚡ 今日 ${goalTarget} 节智能通关流`
+          title: `今日练习 · ${goalTarget} 节`
         }),
-        text: "⚡ 开始15分钟智能通关"
+        text: "练习 15 分钟"
       }),
       el("button", {
         type: "button",
@@ -1914,7 +1916,7 @@ function renderDailyGoalBar({ model, cardsDoc, base, allCards, dueCards, subject
           base,
           title: subjectId ? "本科目随堂闯关测验" : "全科随堂闯关测验"
         }),
-        text: "🎯 随堂闯关测验"
+        text: "随堂测验"
       })
     ])
   ]);
@@ -2016,22 +2018,22 @@ export function renderMasteryHeatmap({ model, cardsDoc, base, subjectId = "" }) 
       el("div", {}, [
         el("h2", { class: "sh-card__title" }, [
           icon("chart", 18),
-          el("span", { text: subjectId ? "本科目知识点掌握度热力图" : "全科知识点掌握度热力图" })
+          el("span", { text: subjectId ? "知识点掌握情况" : "各科掌握情况" })
         ]),
-        el("p", { class: "sys-heatmap__sub", text: `共 ${allTopics.length} 个知识点 · 已掌握 ${counts.mastered} · 学习中 ${counts.learning} · 待复习 ${counts.due} · 未学 ${counts.none}` })
+        el("p", { class: "sys-heatmap__sub", text: `共 ${allTopics.length} 个知识点，选择色块查看要点。` })
       ]),
       el("div", { class: "sys-heatmap__actions" }, [
         dueCards.length ? el("button", {
           type: "button",
           class: "sh-btn sh-btn--primary",
           onclick: () => openSlideDeckModal({ cards: dueCards, model, cardsDoc, base, title: `今日到期复习 (${dueCards.length})` }),
-          text: `⚡ 滑卡复习今日到期 (${dueCards.length})`
+          text: `复习到期卡片（${dueCards.length}）`
         }) : null,
         allCards.length ? el("button", {
           type: "button",
           class: "sh-btn",
           onclick: () => openSlideDeckModal({ cards: allCards, model, cardsDoc, base, title: subjectId ? "本科目全考点滑卡速刷" : "全科知识点滑卡速刷" }),
-          text: "🗂️ 开启滑卡速刷"
+          text: "浏览卡片"
         }) : null
       ])
     ]),
@@ -2899,8 +2901,11 @@ export async function enhanceHomeAndOverview({ shell, model }) {
         })
         .catch(() => {});
     }
-    if (mapSec && !document.querySelector(".sys-heatmap")) {
-      (lab || mapSec).after(renderMasteryHeatmap({ model, cardsDoc, base }));
+    if (mapSec) {
+      const current = document.querySelector(".sys-heatmap");
+      const heatmap = renderMasteryHeatmap({ model, cardsDoc, base });
+      if (current) current.replaceWith(heatmap);
+      else (lab || mapSec).after(heatmap);
     }
   } else if (shell.rel === "study/overview.html") {
     const grid = document.querySelector(".ov-grid");

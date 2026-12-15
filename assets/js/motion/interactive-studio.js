@@ -11,6 +11,7 @@ const TWO_SCENES = [
     id: "math-riemann",
     subject: "math",
     badge: "高等数学",
+    shortTitle: "切线与定积分",
     title: "导数切线斜率与定积分黎曼矩形逼近",
     desc: "调节分割区间数 n 与切点位置 x₀，直观观察黎曼和如何逼近曲边梯形面积，以及导数作为切线斜率的几何意义。",
     sliderA: { label: "矩形分割数 n", min: 4, max: 24, value: 10, step: 2 },
@@ -21,6 +22,7 @@ const TWO_SCENES = [
     id: "web-box",
     subject: "web_design",
     badge: "网页设计",
+    shortTitle: "CSS 盒模型",
     title: "CSS 盒模型：content-box 与 border-box 实时对比",
     desc: "同样声明 width: 180px，拖动内边距 padding 与边框 border，直观对比标准盒（外扩）与怪异/IE 盒（内缩保持总宽不变）。",
     sliderA: { label: "内边距 padding (px)", min: 4, max: 32, value: 18, step: 2 },
@@ -31,6 +33,7 @@ const TWO_SCENES = [
     id: "net-mtu",
     subject: "network",
     badge: "计算机网络",
+    shortTitle: "IPv4 分片",
     title: "IPv4 数据报 MTU 分片切割与片偏移（÷8B）",
     desc: "原始总长 3820B（首部 20B + 数据 3800B），调节链路 MTU，实时计算每片数据载荷（8 字节整数倍）、MF 标志与片偏移。",
     sliderA: { label: "链路 MTU (字节)", min: 620, max: 1500, value: 1420, step: 80 },
@@ -254,7 +257,8 @@ export function renderMotionStudio({ base = "", subjectId = "" } = {}) {
         syncTwoControls();
         paintTwoScene();
       },
-      text: `${sc.badge} · ${sc.title.split("：")[0].slice(0, 10)}`
+      title: `${sc.badge} · ${sc.title}`,
+      text: sc.shortTitle
     })
   );
 
@@ -432,7 +436,7 @@ export function renderMotionStudio({ base = "", subjectId = "" } = {}) {
   let playRaf = 0;
 
   const playBtn = el("button", { type: "button", class: "sh-btn sh-btn--primary", text: "▶ 播放分镜" });
-  const exportBtn = el("button", { type: "button", class: "sh-btn", text: "📤 用 gifenc 导出 GIF 动图" });
+  const exportBtn = el("button", { type: "button", class: "sh-btn", text: "导出 GIF" });
   const exportStatus = el("span", { class: "ms-export-msg", role: "status", "aria-live": "polite" });
 
   const clipPills = EXPLAINER_CLIPS.map((cl, idx) =>
@@ -552,9 +556,9 @@ export function renderMotionStudio({ base = "", subjectId = "" } = {}) {
   );
 
   const tabDefs = [
-    ["📐 Two.js 实时矢量图解", panelTwo, () => void paintTwoScene()],
-    ["🎬 分镜同步讲解 · GIF 导出", panelExp, () => paintExplainer(Number(expScrub.value) / 100)],
-    ["🧮 Manim 理工精渲动图", panelManim, () => {}]
+    ["交互图解", panelTwo, () => void paintTwoScene()],
+    ["分镜讲解", panelExp, () => paintExplainer(Number(expScrub.value) / 100)],
+    ["考点动图", panelManim, () => {}]
   ];
 
   const tabBtns = tabDefs.map(([label, , onEnter], idx) =>
@@ -574,10 +578,7 @@ export function renderMotionStudio({ base = "", subjectId = "" } = {}) {
 
   const card = el("section", { class: "sh-card sys-motion-studio", "aria-label": "交互式动态原理图解工作台" }, [
     el("header", { class: "ms-head" }, [
-      el("div", {}, [
-        el("span", { class: "ms-eyebrow", text: "纯本地零外链 · Two.js + 分镜时间轴 + Manim + gifenc" }),
-        el("h2", { class: "ms-title", text: "✨ 动态原理图解与分镜可视化实验室" })
-      ]),
+      el("h2", { class: "ms-title", text: "原理演示" }),
       el("div", { class: "ms-tabs", role: "group", "aria-label": "可视化实验室模式切换" }, tabBtns)
     ]),
     panelTwo,

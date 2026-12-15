@@ -1,4 +1,4 @@
-/* 全站外壳：统一顶栏（桌面）/ 底部标签栏（手机），并按页面类型挂载首页、科目入口、讲义三栏等模块。
+/* 全站外壳：透明顶栏和响应式导航轨，并按页面类型挂载首页、科目入口、讲义三栏等模块。
  * 只改外壳、导航和布局；讲义正文不改动。页面在 <head> 同步引入本文件。 */
 (function () {
   "use strict";
@@ -13,7 +13,7 @@
     themeMeta.name = "theme-color";
     d.head.appendChild(themeMeta);
   }
-  themeMeta.content = "#fbf4ec";
+  themeMeta.content = "#edf3fc";
 
   var ROOT = new URL("../../", script.src);
   var here = new URL(location.href);
@@ -21,6 +21,9 @@
   if (rel === "" || /\/$/.test(rel)) rel += "index.html";
 
   var ICONS = {
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h.1m4 0h.1m4 0h.1M8 17h.1m4 0h.1"/>',
+    map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/>',
+    dashboard: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/>',
     home: '<path d="M3.5 10.2 12 3.8l8.5 6.4V20a1 1 0 0 1-1 1h-5v-6.2h-5V21h-5a1 1 0 0 1-1-1z"/>',
     layers: '<path d="m12 3.5 8.5 4.6L12 12.7 3.5 8.1z"/><path d="m3.5 12 8.5 4.6 8.5-4.6"/><path d="m3.5 15.9 8.5 4.6 8.5-4.6"/>',
     tower: '<circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
@@ -39,7 +42,7 @@
     { key: "lab", label: "代码实操", short: "实操", href: "study/lab.html", icon: "code" },
     { key: "notes", label: "课堂资料", short: "资料", href: "notes/index.html", icon: "book" },
     { key: "review", label: "学习记录", short: "记录", href: "study/overview.html", icon: "chart" },
-    { key: "search", label: "全站搜索", short: "搜索", href: "search.html", icon: "search", desktopOnly: true }
+    { key: "search", label: "全站搜索", short: "搜索", href: "search.html", icon: "search" }
   ];
 
   function activeKey() {
@@ -51,12 +54,6 @@
     if (/^(gs|yy|jsj|c|wy|wl)\//.test(rel)) return "subjects";
     if (rel.indexOf("study/") === 0 || rel.indexOf("tower/") === 0) return "review";
     return "";
-  }
-
-  function link(item, cls, withShort) {
-    return '<a class="' + cls + '" data-shell-nav="' + item.key + '" href="' + new URL(item.href, ROOT).href.replace(ROOT.href, base()) + '">' +
-      '<span class="' + cls + '__icon">' + svg(item.icon) + "</span>" +
-      '<span class="' + cls + '__label">' + (withShort ? item.short : item.label) + "</span></a>";
   }
 
   // 站点根的相对路径（例如 "../"），保证本地和 /zsb-study-home/ 下都能用。
@@ -80,24 +77,39 @@
 
   function buildHeader() {
     var header = d.createElement("header");
-    header.className = "site-header shell-header";
+    header.className = "site-header shell-header co-top";
+    function view(path, label) {
+      var current = rel === path ? ' class="is-active" aria-current="page"' : "";
+      return '<a href="' + base() + path + '"' + current + '>' + label + '</a>';
+    }
     header.innerHTML =
-      '<div class="shell-header__inner">' +
-        '<a class="shell-brand" href="' + base() + 'index.html">' +
-          '<span class="shell-brand__mark" aria-hidden="true"></span>' +
-          '<span class="shell-brand__name">辽宁专升本 · 计算机类学习站</span>' +
-        "</a>" +
-        '<nav class="shell-nav" aria-label="全站导航">' + NAV.map(function (n) { return link(n, "shell-nav__link"); }).join("") + "</nav>" +
-        '<a class="shell-header__search" data-shell-nav="search" href="' + base() + 'search.html" aria-label="搜索">' + svg("search", 20) + "</a>" +
-      "</div>";
+      '<div class="co-top-in">' +
+        '<a class="co-brand" href="' + base() + 'index.html">' +
+          '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><defs><linearGradient id="blue-fold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#51bdff"/><stop offset="1" stop-color="#0050f2"/></linearGradient></defs><path fill="#0f59f5" d="M2 11c5 0 12 3 16 7v18C11 31 8 30 2 30Z"/><path fill="url(#blue-fold)" d="M38 11c-5 0-12 3-16 7v18c7-5 10-6 16-6Z"/><path fill="#339eff" d="M10 3q7 1 10 5.5Q23 4 30 3v7q-6 2-10 6-4-4-10-6Z"/></svg>辽宁专升本</a>' +
+        '<div class="co-view">' + view("index.html", "工作台") + view("notes/map.html", "学习地图") + '</div>' +
+        '<a class="co-find" data-shell-nav="search" href="' + base() + 'search.html" aria-label="全站搜索">' + svg("search", 21) + '</a>' +
+      '</div>';
+    var find = header.querySelector(".co-find");
+    var search = d.getElementById("home-search");
+    if (search) {
+      find.before(search);
+    } else if (rel !== "search.html") {
+      find.insertAdjacentHTML("beforebegin", '<form class="co-search" role="search" action="' + base() + 'search.html">' +
+        svg("search", 19) + '<input type="search" aria-label="全站搜索" placeholder="搜索知识点、讲义或练习" name="q" autocomplete="off" required><kbd aria-hidden="true">/</kbd></form>');
+    }
     return header;
   }
 
-  function buildTabbar() {
+  // 桌面竖轨与手机底栏共用一组可聚焦链接，短标签只对当前项展开。
+  function buildRail() {
     var nav = d.createElement("nav");
-    nav.className = "shell-tabbar";
-    nav.setAttribute("aria-label", "全站导航（底部）");
-    nav.innerHTML = NAV.filter(function (n) { return !n.desktopOnly; }).map(function (n) { return link(n, "shell-tab", true); }).join("");
+    nav.className = "co-rail";
+    nav.setAttribute("aria-label", "全站导航");
+    nav.innerHTML = NAV.map(function (item) {
+      return '<a class="co-link" data-shell-nav="' + item.key + '" href="' + base() + item.href +
+        '" aria-label="' + item.label + '">' + svg(item.icon, 22) +
+        '<span>' + item.short + '</span></a>';
+    }).join("");
     return nav;
   }
 
@@ -115,7 +127,7 @@
     }
     var extra = d.querySelectorAll(".site-header:not(.shell-header)");
     for (var j = 0; j < extra.length; j++) extra[j].remove();
-    d.body.appendChild(buildTabbar());
+    header.after(buildRail());
     var footer = d.querySelector("footer.site-footer");
     if (footer && !footer.textContent.trim()) {
       footer.innerHTML = '<div class="site-footer__inner"><span>辽宁专升本 · 计算机类学习站</span></div>';
@@ -134,6 +146,7 @@
       window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
     });
     d.body.appendChild(topFab);
+    header.classList.toggle("co-scrolled", window.scrollY > 12);
     var ticking = false;
     var lastScrollY = window.scrollY || 0;
     window.addEventListener("scroll", function () {
@@ -141,6 +154,7 @@
       ticking = true;
       requestAnimationFrame(function () {
         var currentScrollY = window.scrollY || 0;
+        header.classList.toggle("co-scrolled", currentScrollY > 12);
         var isNarrowViewport = window.matchMedia && window.matchMedia("(max-width: 820px)").matches;
         var scrollingUp = currentScrollY < lastScrollY;
         topFab.classList.toggle("is-shown", currentScrollY > 480 && (!isNarrowViewport || scrollingUp));
@@ -157,7 +171,9 @@
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (d.activeElement && d.activeElement.isContentEditable)) return;
         if (d.querySelector("dialog[open]")) return;
         e.preventDefault();
-        location.href = base() + "search.html";
+        var field = header.querySelector(".co-search input");
+        if (field && field.offsetWidth) field.focus();
+        else location.href = base() + "search.html";
       });
     }
   }

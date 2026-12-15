@@ -50,18 +50,23 @@ function loadUnbuiltCards() {
 
 function renderDiscoveryHub() {
   const groups = [
-    ["C 语言（1–9 章）", ["指针", "二维数组", "static", "scanf", "switch", "递归"]],
-    ["计算机网络", ["CIDR", "子网划分", "IP 分片", "RIP", "以太网", "IPv6"]],
-    ["网页设计（HTML + CSS）", ["Flex", "HTML 表单", "盒模型", "选择器", "浮动", "表格"]],
-    ["高数 · 英语 · 计基", ["等价无穷小", "二重积分", "非谓语动词", "定语从句", "Excel", "空间平面"]]
+    ["英语", ["非谓语动词", "定语从句", "虚拟语气", "时态"]],
+    ["高等数学", ["等价无穷小", "二重积分", "空间平面", "定积分"]],
+    ["计算机基础", ["Excel", "SQL", "操作系统", "Word"]],
+    ["C 语言", ["指针", "二维数组", "static", "scanf", "switch", "递归"]],
+    ["网页设计", ["Flex", "HTML 表单", "盒模型", "选择器", "浮动", "表格"]],
+    ["计算机网络", ["CIDR", "子网划分", "IP 分片", "RIP", "以太网", "IPv6"]]
   ];
   list.replaceChildren(
     el("section", { class: "sh-card srch-hub", "aria-label": "高频考点速搜与工具直达" }, [
       el("div", { class: "srch-hub__head" }, [
-        el("strong", { class: "srch-hub__title", text: "✨ 高频考点一键直搜（支持拼音/缩写/符号，按 / 随时聚焦）" }),
+        el("div", {}, [
+          el("h2", { class: "srch-hub__title", text: "常搜考点" }),
+          el("p", { class: "srch-hub__hint", text: "支持拼音、缩写和符号，按 / 聚焦搜索框。" })
+        ]),
         el("div", { class: "srch-hub__tools" }, [
-          el("a", { class: "sh-btn sh-btn--primary", href: "./study/lab.html", text: "💻 在线代码实操台" }),
-          el("a", { class: "sh-btn", href: "./c/notes.html", text: "📖 C 语言 1–9 章讲义" })
+          el("a", { class: "sh-btn", href: "./study/lab.html" }, [icon("code", 18), "代码实操"]),
+          el("a", { class: "sh-btn", href: "./c/notes.html" }, [icon("book", 18), "C 语言讲义"])
         ])
       ]),
       el("div", { class: "srch-hub__grid" }, groups.map(([cat, words]) =>
@@ -333,7 +338,7 @@ function subjectName(id) {
 
 function renderTabs() {
   const bySubject = counts(state.items.filter((it) => state.types.has(it.type)), "subject");
-  const entries = [["", "全部", [...bySubject.values()].reduce((a, b) => a + b, 0)], ...(model?.subjects || []).filter((s) => bySubject.get(s.id)).map((s) => [s.id, shortSubjectName(s), bySubject.get(s.id)])];
+  const entries = [["", "全部", [...bySubject.values()].reduce((a, b) => a + b, 0)], ...(model?.subjects || []).filter((s) => bySubject.get(s.id) || s.id === state.subject).map((s) => [s.id, shortSubjectName(s), bySubject.get(s.id) || 0])];
   if (bySubject.get("")) entries.push([OTHER_SUBJECT, "其他", bySubject.get("")]);
   tabs.replaceChildren(...entries.map(([id, label, n]) => {
     const on = state.subject === id;
@@ -431,6 +436,14 @@ function itemNode(it, best = false) {
 }
 
 function paint() {
+  // 课程标签与地址保持一致，清除筛选后刷新也不会恢复旧科目。
+  const url = new URL(location.href);
+  const scope = state.subject === OTHER_SUBJECT ? "" : state.subject;
+  if ((url.searchParams.get("subject") || "") !== scope) {
+    if (scope) url.searchParams.set("subject", scope);
+    else url.searchParams.delete("subject");
+    history.replaceState(null, "", url);
+  }
   const focusedHref = document.activeElement?.closest(".srch-item")?.getAttribute("href");
   renderTabs();
   renderFilters();
@@ -485,14 +498,16 @@ function paint() {
   if (state.items.length || more) status.textContent = `共 ${items.length} 条结果`;
 }
 
-async function search(q) {
+async function search(q, subject = q.trim() && state.subject !== OTHER_SUBJECT ? state.subject : "") {
   const ticket = ++serial;
   const u = new URL(location.href);
   if (q) u.searchParams.set("q", q); else u.searchParams.delete("q");
+  if (subject) u.searchParams.set("subject", subject); else u.searchParams.delete("subject");
   history.replaceState(null, "", u);
   clearBtn.hidden = !q;
   const query = q.trim();
   if (query !== state.query) resetFilters();
+  if (subject) state.subject = subject;
   state.query = query;
   state.items = []; state.expanded.clear(); state.moreDocs = null;
   list.replaceChildren();
@@ -592,7 +607,10 @@ input.addEventListener("input", () => {
   clearTimeout(inputTimer);
   inputTimer = setTimeout(() => search(input.value), 180);
 });
-if (input.value) search(input.value);
+if (input.value) {
+  const scope = params.get("subject");
+  search(input.value, Object.values(SUBJECT_BY_DIR).includes(scope) ? scope : "");
+}
 else renderDiscoveryHub();
 document.addEventListener("keydown", (e) => {
   if (e.key === "/" && !e.altKey && !e.ctrlKey && !e.metaKey && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && !document.activeElement.isContentEditable) {
