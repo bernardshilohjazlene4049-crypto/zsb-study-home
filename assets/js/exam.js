@@ -1,8 +1,10 @@
 import {areas,pairs,readProgress,duePairs,updatePair,checkAnswer,key,totals,makeDiagnosis,readDiagnosis,diagnosticKey,reportKey} from "./exam-bank.js";
 import {experiments,mountExperiment} from "./exam-interact.js";
-import {tasks,practiceKey,pendingTasks,readTasks} from "./practical-data.js";
-import {renderPractical,practicalPanel,practicalFor,practiceNote} from "./practical.js";
+import {tasks,practiceKey} from "./practical-data.js";
+import {renderPractical,practicalPanel,practicalFor,practiceNote,pendingPracticalCount} from "./practical.js";
 import {demoTitle} from "./lesson-demos.js";
+import {roomHeader,bindRoom,leaveRoom,action,icon} from "./room.js";
+import {visuals} from "./room-lessons.js";
 import {lessonFor} from "./exam-lessons.js";
 
 const $ = id => document.getElementById(id);
@@ -37,7 +39,7 @@ function stats(list) {
 }
 function navigation(id) {
   active=id;
-  $("review").textContent="错题重练 "+(duePairs(progress).length+pendingTasks(readTasks(storage)).length);
+  $("review").textContent="错题重练 "+(duePairs(progress).length+pendingPracticalCount());
   let links="",options="";
   for (const group of new Set(areas.map(a=>a.group))) {
     links+="<h2>"+group+"</h2>";
@@ -139,24 +141,46 @@ function renderResume(){
 }
 function renderLesson(p,backTask){
   const [title,example,steps,trap]=lessonFor(p);
-  const demo=experiments[p.id];
+  const demo=experiments[p.id],visual=visuals[p.id];
   const current=session && session.plan[session.scores.length];
   const continuing=current?.id===p.id && !needs(p);
+  const back=backTask&&"#/task/"+backTask.id;
+  const target=back||(continuing?"#/mixed":question(p));
+  const label=back?"继续实操":continuing?"继续第 "+(session.scores.length+1)+" 项":needs(p)?"换个条件再练":p.area==="english"?"换句子练":"练一道题";
+  const name=visual?.title||demoTitle(p.id)||title;
+  const hint=visual?.hint||html(demo?.[1]||p.rule);
+  const sub=backTask?"来自实操 · "+backTask.title:demo?.[0]==="Excel 2016"?"Excel 2016":"";
   navigation(p.area);
-  work.innerHTML=`<article class="ex-lesson" data-area="${p.area}">
-    <a href="${course(p.area)}">‹　${byArea(p.area).name} · 考点讲义</a>
-    ${demo?`<div class="lab-caption">${demo[0]}　/　互动示例</div>`:""}
-    <h2>${demoTitle(p.id)||title}</h2>
+  work.innerHTML=`<article class="ex-lesson study-room room-lesson" data-topic="${p.id}" data-area="${p.area}">
+    ${roomHeader({area:p.area,id:p.id,title:name,hint,back,sub})}
+    ${demo?'<div class="interactive" tabindex="-1"></div>':""}
     ${practiceNote(backTask)}
-    ${demo?'<div class="interactive"></div>':`<p>${html(p.rule)}</p>`}
-    <h3>${demo?"再看一个例子":"跟着例子做"}</h3>
-    <div class="ex-reading">${demo?`<p>${html(p.rule)}</p>`:""}<p>${html(example)}</p><p>${html(steps)}</p></div>
-    <h3>容易错在哪里</h3><p>${html(trap)}</p>
-    ${practicalFor(p.id)}${resumeLink()}
-    <div class="ex-reader-actions"><a href="${course(p.area)}">考点目录</a>
-    <a class="primary" href="${backTask?"#/task/"+backTask.id:continuing?"#/mixed":question(p)}">${backTask?"继续实操":continuing?"继续第 "+(session.scores.length+1)+" 项":needs(p)?"换个条件再练":"练一道题"}　›</a></div>
+    <section class="ex-reading lesson-guide" tabindex="-1" aria-label="讲义推导">
+      <div class="room-line"><h3>${html(p.title)}</h3>${demo?'<button class="room-subtle" data-live>回到示例</button>':""}</div>
+      <p class="lesson-rule">${html(p.rule)}</p>
+      <h3>再看一个例子</h3><p>${html(example)}</p><p>${html(steps)}</p>
+      <div class="lesson-trap"><h3>${icon("bulb",18)} 容易错在哪里</h3><p>${html(trap)}</p></div>
+      ${practicalFor(p.id)}${resumeLink()}
+    </section>
+    <div class="ex-reader-actions">
+      <button type="button" data-read>${action(p.id==="clause"?"看语法":"看推导","book")}</button>
+      <a class="primary" href="${target}">${action(label,"arrow")}</a>
+    </div>
   </article>`;
-  if(demo)mountExperiment(work.querySelector(".interactive"),p.id);
+  const room=work.querySelector(".study-room");
+  bindRoom(room,{area:p.area,id:p.id});
+  const focus=el=>{
+    el.focus({preventScroll:true});
+    el.scrollIntoView({behavior:"instant",block:"start"});
+  };
+  const exampleBox=room.querySelector(".interactive");
+  const reader=room.querySelector("[data-read]");
+  const guide=room.querySelector(".lesson-guide");
+  reader.onclick=()=>focus(guide);
+  if(demo){
+    mountExperiment(exampleBox,p.id);
+    room.querySelector("[data-live]").onclick=()=>focus(exampleBox);
+  }
 }
 function focusWork() {
   work.focus({preventScroll:true});
@@ -167,6 +191,7 @@ function start(label,list){
   mode=label;queue=list;pos=0;results=[];render();
 }
 function route() {
+  leaveRoom(work);
   refresh();
   if($("save-warning").hidden) {
     session=readDiagnosis(storage);
@@ -352,7 +377,9 @@ network();route();
 // 只在打开专项后准备本地资源，沿用站点现有缓存策略与版本，不改变首屏预缓存预算。
 async function preparePractice() {
   if (!("serviceWorker" in navigator) || !navigator.onLine) return;
-  const files=["study/exam.html","assets/js/lesson-demos.js","assets/js/practical-data.js","assets/js/practical.js",
+  const files=["study/exam.html","assets/css/room.css","assets/css/room-practice.css","assets/css/room-lessons.css",
+    "assets/js/room.js","assets/js/room-art.js","assets/js/room-input.js","assets/js/room-sql.js","assets/js/room-office.js","assets/js/room-lessons.js",
+    "assets/js/lesson-demos.js","assets/js/practical-data.js","assets/js/practical.js",
     "assets/js/practical-worker.js","assets/js/practical-sql.js","assets/js/practical-office.js","assets/js/lab/sql-runner.js",
     "assets/js/exam.js","assets/js/exam-bank.js","assets/js/exam-extra.js",
     "assets/js/exam-lessons.js","assets/js/exam-interact.js","assets/icons/stack.svg","assets/css/exam.css","assets/css/motion-studio.css",

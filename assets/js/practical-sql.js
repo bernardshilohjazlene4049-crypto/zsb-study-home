@@ -107,6 +107,6 @@ export function gradeSql(id,v,text) {
   const first=runOnce(spec,sql);
   if(!first.ok)return first;
   const other=runOnce(sqlSpec(id,v,true),sql);
-  if(!other.ok)return {...first,ok:false,message:"本表结果正确，换一组数据时未通过。检查等号边界或写死的数值。"};
+  if(!other.ok)return {...first,ok:false,secondFailed:true,message:"本表结果正确，换一组数据时未通过。检查等号边界或写死的数值。"};
   return {...first,message:id==="create"?"字段与主键检查通过。":"样例和另一组数据都已通过。"};
 }

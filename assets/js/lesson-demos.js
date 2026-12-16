@@ -1,61 +1,35 @@
 // 输入范围和示例来自站内讲义。演示不读写答题记录。
 const range=(name,min,max,step,value)=>({name,min,max,step,value});
-const math="高等数学", c="C 语言", net="计算机网络",web="网页设计",basic="计算机基础";
+const math="高等数学", c="C 语言",net="计算机网络",basic="计算机基础",web="网页设计";
 const signed=n=>Number(n.toFixed(4));
-function curve(mode,n){
-  const x=t=>148+52*t, y=t=>178-100*t/12;
-  const f=t=>3*t*t,px=x(n),py=y(f(n));
-  const graph=`<svg class="demo-plot" viewBox="0 0 296 206" aria-label="抛物线，当前横坐标 ${n}，纵坐标 ${signed(f(n))}" role="img">
-    <defs><clipPath id="demo-window"><rect x="15" width="268" y="10" height="170"/></clipPath></defs>
-    <g stroke="#e3e5f1">${Array.from({length:11},(_,i)=>`<path d="M${18+i*26} 15V178"/>`).join("")}
-    ${[28,53,78,103,128,153].map(a=>`<path d="M18 ${a}H278"/>`).join("")}</g>
-    <g clip-path="url(#demo-window)">
-    ${mode?`<path d="M148 178 Q${x(n/2)} 178 ${px} ${py} V178Z" fill="#9a84fa70"/>`:
-      `<path d="M18 ${y(f(n)+6*n*(-2.5-n))}L278 ${y(f(n)+6*n*(2.5-n))}" stroke="#cc631f" stroke-width="2.5"/>`}
-    <path d="M18 21.75 Q148 334.25 278 21.75" stroke="#6643d2" stroke-width="3" fill="none"/>
-    </g>
-    <path d="M12 178H287M148 14V187" stroke="#8e90aa"/><path d="M${px} ${py}V178" stroke="#5635c0" stroke-dasharray="4 4"/>
-    <circle cx="${px}" cy="${py}" r="6" stroke="#603bc4" stroke-width="3" fill="white"/>
-    <g fill="#465272" font-size="13"><text x="140" y="198">0</text><text x="248" y="198">2</text><text x="35" y="198">−2</text><text x="125" y="80">12</text></g></svg>`;
-  return [graph,mode?`从 0 到 ${n} 的定积分　${signed(n**3)}`:`切线斜率　${signed(6*n)}`,
-    mode?`原函数是 x³。${n<0?"上限小于下限，积分带负号。阴影面积取绝对值。":"用上限的立方减去下限的立方。"}`:
-    `f′(x) = 6x。x = ${n} 时斜率为 ${signed(6*n)}，切线${n===0?"水平":n<0?"向右下降":"向右上升"}。`];
-}
+import {visuals,mountVisual,rangeBar,syncRange} from "./room-lessons.js";
+import {esc,icon,keepVisible,cardTitle} from "./room.js";
 const tiles=(items,on)=>'<div class="demo-tiles">'+items.map((s,i)=>`<span class="${on(i)?"is-on":""}">${s}</span>`).join("")+'</div>';
 const code=s=>`<code class="demo-code">${s}</code>`;
 const demos={
-  calculus:[math,"切点移动，斜率怎么变？","拖动 x，观察 y = 3x² 的切线，或切换到积分看阴影范围。",["切线斜率","定积分"],range("x",-2,2,.25,2),curve],
   limit:[math,"极限存在，就连续吗？","在 x ≠ 2 时，f(x) = (x²−4)/(x−2)。试着改变 x = 2 处的函数值。",["左侧趋近","右侧趋近"],range("f(2)",0,7,1,5),(m,n)=>{
     const xs=[.1,.01,.001].map(d=>2+(m?d:-d));
     return [tiles(xs.map(x=>`${x}<br>↓<br>${signed(x+2)}`),()=>true),`极限为 4　·　${n===4?"连续":"不连续"}`,`约分后是 x + 2。两侧都趋近 4，${n===4?"恰好等于":"却不等于"}指定的函数值 ${n}。`];
   }],
   partial:[math,"只让一个变量动","z = x²y + 3y。固定 y = 3，拖动 x，再比较两种偏导。",["对 x 求偏导","对 y 求偏导"],range("x",-3,3,1,2),(m,n)=>[code(`(x, y) = (${n}, 3)<br>${m?"∂z/∂y = x² + 3":"∂z/∂x = 2xy"}`),`偏导数　${m?n*n+3:6*n}`,m?"对 y 求偏导时，x 是常量，3y 的导数是 3。":"对 x 求偏导时，y 是常量，3y 的导数是 0。"]],
   divide:[c,"什么时候转成浮点数？","将一个正整数除以 2。拖到奇数，更容易看出区别。",["先整除","先转换"],range("a",1,15,1,7),(m,n)=>[code(m?`(double)${n} / 2`:`(double)(${n} / 2)`),`输出　${(m?n/2:Math.floor(n/2)).toFixed(1)}`,m?"先把左操作数转成 double，执行浮点除法。":"两个整数先相除，小数部分丢失，再转成 double。"]],
-  loop:[c,"循环走到了哪一步？","i 从 1 到 6。拖动触发位置，观察哪些数真正参与了累加。",["continue","break"],range("触发位置",1,6,1,3),(m,n)=>{
-    const list=[1,2,3,4,5,6],keep=i=>m?i<n:i!==n;
-    return [code(`if (i == ${n}) ${m?"break":"continue"};<br>s += i;`)+tiles(list,i=>keep(i+1)),`${list.filter(keep).join(" + ")||"0"} = ${list.filter(keep).reduce((a,b)=>a+b,0)}`,m?"跳出循环。触发位置和之后的数都不会累加。":"只跳过触发的这一轮，后续循环照常执行。"];
-  }],
   array:[c,"偏移指针，还是改变数值？","p 指向数组的第二个元素 a[1]，移动 k 看看括号的影响。",["*(p+k)","*p+k"],range("k",0,3,1,2),(m,n)=>{
     const list=[2,5,9,14,20],j=m?1:n+1;
     return [tiles(list.map((a,i)=>`a[${i}]<br>${a}`),i=>i===j),`结果　${m?5+n:list[j]}`,m?`先读取 a[1] 的值 5，再加 ${n}。`:`先移动 ${n} 个元素，再读取 a[${j}]。`];
-  }],
-  subnet:[net,"一段网络能装多少地址？","主机地址为 192.0.2.142。改变前缀长度，观察最后一个字节的边界。",["网络地址","广播地址"],range("前缀长度",24,30,1,27),(m,n)=>{
-    const len=2**(32-n),start=Math.floor(142/len)*len,end=start+len-1;
-    return [code(`192.0.2.142 / ${n}`)+tiles([`起点<br>${start}`,`主机<br>142`,`终点<br>${end}`],i=>i===(m?2:0)),`192.0.2.${m?end:start}`,`块长 2 的 ${32-n} 次方，共 ${len} 个地址。起点 ${start}，终点是起点加 ${len-1}。`];
-  }],
-  box:[web,"给盒子加上内边距","CSS 宽度 200px，左右边框各 2px。改变内边距，观察整体宽度。",["content-box","border-box"],range("单侧内边距",0,30,2,10),(m,n)=>{
-    const width=m?200:204+n*2;
-    return [`<div class="demo-box" style="width:${width/264*100}%;padding-inline:${n/264*100}%"><div>内容 ${m?196-2*n:200}px</div></div>`,`边框盒宽度　${width}px`,m?"200px 已包含内边距和边框。增加内边距会挤压内容区。":"200px 是内容区宽度。左右各加一次内边距和边框。"];
-  }],
-  bits:[basic,"二进制每一位值多少？","拖动整数，切换是否再加二进制小数 .01。",["只看整数","加上 .01"],range("整数",0,31,1,22),(m,n)=>{
-    const bits=n.toString(2).padStart(5,"0").split("");
-    return [tiles(bits.map((b,i)=>`${b}<br>${16>>i}`),i=>bits[i]==="1"),`${bits.join("")}${m?".01":""}₂ = ${n+(m ? .25 : 0)}`,`整数部分为 ${bits.flatMap((b,i)=>b==="1"?[16>>i]:[]).join(" + ")||"0"}。${m?"小数点后第二位是 1，再加 1/4。":""}`];
   }],
   paths:[web,"相对路径要退几层？","图片放在站点根目录的 images 下。改变当前 HTML 文件的层数。",["嵌入图片","链接图片"],range("目录层数",0,3,1,1),(m,n)=>{
     const dirs=["pages/","news/","local/"].slice(0,n).join("");
     return [code(dirs+"list.html<br>images/logo.png"),`${m?"href":"src"}="${"../".repeat(n)}images/logo.png"`,`每个 ../ 回到上一级，先回退 ${n} 层再进入 images。`];
   }]
 };
+
+for(const [id,spec] of Object.entries(visuals)){
+  if(id==="join")continue;
+  demos[id]=[spec.subject,spec.title,spec.hint,spec.options,spec.slider,(m,n=spec.start)=>{
+    const view=spec.view(m,n);
+    return [view.body,view.summary,view.note];
+  }];
+}
 
 // 两种条件放在同一例子里比较，第一列为按钮文字，后续依次为场景、结果与依据。
 const cases={
@@ -64,7 +38,6 @@ const cases={
   form:[web,"id 和 name 各负责什么？",["点标签","&lt;input id='city' name='place' value='鞍山'&gt;","label 的 for 指向 city","标签通过 id 找到控件。"],["提交表单","&lt;input id='city' name='place' value='鞍山'&gt;","提交字段 place=鞍山","普通提交使用 name 作为字段名，值来自 value。"]],
   system:[basic,"桌面图标和文件是同一个吗？",["删快捷方式","桌面快捷方式 → 资料.docx","原文件仍在","移除的只是访问入口，可以重新创建。"],["改副本","资料.docx → 资料副本.docx","原文件内容不变","复制产生独立文件，编辑副本不改变原件。"]],
   word:[basic,"一份文件，选哪些页打印？",["连续页","打印第 3 至 6 页","3-6　共 4 页","连字符表示连续范围，两个端点都包含。"],["分散页","打印第 2 页和第 5 至 7 页","2,5-7　共 4 页","用英文逗号分隔不连续的页码或范围。"]],
-  clause:["英语","地点名词后一定填 where 吗？",["缺宾语","the library ___ we visited","which 或 that","把 library 放回 visited 后面作宾语。限定性从句里此处也可省略关系代词。"],["缺地点状语","the library ___ we studied","where 或 in which","we studied 已有主语和谓语。地点是学习发生的位置。"]],
   reading:["英语","哪一天有例外？",["Thursday","Open at 9 on weekdays. On Fridays we open one hour later.","周四 9:00","周四适用平日时间。不要见到 later 就加一小时。"],["Friday","Open at 9 on weekdays. On Fridays we open one hour later.","周五 10:00","周五命中例外条件，在 9 点基础上往后推一小时。"]],
   notice:["英语","最迟周五，还是周五起？",["by","Submit your form by Friday.","最迟周五提交","by 给出截止点，周四提交也符合要求。"],["from","Submit your form from Friday onwards.","从周五起提交","from 指明开始时间，周四还没有开始。"]],
   keys:["数据库","学号放在哪张表？",["学生表","Student(sid, name)","sid 作主键","每位学生只登记一次，学号唯一且非空。"],["选课表","Enroll(sid, cid)","sid 作外键","学生可以选多门课，sid 允许重复，但需引用已有学生。"]],
@@ -96,37 +69,64 @@ const cases={
   chart:["办公技能","时间序列和占比怎样区分？",["走势","比较两家店全年逐月销量","两条折线","月份是横轴，两家店分别作为数据系列。"],["占比","分析一家店本月各品类占比","饼图只取各项明细","把合计也计入会使分母翻倍。"]]
 };
 for(const [id,[group,title,...items]] of Object.entries(cases)){
-  demos[id]=[group,title,"切换条件，对照结果和判断依据。",items.map(a=>a[0]),null,m=>{
+  demos[id]=[group,title,"先选出判断，再切换条件对照。这里的尝试不计入答题记录。",items.map(a=>a[0]),null,m=>{
     const [,body,answer,why]=items[m];return [code(body),answer,why];
   }];
 }
 export const demoMeta=Object.fromEntries(Object.entries(demos).map(([id,[label,,hint]])=>[id,[label,hint,0]]));
 export const demoTitle=id=>demos[id]?.[1];
 export const computeDemo=(id,mode,value)=>demos[id][5](mode,value);
+
 export function mountDemo(node,id){
-  const [,title,hint,opts,slider,calculate]=demos[id];
-  let mode=0,value=slider?.value;
-  node.innerHTML=`<p class="lab-hint">${hint}</p><section class="ex-diagram ex-live demo-panel" aria-label="${title}">
-    <div class="lab-choices" role="group" aria-label="切换条件">${opts.map((opt,i)=>`<button type="button" data-mode="${i}">${opt}</button>`).join("")}</div>
-    <div class="lab-body"></div>
-    <div class="lab-between"><b class="demo-label"></b><button type="button" data-reset>重置</button></div>
-    ${slider?`<input type="range" min="${slider.min}" max="${slider.max}" step="${slider.step}" value="${value}" aria-label="${slider.name}">`:""}
-    <div class="lab-output" role="status"></div></section><h3>为什么这样变？</h3><p class="lab-note"></p>`;
+  if(visuals[id])return mountVisual(node,id);
+  const [,title,,opts,slider,calculate]=demos[id];
+  const options=cases[id]?.slice(2);
+  let mode=0,value=slider?.value,selected=null;
+  // 同一题的按钮顺序稳定，两种条件对照时不调换位置。
+  const order=id.charCodeAt(id.length-1)%2?[1,0]:[0,1];
+  const ask=options?`<div class="case-answers" role="group" aria-label="选择判断">${order.map((i,k)=>`<button type="button" data-predict="${i}"><span>${k?"B":"A"}</span>${esc(options[i][2])}</button>`).join("")}</div>`:"";
+  node.innerHTML=`<section class="ex-live demo-panel" aria-label="${esc(title)}">
+    <div class="room-card lesson-stage">
+      <div class="lab-choices" role="group" aria-label="切换条件">${opts.map((opt,i)=>`<button type="button" data-mode="${i}">${esc(opt)}</button>`).join("")}</div>
+      <div class="lab-body"></div>
+      <div class="room-line"><b class="demo-label"></b><button type="button" class="room-subtle" data-reset>${icon("reset",17)} 重置</button></div>
+      ${slider?rangeBar(slider,value):ask}
+    </div>
+    <div class="room-card lesson-answer" role="status" aria-atomic="true">
+      <div class="lab-output"></div><p class="lab-note"></p>
+    </div>
+  </section>`;
   const q=s=>node.querySelector(s);
   function draw(){
     const [body,out,note]=calculate(mode,value);
     node.querySelectorAll("[data-mode]").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===mode)));
     q(".lab-body").innerHTML=body;
-    q(".demo-label").textContent=slider?slider.name+" = "+value:opts[mode];
-    q(".lab-output").textContent=out;
-    q(".lab-note").textContent=note;
+    q(".demo-label").textContent=slider?slider.name+" = "+value:"当前条件 · "+opts[mode];
+    if(slider)syncRange(q("input"),value);
+    if(options){
+      const picked=selected!==null,ok=selected===mode;
+      node.querySelectorAll("[data-predict]").forEach(b=>{
+        const i=Number(b.dataset.predict);
+        b.setAttribute("aria-pressed",String(i===selected));
+        b.classList.toggle("case-wrong",selected===i&&!ok);
+        b.classList.toggle("case-right",picked&&i===mode);
+      });
+      q(".lesson-answer").hidden=!picked;
+      q(".lab-output").innerHTML=cardTitle(ok?"判断正确":"再看这个条件",icon(ok?"ok":"bulb",20))+`<strong>${esc(out)}</strong>`;
+      q(".lab-note").textContent=note+(picked&&!ok?" 你选的判断适用于“"+opts[selected]+"”。":"");
+    }else{
+      q(".lab-output").textContent=out;
+      q(".lab-note").textContent=note;
+    }
   }
   if(slider)q("input").oninput=e=>{value=Number(e.target.value);draw();};
   node.onclick=e=>{
     const b=e.target.closest("button");if(!b)return;
-    if(b.hasAttribute("data-reset")){mode=0;if(slider){value=slider.value;q("input").value=value;}}
-    else mode=Number(b.dataset.mode);
+    if(b.hasAttribute("data-reset")){mode=0;value=slider?.value;selected=null;}
+    else if(b.hasAttribute("data-predict"))selected=Number(b.dataset.predict);
+    else {mode=Number(b.dataset.mode);selected=null;}
     draw();
+    keepVisible(q(options&&selected==null?".case-answers":".lesson-answer"));
   };
   draw();
 }

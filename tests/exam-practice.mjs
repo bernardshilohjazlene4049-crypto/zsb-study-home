@@ -233,3 +233,106 @@ test("六科旧卡均有原例题、解析与易错点，新交互切换后有�
     assert.doesNotMatch(a.concat(b).join(" "),/undefined|NaN/,id);
   }
 });
+
+import {sqlListing, sqlMistake,queryFeedback} from "../assets/js/room-sql.js";
+import {changeReference,formulaPaint} from "../assets/js/room-office.js";
+import {keyEdit} from "../assets/js/room-input.js";
+import {subnetBounds,visuals} from "../assets/js/room-lessons.js";
+
+test("SQL 边界反馈定位到实际行和运算符，区分当前样本与第二组",()=>{
+  const cases=[
+    ["group",0,">=80",">80",">",false],
+    ["group",1,">=60",">60",">",true],
+    ["join",0,"COUNT(l.lid)","COUNT(*)","*",false],
+    ["join",1,"IS NULL","= NULL","=",false],
+    ["above",0,"> (SELECT",">= (SELECT",">=",true],
+    ["update",1,"stock<5","stock<=5","<=",true],
+    ["view",1,"score<60","score<=60","<=",true]
+  ];
+  for(const [id,v,from,to,marker,second] of cases){
+    const spec=sqlSpec(id,v);
+    const text=spec.answer.replace(from,to).replace(/\b(WHERE|GROUP BY|HAVING)\b/g,"\n$1");
+    const result=gradeSql(id,v,text);
+    assert.equal(result.ok,false,id);
+    assert.equal(!!result.secondFailed,second,id);
+    const issue=sqlMistake(id,v,text,result);
+    assert.ok(issue,id);
+    assert.equal(text.split("\n")[issue.line].slice(issue.start,issue.end),marker);
+    const report=queryFeedback(id,v,spec,text,result);
+    assert.equal(report.includes("当前样表通过了"),second,id);
+    assert.match(report,/<mark>.+?<\/mark>/);
+    assert.equal(sqlMistake(id,v,text,{ok:true}),null);
+  }
+  const wrong="SELECT cls, AVG(score)\nFROM Exam\nGROUP BY cls\nWHERE AVG(score)>=80";
+  assert.equal(sqlMistake("group",0,wrong,gradeSql("group",0,wrong)).line,3);
+});
+test("SQL 和公式着色不解释输入中的标签，空行保留行号",()=>{
+  const sql=sqlListing('SELECT "<x>"\n\n-- &\n');
+  assert.doesNotMatch(sql,/<x>/);
+  assert.equal((sql.match(/class="sql-line"/g)||[]).length,4);
+  assert.match(sql,/&amp;/);
+  const painted=formulaPaint('=A2*C$1 <img>',0);
+  assert.match(painted,/ref-price/);assert.match(painted,/ref-factor/);
+  assert.doesNotMatch(painted,/<img>/);
+  assert.match(formulaPaint('=SUMIF(A2:A5,"交通",B2:B5)',0),/<wbr><span class="ref-text">&quot;交通&quot;<\/span>,<wbr>/);
+});
+test("借阅计数快捷键改完开头仍能直接在语句末尾分组",()=>{
+  const spec=sqlSpec("join",0);
+  for(const text of [spec.start,spec.start.replace("COUNT(*)","count ( * )")]){
+    const edit=keyEdit(text,text.length,text.length,spec.keys[0]);
+    const out=text.slice(0,edit.from)+edit.token+text.slice(edit.to);
+    assert.equal(edit.caret,out.length);
+    assert.equal(gradeSql("join",0,out+spec.keys[1]).ok,true);
+  }
+});
+test("填充柄停在中间只显示两格，锁行和锁列分别影响垂直和水平位移",()=>{
+  for(const [v,text,want,seq] of [
+    [0,"=A2*C1",["C1","C$1","$C1","$C$1"],[40,72,96]],
+    [1,"=A2*A1",["A1","A$1","$A1","$A$1"],[110,220,330]]
+  ]){
+    const refs=[0,1,2,3].map(m=>changeReference(text,text.length,m,v));
+    assert.deepEqual(refs.map(r=>r.address),want);
+    const r=refs[v?2:1],correct=text.slice(0,r.from)+r.address;
+    assert.equal(changeReference(correct,3,3,v).address,"$A$2");
+    const state={text:correct,filled:false,extent:1};
+    const mid=officePreview("fill",v,state);
+    assert.deepEqual(mid.values,[...seq.slice(0,2),"…"]);
+    assert.equal(mid.copies.length,2);
+    assert.equal(gradeOffice("fill",v,state).ok,false);
+    assert.equal(gradeOffice("fill",v,{...state,filled:true}).ok,true);
+    assert.match(gradeOffice("fill",v,{text,filled:true}).message,v?/B3 的公式 =B2\*B1/:/B3 的公式 =A3\*C2/);
+  }
+  assert.equal(changeReference("=",1,1,0),null);
+});
+test("条件函数区分引号内空格和误打误撞的结果",()=>{
+  assert.equal(gradeOffice("sum",0,{text:' = SUMIF (A2:A5, “交通”, B2:B5 )'}).ok,true);
+  assert.equal(gradeOffice("sum",0,{text:'=SUMIF(A2:A5,"交 通",B2:B5)'}).ok,false);
+  assert.match(gradeOffice("sum",1,{text:'=COUNTIF(A2:A5,"购物")'}).message,/碰巧相同/);
+});
+test("图解核对负上限、位权、各前缀的地址范围和每轮跳转",()=>{
+  const integral=visuals.calculus.view(1,-2);
+  assert.equal(integral.summary,"定积分 -8");
+  assert.match(integral.note,/面积是 8/);
+  assert.equal(visuals.calculus.view(0,1.5).summary,"切线斜率 9");
+  for(let n=0;n<=31;n++)assert.ok(visuals.bits.view(1,n).summary.endsWith("= "+(n+.25)));
+  for(let n=24;n<=30;n++){
+    const {size,start,end}=subnetBounds(n);
+    assert.equal(end-start+1,2**(32-n));assert.equal(start%size,0);
+    assert.ok(start<142&&end>142);
+  }
+  assert.deepEqual(subnetBounds(27),{size:32,start:128,end:159});
+  for(let n=1;n<=6;n++){
+    assert.equal(visuals.loop.view(0,n).summary,"s = "+(21-n));
+    assert.equal(visuals.loop.view(1,n).summary,"s = "+(n*(n-1)/2));
+  }
+});
+
+test("及格变式通过后显示实际参与的分数，并保留语句原始输出",()=>{
+  const spec=sqlSpec("group",1);
+  const result=gradeSql("group",1,spec.answer);
+  const view=queryFeedback("group",1,spec,spec.answer,result);
+  assert.match(view,/参与计算的成绩/);
+  assert.match(view,/<td>A<\/td><td>90、70<\/td>/);
+  assert.match(view,/<td>B<\/td><td>85<\/td>/);
+  assert.match(view,/查看查询输出/);
+});

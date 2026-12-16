@@ -1,5 +1,6 @@
 // 只计算题中明确支持的函数与引用，不执行输入的脚本。
-const clean=s=>String(s||"").normalize("NFKC").replace(/[“”]/g,'"').replace(/\s+/g,"").toUpperCase();
+const clean=s=>String(s||"").normalize("NFKC").replace(/[“”]/g,'"')
+  .replace(/"[^"]*"|\s+/g,token=>token.startsWith('"')?token:"").toUpperCase();
 const expenses=[["交通",12],["餐饮",25],["交通",8],["购物",19]];
 export function sumFormula(text,rows=expenses){
   const re=/^=(SUMIF|COUNTIF)\(\$?A\$?2:\$?A\$?5,"(交通|餐饮|购物)"(,\$?B\$?2:\$?B\$?5)?\)$/;
@@ -84,9 +85,10 @@ export function officePreview(id,v,s) {
   }
   if(id==="fill"){
     const copies=fillFormula(s.text,v);
-    const values=copies.map((r,i)=>(i===0||s.filled)?r.value??"#引用":"…");
+    const end=s.filled?2:s.extent===1?1:0;
+    const values=copies.map((r,i)=>i<=end?r.value??"检查引用":"…");
     const [a="…",b="…",c="…"]=values;
-    return {columns:["","A","B","C"],rows:v?[[1,1.1,"",""],[2,100,200,300],[3,a,b,c]]:[[1,"原价","折后价",.8],[2,50,a,""],[3,90,b,""],[4,120,c,""]],highlight:v?[2,1]:[1,2],values,copies:s.filled?copies:[]};
+    return {columns:["","A","B","C"],rows:v?[[1,1.1,"",""],[2,100,200,300],[3,a,b,c]]:[[1,"原价","折后价",.8],[2,50,a,""],[3,90,b,""],[4,120,c,""]],highlight:v?[2,1]:[1,2],values,copies:end?copies.slice(0,end+1):[]};
   }
   if(id==="sort"){
     const [range,col,dir,col2,dir2]=choice;
@@ -131,12 +133,22 @@ export function gradeOffice(id,v,s){
     return {ok,message:ok?"公式在两套明细上都正确。":view.value===null?"请按样表写完整的条件函数，检查条件区域、引号和括号。":"函数、条件或求和区域需要调整。"};
   }
   if(id==="fill"){
+    if(view.values.length!==3)return {ok:false,message:"请用两个单元格相乘，检查等号、星号和地址。"};
+    const shifted=view.values.findIndex(value=>value==="检查引用");
+    if(shifted>=0){
+      const address=v?"ABC"[shifted]+"3":"B"+(2+shifted);
+      const expression=view.copies[shifted]?.formula||s.text;
+      return {ok:false,message:address+" 的公式 "+expression+" 引用了样表中没有数值的位置。"+(v?"向右填充时留意系数所在的列。":"向下填充时留意系数所在的行。")};
+    }
     const ok=s.filled&&JSON.stringify(view.values)===JSON.stringify(v?[110,220,330]:[40,72,96]);
     return {ok,message:ok?"三格结果都正确。":!s.filled?"输入或修改公式后，请执行填充。":"核对三行或三列，固定系数引用，保留原价的相对位移。"};
   }
   const target=spec.target;
   const wrong=target.findIndex((n,i)=>!(id==="logo"&&v===0&&i===1)&&n!==s.values[i]);
-  if(wrong>=0)return {ok:false,message:"再检查「"+spec.fields[wrong][0]+"」的设置。"};
+  if(wrong>=0){
+    const [label,...options]=spec.fields[wrong];
+    return {ok:false,message:"「"+label+"」当前选了“"+options[s.values[wrong]]+"”，再对照题目要求。",field:wrong};
+  }
   if(id==="outline"&&!target.every((n,i)=>s.toc?.[i]===n))return {ok:false,message:"标题已设好，还要更新整个目录。"};
   return {ok:true,message:"设置与预览均符合任务要求。"};
 }

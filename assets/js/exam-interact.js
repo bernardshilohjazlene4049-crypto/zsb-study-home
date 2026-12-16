@@ -1,4 +1,6 @@
 import {demoMeta,mountDemo} from "./lesson-demos.js";
+import {mountVisual} from "./room-lessons.js";
+import {keepVisible,icon} from "./room.js";
 // 讲义中的条件实验独立于正式判分。所有数据均为本页示例。
 const copyModes = ["相对引用", "混合引用", "绝对引用"];
 const scores = [[90,70],[55,85]];
@@ -58,16 +60,6 @@ function scoreView(mode) {
       "HAVING 在分组后执行。二班的 55 分仍要算进去，均分 70，整组被排除。"][mode]
   };
 }
-function countView(mode) {
-  const lines=[["甲",101],["甲",102],["乙",103],["丙",null]];
-  const include=([,loan])=>mode===0||loan!==null;
-  return {
-    heading:"学生与借阅　<small>左连接后</small>",options:["COUNT(*)","COUNT(借阅编号)"],
-    body:`<table><thead><tr><th>学生</th><th>借阅编号</th><th>计入</th></tr></thead><tbody>${lines.map(line=>`<tr><td>${line[0]}</td><td>${line[1]??"NULL"}</td><td>${include(line)?"是":"否"}</td></tr>`).join("")}</tbody></table>`,
-    output:`<div class="lab-between">查询结果 <b>${lines.filter(include).length}</b></div>`,
-    note:mode===0?"甲匹配两条，乙一条，丙一条都没有。左连接仍为丙保留一行。":"只统计右表中有借阅编号的行。丙的那行仍在连接结果里，但不参与这次计数。"
-  };
-}
 function expenseView(mode) {
   const expenses=[["交通",12],["餐饮",25],["交通",8],["购物",19],["交通",16]];
   const selected=expenses.filter(([label])=>label==="交通");
@@ -90,17 +82,17 @@ export const experiments={
 };
 
 export function mountExperiment(container,id) {
+  if(id==="join")return mountVisual(container,id);
   if(demoMeta[id])return mountDemo(container,id);
-  const [,hint,initial]=experiments[id];
+  const [,,initial]=experiments[id];
   let mode=initial,col=4,row=5;
-  const view=()=>id==="group"?scoreView(mode):id==="join"?countView(mode):id==="sheet"?expenseView(mode):copyView(id,mode,col,row);
-  container.innerHTML=`<p class="lab-hint">${hint}</p>
-    <section class="ex-diagram ex-live" aria-label="互动示例">
-      <div class="lab-between"><b class="lab-head"></b><button type="button" data-reset>重置</button></div>
+  const view=()=>id==="group"?scoreView(mode):id==="sheet"?expenseView(mode):copyView(id,mode,col,row);
+  container.innerHTML=`<section class="ex-diagram ex-live room-card" aria-label="互动示例">
+      <div class="lab-between"><b class="lab-head"></b><button type="button" data-reset aria-label="重置示例">${icon("reset",18)} 重置</button></div>
       <div class="lab-choices" role="group" aria-label="切换条件">${view().options.map((name,i)=>`<button type="button" data-mode="${i}">${name}</button>`).join("")}</div>
       <div class="lab-body"></div>
       <div class="lab-output" role="status" aria-atomic="true"></div>
-    </section><h3>为什么这样变？</h3><p class="lab-note"></p>`;
+    </section><div class="room-card lesson-answer"><h3>为什么这样变？</h3><p class="lab-note"></p></div>`;
   const get=s=>container.querySelector(s);
   function draw() {
     const state=view();
@@ -119,13 +111,7 @@ export function mountExperiment(container,id) {
     else mode=Number(target.dataset.mode);
     draw();
     if(addr) get('[data-cell="'+addr+'"]').focus({preventScroll:true});
-    // 小屏点选下方目标格时，给结果和返回栏留出空间。
-    const output=get(".lab-output").getBoundingClientRect();
-    const bar=document.querySelector(".ex-reader-actions");
-    if(bar && matchMedia("(max-width:820px)").matches) {
-      const limit=Math.min(innerHeight,bar.getBoundingClientRect().top)-12;
-      if(output.bottom>limit)window.scrollBy({top:output.bottom-limit,behavior:"instant"});
-    }
+    keepVisible(get(".lab-output"));
   };
   draw();
 }
