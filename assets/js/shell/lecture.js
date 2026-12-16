@@ -712,7 +712,7 @@ export async function mount(shell) {
   sk.bar.replaceChildren(crumbSlot, el("div", { class: "lx-bar__actions" }, [tocBtn, pager]));
   const reader=el("div",{class:"read-tools","aria-label":"讲义工具",role:"group"});
   const toggle=el("button",{type:"button","aria-pressed":"false",text:"舒适阅读"});
-  const font=el("button",{type:"button","aria-pressed":"false","aria-label":"放大讲义正文",text:"大字"});
+  const font=el("button",{type:"button","aria-pressed":"false",title:"放大讲义正文",text:"大字"});
   const setView=(button,cls,on)=>{
     document.body.classList.toggle(cls,on);
     button.setAttribute("aria-pressed",String(on));
