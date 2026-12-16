@@ -710,6 +710,35 @@ export async function mount(shell) {
   const pager = el("div", { class: "lx-pager" });
   const crumbSlot = el("div", { class: "lx-bar__crumbs" });
   sk.bar.replaceChildren(crumbSlot, el("div", { class: "lx-bar__actions" }, [tocBtn, pager]));
+  const reader=el("div",{class:"read-tools","aria-label":"讲义工具",role:"group"});
+  const toggle=el("button",{type:"button","aria-pressed":"false",text:"舒适阅读"});
+  const font=el("button",{type:"button","aria-pressed":"false","aria-label":"放大讲义正文",text:"大字"});
+  const setView=(button,cls,on)=>{
+    document.body.classList.toggle(cls,on);
+    button.setAttribute("aria-pressed",String(on));
+  };
+  for(const [button,cls] of [[toggle,"focus-reading"],[font,"large-reading"]]){
+    try{setView(button,cls,localStorage.getItem("zsb."+cls)==="1");}catch{}
+    button.onclick=()=>{
+      const on=!document.body.classList.contains(cls);
+      setView(button,cls,on);
+      try{localStorage.setItem("zsb."+cls,on?"1":"0");}catch{}
+    };
+  }
+  reader.append(toggle,font,el("a",{href:base+"study/exam.html#/course/"+subjectId,text:"本课讲练　›"}));
+  const examples = {
+    math: [["calculus","切线斜率"],["limit","极限与连续"],["partial","偏导数"]],
+    c_language: [["loop","循环跟踪"],["divide","类型转换"],["array","指针偏移"]],
+    english: [["clause","定语从句"],["reading","阅读定位"],["notice","通知写作"]],
+    computer_basics: [["bits","二进制"],["system","快捷方式"],["word","打印范围"]],
+    network: [["subnet","子网划分"],["layers","协议分层"],["protocol","访问网站"]],
+    web_design: [["box","盒模型"],["paths","相对路径"],["form","表单"]]
+  }[subjectId];
+  sk.bar.after(reader);
+  if (examples) reader.after(el("nav", { class: "lesson-examples", "aria-label": "同科互动讲义" }, [
+    el("span", { text: "同科互动" }),
+    ...examples.map(([id,text]) => el("a", { text, href: base+"study/exam.html#/lesson/"+id }))
+  ]));
 
   const order = directoryTopics(all.filter((t) => topicHref(t, base)), cfg.chapterPoints);
   const linkFor = (t) => {

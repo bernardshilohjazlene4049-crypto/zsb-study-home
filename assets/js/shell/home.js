@@ -5,7 +5,7 @@ import { el, icon, bar, shortSubjectName } from "./ui.js";
 const keywords = {
   english: ["定语从句", "非谓语", "虚拟语气"],
   math: ["等价无穷小", "极限", "定积分"],
-  computer_basics: ["操作系统", "SQL", "Excel"],
+  computer_basics: ["操作系统", "PowerPoint", "Excel"],
   c_language: ["指针", "数组", "循环"],
   web_design: ["表单归属", "HTML", "CSS"],
   network: ["RIP", "CRC", "CIDR 地址块"]
@@ -142,7 +142,7 @@ export async function mount(shell) {
       return el("button", {
         type: "button", class: items.length ? "has-topics" : "",
         "aria-current": i === weekday ? "date" : null,
-        "aria-label": fmt(d) + "，" + name + " " + items.length + " 个",
+        "aria-description": fmt(d) + "，星期" + "一二三四五六日"[i] + "，" + name + " " + items.length + " 个",
         onclick: () => showDay(i)
       }, [el("small", { text: "一二三四五六日"[i] }), el("b", { text: d.getDate() })]);
     });
@@ -175,6 +175,11 @@ export async function mount(shell) {
 
   function paint(model) {
     const id = select.value;
+    const exam = document.getElementById("exam-start");
+    if (exam) {
+      exam.href = "study/exam.html#/" + (id || "mixed");
+      exam.querySelector("span").textContent = id ? "本课专项" : "八项诊断";
+    }
     const focus = courses.find((node) => node.dataset.subject === id);
     reset.hidden = !focus;
     layout.hidden = !!focus;

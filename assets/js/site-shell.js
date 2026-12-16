@@ -49,6 +49,7 @@
     if (rel === "index.html") return location.hash === "#subjects" ? "subjects" : "home";
     if (rel === "search.html") return "search";
     if (rel === "study/lab.html") return "lab";
+    if (rel === "study/exam.html") return "subjects";
     if (/^notes\/(network|web)-review\.html$/.test(rel)) return /^#(?:timeline(?:-title)?|date-)/.test(location.hash) ? "notes" : "subjects";
     if (rel.indexOf("notes/") === 0) return "notes";
     if (/^(gs|yy|jsj|c|wy|wl)\//.test(rel)) return "subjects";
@@ -86,7 +87,7 @@
       '<div class="co-top-in">' +
         '<a class="co-brand" href="' + base() + 'index.html">' +
           '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><defs><linearGradient id="blue-fold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#51bdff"/><stop offset="1" stop-color="#0050f2"/></linearGradient></defs><path fill="#0f59f5" d="M2 11c5 0 12 3 16 7v18C11 31 8 30 2 30Z"/><path fill="url(#blue-fold)" d="M38 11c-5 0-12 3-16 7v18c7-5 10-6 16-6Z"/><path fill="#339eff" d="M10 3q7 1 10 5.5Q23 4 30 3v7q-6 2-10 6-4-4-10-6Z"/></svg>辽宁专升本</a>' +
-        '<div class="co-view">' + view("index.html", "工作台") + view("notes/map.html", "学习地图") + '</div>' +
+        '<div class="co-view">' + view("index.html", "工作台") + view("notes/map.html", "学习地图") + view("study/exam.html", "考纲练习") + '</div>' +
         '<a class="co-find" data-shell-nav="search" href="' + base() + 'search.html" aria-label="全站搜索">' + svg("search", 21) + '</a>' +
       '</div>';
     var find = header.querySelector(".co-find");
@@ -128,6 +129,45 @@
     var extra = d.querySelectorAll(".site-header:not(.shell-header)");
     for (var j = 0; j < extra.length; j++) extra[j].remove();
     header.after(buildRail());
+    var examLink = d.querySelector("[data-exam-record]");
+    if (examLink) {
+      import(new URL("assets/js/exam-bank.js", ROOT).href).then(function (bank) {
+        function refreshExam() {
+          var data;
+          try { data = bank.readProgress(window.localStorage); } catch { return; }
+          var due = bank.duePairs(data);
+          var practiceDue = bank.pendingTasks(bank.readTasks(window.localStorage));
+          var count = due.length + practiceDue.length;
+          var next = d.getElementById("ex-next-step");
+          var summary = bank.totals(bank.pairs, data);
+          var session = bank.readDiagnosis(window.localStorage);
+          if (next && practiceDue.length && !session) {
+            next.href = base()+"study/exam.html"+bank.taskLink(practiceDue[0]);
+            next.querySelector("strong").textContent = "实操重练 · "+practiceDue[0].title;
+          } else if (next && session) {
+            var n = session.scores.length;
+            next.href = base()+"study/exam.html#/resume";
+            next.querySelector("strong").textContent = n===session.plan.length ? "查看本轮诊断结果" :
+              "继续诊断 · 第 "+(n+1)+" 项 "+bank.areas[n].name;
+          } else if (next && summary.done) {
+            var pick = due[0] || bank.pairs.find(function(p){return data[p.id]?.solved?.length===1;})
+              || bank.pairs.find(function(p){return !data[p.id]?.tries;});
+            next.href = base()+"study/exam.html#/"+(pick ? pick.area+"/"+pick.id : "mixed");
+            next.querySelector("strong").textContent = pick ? (count ? "重练 · " : "继续 · ") +pick.title : "再做一次八项诊断";
+          }
+          if (next && !session && !summary.done && !practiceDue.length) {
+            next.href = base()+"study/exam.html#/mixed";
+            next.querySelector("strong").textContent = "做 8 题，找出先练哪一项";
+          }
+          var done = bank.pairs.reduce(function (sum, p) { return sum + (data[p.id]?.solved?.length || 0); }, 0);
+          examLink.href = base() + "study/exam.html#/book";
+          examLink.textContent = count ? "待重练 " + count + " 个考点" : done ? "已答对 " + done + " 题" : "专项错题本";
+        }
+        refreshExam();
+        window.addEventListener("pageshow", refreshExam);
+        window.addEventListener("storage", refreshExam);
+      }).catch(function () { /* 普通链接离线仍可用 */ });
+    }
     var footer = d.querySelector("footer.site-footer");
     if (footer && !footer.textContent.trim()) {
       footer.innerHTML = '<div class="site-footer__inner"><span>辽宁专升本 · 计算机类学习站</span></div>';
@@ -227,6 +267,7 @@
     mountTheme();
     mountChrome();
     var bootMotion = function () {
+      if (navigator.onLine === false && d.querySelector(".exam-body")) return;
       import(new URL("assets/js/motion/site-motion.js", ROOT).href)
         .then(function (m) { m.initSiteMotion({ decorateHero: false }); })
         .catch(function () {});

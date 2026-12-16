@@ -75,7 +75,21 @@ export function renderMistakes(ctx) {
   else if (tab === "plan") body = renderPlan(ctx, reviewPool);
   else if (focusTopic) body = renderTopicDetail(ctx, focusTopic, real.concat(other), { subject, category, only, sort });
   else body = renderBook(ctx, { real, sample, other, subject, category, only, sort });
-  return h("div", { class: "mk stack" }, [head, body]);
+  const practice = h("section", {class:"ex-book-links panel", "aria-label":"专项错题"}, [
+    h("a",{href:siteUrl("study/exam.html#/book")},"专项错题本　›")
+  ]);
+  import("../exam-bank.js").then(bank=>{
+    let records;
+    try { records = bank.readProgress(window.localStorage); } catch { return; }
+    const due = bank.duePairs(records);
+    const labs=bank.pendingTasks(bank.readTasks(window.localStorage));
+    if(labs.length)practice.append(h("p",{},"实操待重练 "+labs.length+" 组"));
+    for(const t of labs)practice.append(h("a",{href:siteUrl("study/exam.html"+bank.taskLink(t))},"实操重练 · "+t.title+"　›"));
+    const total = bank.totals(bank.pairs,records);
+    practice.append(h("p",{}, "原创专项 · 已练 "+total.done+" 题 · 答对 "+total.passed+" 题 · 待重练 "+due.length+" 个考点"));
+    for (const p of due) practice.append(h("a",{href:siteUrl("study/exam.html#/"+p.area+"/"+p.id)},p.title+"　›"));
+  }).catch(()=>{});
+  return h("div", { class: "mk stack" }, [head, ...(tab==="book" ? [practice] : []), body]);
 }
 
 function renderBook(ctx, { real, sample, other, subject, category, only, sort }) {
@@ -133,7 +147,7 @@ function renderBook(ctx, { real, sample, other, subject, category, only, sort })
 
   const list = cards.length
     ? h("ul", { class: "mk-cards list-plain" }, cards.map((card) => topicCard(ctx, card, { subject, category, only, sort })))
-    : h("div", { class: "empty" }, [h("strong", {}, pool.length ? "没有符合筛选的错题" : "还没有错题"), pool.length ? null : h("p", { class: "muted" }, "做题时答错或选“不会”，会自动收进这里。")]);
+    : h("div", { class: "empty" }, [h("strong", {}, pool.length ? "没有符合筛选的错题" : "原课程暂无错题"), pool.length ? null : h("p", { class: "muted" }, "做题时答错或选“不会”，会自动收进这里。")]);
 
   const main = h("section", { class: "mk-main stack", "aria-label": "按知识点聚合" }, [
     h("div", { class: "mk-main__head" }, [

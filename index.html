@@ -66,10 +66,12 @@
                   <option value="math">高等数学</option>
                   <option value="computer_basics">计算机基础</option>
                 </optgroup>
-                <optgroup label="专业课">
+                <optgroup label="专业综合课">
                   <option value="c_language">C 语言</option>
-                  <option value="web_design">网页设计</option>
                   <option value="network">计算机网络</option>
+                </optgroup>
+                <optgroup label="技能考核">
+                  <option value="web_design">网页设计</option>
                 </optgroup>
               </select>
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 9.4 5.5 5.5 5.5-5.5" stroke-width="2.4"/></svg>
@@ -85,6 +87,13 @@
             </div>
           </div>
         </section>
+        <a class="ex-next-step" id="ex-next-step" href="study/exam.html#/mixed"><span>下一步</span><strong>做 8 题，找出先练哪一项</strong><b aria-hidden="true">›</b></a>
+        <nav class="exam-strip" aria-label="计算机组备考">
+          <a id="exam-start" href="study/exam.html#/mixed"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="18" rx="3"/><path d="M9 2h6v5H9zM8 14l3 3 5-6"/></svg><span>八项诊断</span></a>
+          <a href="study/exam.html#/course/database">数据库专项</a>
+          <a href="study/exam.html#/course/office">办公技能</a>
+          <a href="study/exam.html" data-exam-record>考纲练习</a>
+        </nav>
         <div class="co-panels" id="subjects">
         <section class="co-catalog" aria-labelledby="subjects-title">
           <header class="co-section" id="review-subjects">
@@ -108,7 +117,7 @@
             </a>
             <a class="co-course" href="jsj/index.html" data-subject="computer_basics">
               <i aria-hidden="true"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="13" rx="1.6"/><path d="M1.5 19.5h21"/></svg></i>
-              <div><strong>计算机基础</strong><p>计算机系统、SQL 与 Office</p><span class="home-subject__meta" data-subject-meta></span></div>
+              <div><strong>计算机基础</strong><p>计算机系统、Excel 与 PowerPoint</p><span class="home-subject__meta" data-subject-meta></span></div>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" stroke-width="2.2"/></svg>
             </a>
             <a class="co-course" href="c/index.html" data-subject="c_language">
@@ -118,7 +127,7 @@
             </a>
             <a class="co-course home-note-card--web" href="wy/index.html" data-subject="web_design">
               <i aria-hidden="true"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path d="m16.4 7.5-2.8 6.1-6.1 2.9 2.9-6.2Z" fill="currentColor" stroke-width=".8"/></svg></i>
-              <div><strong>网页设计</strong><p>HTML、CSS 与网页制作</p><span class="home-subject__meta" data-subject-meta></span></div>
+              <div><strong>网页设计</strong><p>技能考核　HTML 与 CSS</p><span class="home-subject__meta" data-subject-meta></span></div>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" stroke-width="2.2"/></svg>
             </a>
             <a class="co-course home-note-card--network" href="wl/index.html" data-subject="network">
@@ -145,7 +154,6 @@
           </div>
         </section>
         </div>
-        <p class="co-soon">数据库课程即将开放</p>
 
         <section class="home-resources" aria-labelledby="home-resources-title">
           <header class="home-section-head"><h2 id="home-resources-title">资料与记录</h2></header>

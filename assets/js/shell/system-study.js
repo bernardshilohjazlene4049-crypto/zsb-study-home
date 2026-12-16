@@ -1360,6 +1360,30 @@ function renderPersonalNoteBox(card, canonicalId) {
 }
 
 // 4. 统一系统学习知识点卡（L0 一句话结论 -> 双栏紧凑 [L1 必背遮挡 | L2 直观讲解 + L3 例题与易错] -> L4 学完即测与间隔重复）
+function workedExample(card) {
+  const { q, a, hint } = card.example;
+  const steps = [
+    ["想一想", hint || card.explain?.steps?.[0] || card.summary],
+    ["看解法", a],
+    ["避开误区", card.pitfalls?.[0]]
+  ].filter(([, text]) => text);
+  const panel = el("div", { class: "walk-result", "aria-live": "polite" });
+  const choices = steps.map(([label, text]) => {
+    const button = el("button", { type: "button", text: label, "aria-pressed": "false" });
+    button.onclick = () => {
+      for (const item of choices) item.setAttribute("aria-pressed", String(item === button));
+      panel.textContent = text;
+    };
+    return button;
+  });
+  return el("details", { class: "example-walk" }, [
+    el("summary", { text: "例题推演 · 先自己试试" }),
+    el("p", { class: "walk-question", text: q }),
+    el("div", { class: "walk-options", role: "group", "aria-label": "例题推演" }, choices),
+    panel
+  ]);
+}
+
 export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, index = 0, total = 1, deckCards = [], onUpdated, compactForLecture = false }) {
   if (!card) return null;
   let clozeOn = readStudyMode() === "cloze";
@@ -1607,17 +1631,7 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
     el("ul", {}, card.pitfalls.map((p) => el("li", {}, buildClozeNodes(p, clozeOn))))
   ]) : null;
 
-  const exampleBox = card.example ? el("details", { class: "sys-card__example" }, [
-    el("summary", { class: "sys-card__example-sum" }, [
-      el("strong", { text: "③ 典型例题推演：" }),
-      el("span", { text: card.example.q })
-    ]),
-    el("div", { class: "sys-card__example-ans" }, [
-      card.example.hint ? el("p", { class: "sys-card__example-hint", text: `💡 第一眼破题判断：${card.example.hint}` }) : null,
-      el("strong", { text: "分步解析：" }),
-      el("span", { text: card.example.a })
-    ])
-  ]) : null;
+  const exampleBox = card.example ? workedExample(card) : null;
 
   const noteBox = renderPersonalNoteBox(card, canonicalId);
 
@@ -1801,7 +1815,7 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
   const fullDetail = el("div", { class: compactForLecture ? "sys-card__full-detail" : "sys-card__detail-body" }, [
     el("div", { class: "sys-card__grid" }, [
       el("div", { class: "sys-card__left-col" }, [l1Block, noteBox]),
-      el("div", { class: "sys-card__right-col" }, [l2Block, pitfallBox, exampleBox])
+      el("div", { class: "sys-card__right-col" }, [l2Block, pitfallBox])
     ]),
     l4Block
   ]);
@@ -1812,10 +1826,14 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
         el("span", { class: "sys-card__eyebrow", text: total > 1 ? `系统学习卡 · 第 ${index + 1} / ${total} 节` : "系统学习知识卡" }),
         statusBadge
       ]),
-      el("div", { class: "sys-card__tools" }, [clozeToggle, labBtn, deckBtn, summaryBtn, challengeBtn, mmBtn, videoBtn, illusBtn])
+      el("details",{class:"reading-more"},[
+        el("summary",{text:"学习工具"}),
+        el("div", { class: "sys-card__tools" }, [clozeToggle, labBtn, deckBtn, summaryBtn, challengeBtn, mmBtn, videoBtn, illusBtn])
+      ])
     ]),
     routeBar,
     l0Block,
+    ...(exampleBox ? [exampleBox] : []),
     ...compactExtras,
     fullDetail,
     sourcesRow

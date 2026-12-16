@@ -214,6 +214,7 @@ export async function mount(shell) {
   const navItems = [
     ["章节目录", "#shell-map"],
     ["练习", base + PRACTICE[subjectId]],
+    ["考点讲练", base + "study/exam.html#/course/" + subjectId],
     ["错题与复习", `${base}study/index.html#/mistakes`],
     ...(hasMaterials ? [["学习资料", "#shell-materials"]] : [])
   ];
@@ -251,6 +252,31 @@ export async function mount(shell) {
   const top = el("div", { class: "subj-shell subj-grid" }, [subjectCard(), subnav, toc, map, overview]);
   const materialsHead = el("div", { class: "subj-materials-head", id: "shell-materials" }, [el("h2", { class: "subj-section-title", text: "学习资料" })]);
   main.insertBefore(top, materialsHost);
+  const banner=top.querySelector("header.subj-head");
+  if (banner) {
+    banner.dataset.subject=subjectId;
+    banner.querySelector(".subj-head__title").prepend(el("small",{class:"subj-brow",text:
+      ["math","english","computer_basics"].includes(subjectId)?"公共课":subjectId==="web_design"?"技能考核":"专业综合课"}));
+    const dock=el("section",{class:"subj-drill","aria-label":"专项训练"});
+    banner.append(dock);
+    import("../exam-bank.js").then(bank=>{
+      const list=bank.pairs.filter(p=>p.area===subjectId);
+      function update(){
+        let saved={};
+        try {saved=bank.readProgress(localStorage);} catch {}
+        const totals=bank.totals(list,saved);
+        const due=bank.duePairs(saved).filter(p=>p.area===subjectId);
+        const items=[...due,...list.filter(p=>!due.includes(p))];
+        dock.replaceChildren(
+          el("a",{href:base+"study/exam.html#/course/"+subjectId,class:"subj-summary"},[
+            el("strong",{text:"专项练习　›"}),el("span",{text:"已练 "+totals.done+" · 答对 "+totals.passed+" · 待重练 "+totals.pending})]),
+          el("div",{class:"subj-chips"},items.map(p=>el("a",{href:base+"study/exam.html#/"+subjectId+"/"+p.id,text:(due.includes(p)?"重练 · ":"")+p.title})))
+        );
+        if(subjectId==="computer_basics")dock.lastChild.append(el("a",{href:base+"study/exam.html#/course/office",text:"WPS 办公技能 ›"}));
+      }
+      update();window.addEventListener("pageshow",update);window.addEventListener("storage",update);
+    }).catch(()=>{});
+  }
   if (hasMaterials) main.insertBefore(materialsHead, materialsHost);
   fallbackMap?.remove();
   for (const link of main.querySelectorAll('a[href="#shell-map"]')) {

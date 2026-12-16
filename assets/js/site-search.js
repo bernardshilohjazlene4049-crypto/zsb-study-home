@@ -50,6 +50,8 @@ function loadUnbuiltCards() {
 
 function renderDiscoveryHub() {
   const groups = [
+    ["数据库", ["SQL 分组筛选", "范式", "子查询", "索引"]],
+    ["办公技能", ["混合引用", "前导零", "修订", "目录与域"]],
     ["英语", ["非谓语动词", "定语从句", "虚拟语气", "时态"]],
     ["高等数学", ["等价无穷小", "二重积分", "空间平面", "定积分"]],
     ["计算机基础", ["Excel", "SQL", "操作系统", "Word"]],
@@ -331,14 +333,23 @@ function visible() {
     && (!state.subjects.size || state.subjects.has(it.subject)));
 }
 
+function searchableSubjects() {
+  const list = [...(model?.subjects || [])];
+  for (const [id,name] of [["database","数据库"],["office","办公技能"]]) {
+    if (!list.some(s=>s.id===id)) list.push({id,name});
+  }
+  return list;
+}
 function subjectName(id) {
+  if(id==="office") return "办公技能";
+  if(id==="database") return "数据库";
   const s = model?.subjectById.get(id);
   return s ? shortSubjectName(s) : "其他";
 }
 
 function renderTabs() {
   const bySubject = counts(state.items.filter((it) => state.types.has(it.type)), "subject");
-  const entries = [["", "全部", [...bySubject.values()].reduce((a, b) => a + b, 0)], ...(model?.subjects || []).filter((s) => bySubject.get(s.id) || s.id === state.subject).map((s) => [s.id, shortSubjectName(s), bySubject.get(s.id) || 0])];
+  const entries = [["", "全部", [...bySubject.values()].reduce((a, b) => a + b, 0)], ...searchableSubjects().filter((s) => bySubject.get(s.id) || s.id === state.subject).map((s) => [s.id, shortSubjectName(s), bySubject.get(s.id) || 0])];
   if (bySubject.get("")) entries.push([OTHER_SUBJECT, "其他", bySubject.get("")]);
   tabs.replaceChildren(...entries.map(([id, label, n]) => {
     const on = state.subject === id;
@@ -369,7 +380,7 @@ function renderFilters() {
   const head = el("div", { class: "srch-filters__head" }, [el("h2", { text: "筛选" }), el("button", { id: "srch-filter-close", type: "button", class: "lx-toc__close srch-filters__close", "aria-label": "关闭筛选" }, [icon("close", 18)])]);
   head.querySelector("button").addEventListener("click", closeFilters);
   const typeGroup = el("fieldset", { class: "srch-fieldset" }, [el("legend", { text: "结果类型" }), ...TYPES.map(([id, label]) => checkbox(`srch-type-${id}`, label, byType.get(id) || 0, state.types.has(id), (on) => { if (on) state.types.add(id); else state.types.delete(id); paint(); }))]);
-  const subjectGroup = el("fieldset", { class: "srch-fieldset" }, [el("legend", { text: "所属科目" }), ...(model?.subjects || []).filter((s) => bySubject.get(s.id)).map((s) => checkbox(`srch-subject-${s.id}`, shortSubjectName(s), bySubject.get(s.id), state.subjects.has(s.id), (on) => { if (on) state.subjects.add(s.id); else state.subjects.delete(s.id); state.subject = ""; paint(); }))]);
+  const subjectGroup = el("fieldset", { class: "srch-fieldset" }, [el("legend", { text: "所属科目" }), ...searchableSubjects().filter((s) => bySubject.get(s.id)).map((s) => checkbox(`srch-subject-${s.id}`, shortSubjectName(s), bySubject.get(s.id), state.subjects.has(s.id), (on) => { if (on) state.subjects.add(s.id); else state.subjects.delete(s.id); state.subject = ""; paint(); }))]);
   const reset = el("button", { id: "srch-filter-reset", type: "button", class: "sh-btn", text: "重置" });
   reset.addEventListener("click", () => { resetFilters(); paint(); });
   const apply = el("button", { type: "button", class: "sh-btn sh-btn--primary", text: "应用" });
@@ -516,7 +527,7 @@ async function search(q, subject = q.trim() && state.subject !== OTHER_SUBJECT ?
   const matcher = createSearchMatcher(query);
   if (!matcher) { status.textContent = ""; renderDiscoveryHub(); return; }
   status.textContent = "搜索中…";
-  const buckets = { catalog: [], notes: [], math: [], english: [], docs: [] };
+  const buckets = { catalog: [], exam: [], notes: [], math: [], english: [], docs: [] };
   const modelReady = getModel();
   const dataReady = loadSearchData();
   const reviewTopics = findReviewTopics(query);
@@ -560,6 +571,12 @@ async function search(q, subject = q.trim() && state.subject !== OTHER_SUBJECT ?
     return docs;
   }
 
+  const exam = import("./exam-bank.js").then(({ examMatches,practicalMatches }) => {
+    const hits = examMatches(matcher);
+    const lessons = hits.map(hit => ({...hit, type:"doc", meta:"考点讲义", excerpt:"查看例题、推导与易错条件",
+      href:"study/exam.html#/lesson/"+hit.href.split("/").pop(),score:39}));
+    return publish("exam", [...hits.flatMap((hit,i)=>[hit,lessons[i]]), ...practicalMatches(matcher)]);
+  });
   const initialCatalog = modelReady.then((m) => catalog(m));
   const cardsReady = dataReady.then((data) => data?.cards ?? loadUnbuiltCards());
   const enrichedCatalog = Promise.all([modelReady, cardsReady]).then(([m, cards]) => catalog(m, cards));
@@ -573,7 +590,7 @@ async function search(q, subject = q.trim() && state.subject !== OTHER_SUBJECT ?
   const math = initialCatalog.then((items) => mathLectureItems(model, matcher, query, items, candidates)).then((items) => publish("math", items));
   const english = dataReady.then(async (data) => data?.english ? englishExerciseItems(data.english, matcher)
     : unbuiltEnglishItems(matcher, query, await initialCatalog, candidates)).then((items) => publish("english", items));
-  const supplemental = await Promise.allSettled([notes, math, english]);
+  const supplemental = await Promise.allSettled([notes, math, english, exam]);
   for (const result of supplemental) {
     if (result.status === "rejected") console.warn("搜索补充资料失败", result.reason);
   }
@@ -609,7 +626,7 @@ input.addEventListener("input", () => {
 });
 if (input.value) {
   const scope = params.get("subject");
-  search(input.value, Object.values(SUBJECT_BY_DIR).includes(scope) ? scope : "");
+  search(input.value, [...Object.values(SUBJECT_BY_DIR), "database", "office"].includes(scope) ? scope : "");
 }
 else renderDiscoveryHub();
 document.addEventListener("keydown", (e) => {
