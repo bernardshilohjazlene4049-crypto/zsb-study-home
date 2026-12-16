@@ -5,6 +5,8 @@ import {renderPractical,practicalPanel,practicalFor,practiceNote,pendingPractica
 import {demoTitle} from "./lesson-demos.js";
 import {roomHeader,bindRoom,leaveRoom,action,icon} from "./room.js";
 import {visuals} from "./room-lessons.js";
+import {artwork} from "./room-art.js";
+import {roomTheme} from "./room.js";
 import {lessonFor} from "./exam-lessons.js";
 
 const $ = id => document.getElementById(id);
@@ -69,7 +71,7 @@ function renderCourse(id) {
   const extra=id==="database" ? '<a href="lab.html?lang=sql">SQL 实操</a>' :
     id==="office" ? '<a href="../jsj/index.html">计算机基础</a>' : `<a href="${home(id)}">回原课程</a>`;
   work.innerHTML=`<div class="ex-course ${id}" data-subject="${id}">
-    <div class="ex-banner"><small>${a.group}</small><h2>${a.name}</h2>
+    <div class="ex-banner">${artwork(roomTheme(id))}<small>${a.group}</small><h2>${a.name}</h2>
     <p>${list.length} 个考点 · ${list.length*2} 道原创题</p>
     <a class="primary" href="${question(next)}">${due.length?"重练错题":totals(list,progress).done?"继续练习":"开始练习"}　›</a>${extra}</div>
     ${stats(list)}${resumeLink()}${due.length?"<h3>优先复习</h3>"+rows(due,true):""}
@@ -377,7 +379,9 @@ network();route();
 // 只在打开专项后准备本地资源，沿用站点现有缓存策略与版本，不改变首屏预缓存预算。
 async function preparePractice() {
   if (!("serviceWorker" in navigator) || !navigator.onLine) return;
-  const files=["study/exam.html","assets/css/room.css","assets/css/room-practice.css","assets/css/room-lessons.css",
+  const files=["assets/visuals/subject-glass.webp","assets/js/room-preview.js","assets/js/room-spreadsheet.js",
+    "assets/css/room-glass.css","assets/css/room-desk.css","assets/css/room-visual.css","assets/css/room-dark.css",
+    "study/exam.html","assets/css/room.css","assets/css/room-practice.css","assets/css/room-lessons.css",
     "assets/js/room.js","assets/js/room-art.js","assets/js/room-input.js","assets/js/room-sql.js","assets/js/room-office.js","assets/js/room-lessons.js",
     "assets/js/lesson-demos.js","assets/js/practical-data.js","assets/js/practical.js",
     "assets/js/practical-worker.js","assets/js/practical-sql.js","assets/js/practical-office.js","assets/js/lab/sql-runner.js",

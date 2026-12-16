@@ -13,18 +13,22 @@ export function fillFormula(s,v){
   const parsed=clean(s).match(/^=(\$?)([A-C])(\$?)([1-4])\*(\$?)([A-C])(\$?)([1-4])$/);
   if(!parsed)return [];
   const cells=v?{A1:1.1,A2:100,B2:200,C2:300}:{C1:.8,A2:50,A3:90,A4:120};
+  const blanks=new Set(v?["B1","C1"]:["C2","C3","C4"]);
   return [0,1,2].map(delta=>{
     const address=i=>{
       const col=String.fromCharCode(parsed[i+1].charCodeAt(0)+(v&&!parsed[i]?delta:0));
       return parsed[i]+col+parsed[i+2]+(Number(parsed[i+3])+(!v&&!parsed[i+2]?delta:0));
     };
     const a=address(1),b=address(5);
-    const value=cells[a.replaceAll("$","")]*cells[b.replaceAll("$","")];
-    return {formula:"="+a+"*"+b,value:Number.isFinite(value)?Number(value.toFixed(2)):null};
+    const keys=[a,b].map(s=>s.replaceAll("$",""));
+    const missing=keys.find(addr=>blanks.has(addr));
+    const [left,right]=keys.map(addr=>blanks.has(addr)?0:cells[addr]);
+    const value=left*right;
+    return {formula:"="+a+"*"+b,value:Number.isFinite(value)?Number(value.toFixed(2)):null,...(missing?{missing}:{})};
   });
 }
 const styles=["正文","标题 1","标题 2"];
-const names=["总览","参考资料","答疑"];
+const names=["读书分享会","参考资料","答疑"];
 const titles=["活动计划","准备工作","报名方式","日程安排"];
 const styleCode=["p","h1","h2"];
 export function officeSpec(id,v){
@@ -134,6 +138,11 @@ export function gradeOffice(id,v,s){
   }
   if(id==="fill"){
     if(view.values.length!==3)return {ok:false,message:"请用两个单元格相乘，检查等号、星号和地址。"};
+    const blank=view.copies.findIndex(r=>r.missing&&r.value===0);
+    if(blank>=0){
+      const address=v?"ABC"[blank]+"3":"B"+(2+blank),copy=view.copies[blank];
+      return {ok:false,message:address+" 的公式 "+copy.formula+" 引用了空白的 "+copy.missing+"，乘积变成 0。"+(v?"系数在 A1，向右填充要固定 A 列。":"折扣在 C1，向下填充要固定第 1 行。")};
+    }
     const shifted=view.values.findIndex(value=>value==="检查引用");
     if(shifted>=0){
       const address=v?"ABC"[shifted]+"3":"B"+(2+shifted);

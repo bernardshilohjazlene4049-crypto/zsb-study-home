@@ -99,7 +99,7 @@ export function bindHistory(room,ctx){
   const undo=room.querySelector("[data-undo]"),redo=room.querySelector("[data-redo]");
   const history=[];
   let index=-1;
-  const snapshot=()=>({text:input.value,from:input.selectionStart,to:input.selectionEnd});
+  const snapshot=()=>({text:input.value,from:input.selectionStart,to:input.selectionEnd,extent:ctx.state.extent});
   const buttons=()=>{if(undo)undo.disabled=index<=0;if(redo)redo.disabled=index>=history.length-1;};
   function remember(){
     const step=snapshot();
@@ -117,7 +117,7 @@ export function bindHistory(room,ctx){
     index+=delta;
     input.value=step.text;
     input.setSelectionRange(step.from,step.to);
-    ctx.changeText();
+    ctx.changeText(step.extent);
     buttons();
   }
   input.addEventListener("beforeinput",()=>{
@@ -134,15 +134,15 @@ export function bindHistory(room,ctx){
       apply(e.key.toLowerCase()==="y"||e.shiftKey?1:-1);
     }
   });
-  ctx.replace=(text,from=input.selectionStart,to=input.selectionEnd,caret)=>{
+  ctx.replace=(text,from=input.selectionStart,to=input.selectionEnd,caret,keepRange=false)=>{
     if(input.value.length+text.length-(to-from)>input.maxLength){
       ctx.notice("输入已达 "+input.maxLength+" 字，请精简后重试。");return;
     }
     remember();
     input.setRangeText(text,from,to,"end");
     if(caret!=null)input.setSelectionRange(caret,caret);
+    ctx.changeText(keepRange?ctx.state.extent:0);
     remember();
-    ctx.changeText();
     if(input.selectionEnd===input.value.length)input.scrollTop=input.scrollHeight;
   };
   ctx.history={remember,apply,buttons};

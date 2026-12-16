@@ -1,5 +1,6 @@
 // 每组用两道题辨析容易混淆的条件。全部为站内原创，历史卷只作为设问方式参考。
 export {pendingTasks,readTasks,practicalMatches,taskLink} from "./practical-data.js";
+import {tasks,taskLink,pendingTasks} from "./practical-data.js";
 import { extensions } from "./exam-extra.js";
 export const areas = [
   { id:"c_language", name:"C 语言", group:"专业综合课", focus:"表达式、循环、数组、函数与指针", link:"c/notes.html", lab:"c" },
@@ -191,6 +192,20 @@ export function totals(list, progress) {
     passed:list.reduce((sum,p)=>sum+(progress[p.id]?.solved?.length||0),0),
     pending:list.filter(p=>[0,1].includes(progress[p.id]?.retry)).length
   };
+}
+// 相同的考点名可能同时有笔试和实操，分别去重后再合并计数。
+export function trainingSummary(progress,practice){
+  const written=totals(pairs,progress),lab=totals(tasks,practice);
+  const pending=pendingTasks(practice)[0];
+  const task=pending||tasks.find(t=>practice[t.id]?.solved?.length===1);
+  let next=null;
+  if(task){
+    const row=practice[task.id];
+    const v=pending?row.retry:1-row.solved[0];
+    next={title:v?task.other:task.title,href:taskLink(task),area:task.area,due:!!pending};
+  }
+  return {done:written.done+lab.done,passed:written.passed+lab.passed,pending:written.pending+lab.pending,
+    goal:2*(tasks.length+pairs.length),next};
 }
 export const duePairs = (progress) => pairs.filter(p => [0,1].includes(progress[p.id]?.retry));
 export function examMatches(matcher) {

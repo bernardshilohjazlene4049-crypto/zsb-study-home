@@ -25,7 +25,7 @@ export function roomHeader({area,id,title,hint,back,task=false,sub=""}){
     <button type="button" class="room-round" data-room-menu aria-label="更多学习工具" aria-haspopup="dialog">${icon("more",22)}</button>
   </div>
   <header class="room-heading">
-    <div><h2>${esc(title)}</h2><p class="lab-hint">${hint}</p></div>
+    <div><h2${title.length>8&&title.length<=11?` class="room-compact"`:""}>${esc(title)}</h2><p class="lab-hint">${hint}</p></div>
     ${artwork(theme)}
   </header>`;
 }
@@ -45,8 +45,14 @@ function directory(area,task){
   return `<nav class="room-links" aria-label="本课内容">${task?lab+course:course+lab}
     <h3>全部科目</h3>${listLinks(areas.map(a=>[courseURL(a.id),a.name]))}</nav>`;
 }
+// 只切换本标签页的讲义和实操外观，和答题进度分开。
+let appearance="auto";
+try{appearance=sessionStorage.getItem("zsb.room.appearance.v7")||"auto";}catch{}
 function more(area){
-  return `<nav class="room-links" aria-label="更多入口">${listLinks([
+  return `<div class="lab-choices" role="group" aria-label="讲义和实操外观">
+    ${[["auto","跟随系统"],["light","浅色"],["dark","深色"]].map(([value,text])=>
+      `<button type="button" data-look="${value}" aria-pressed="${appearance===value}">${text}</button>`).join("")}
+    </div><nav class="room-links" aria-label="更多入口">${listLinks([
     [courseURL(area),"返回科目"],["#/book","错题本与实操重练"],["#/mixed","八项诊断"],
     ["../search.html","搜索讲义与实操"],["#sources","考纲依据与旧卷对照"],["../index.html","学习首页"]
   ])}</nav>`;
@@ -72,6 +78,7 @@ export function leaveRoom(root){
   scope.get(root)?.abort();
   scope.delete(root);
   delete document.body.dataset.room;
+  delete document.body.dataset.appearance;
 }
 export function bindRoom(room,{area,id,task=false}){
   const root=room.parentElement;
@@ -81,7 +88,21 @@ export function bindRoom(room,{area,id,task=false}){
   scope.set(root,controller);
   document.body.dataset.room=roomTheme(area,id);
   room.querySelector("[data-room-list]").onclick=()=>openSheet(room,labels[roomTheme(area,id)],directory(area,task));
-  room.querySelector("[data-room-menu]").onclick=()=>openSheet(room,"学习工具",more(area));
+  const dark=matchMedia("(prefers-color-scheme:dark)");
+  const sync=()=>document.body.dataset.appearance=appearance==="auto"?(dark.matches?"dark":"light"):appearance;
+  dark.addEventListener("change",sync,{signal});
+  sync();
+  room.querySelector("[data-room-menu]").onclick=()=>{
+    const sheet=openSheet(room,"学习工具",more(area));
+    sheet.addEventListener("click",event=>{
+      const button=event.target.closest("button[data-look]");
+      if(!button)return;
+      appearance=button.dataset.look;
+      try{sessionStorage.setItem("zsb.room.appearance.v7",appearance);}catch{}
+      sync();
+      sheet.querySelectorAll("[data-look]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+    });
+  };
   signal.addEventListener("abort",()=>room.querySelector("dialog[open]")?.close(),{once:true});
   return signal;
 }

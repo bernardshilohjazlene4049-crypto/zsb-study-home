@@ -2767,3 +2767,56 @@ dialog.sys-lab-dialog::backdrop {
     padding: 0 2px;
   }
 }
+
+/* 首页的诊断和原创建议使用同一份本机记录，环形进度按已答对的题数计算。 */
+.co-home .training-home {
+  background:linear-gradient(149deg,#fff 32%,#f7faff);
+  box-shadow:0 8px 35px #18284407,inset 0 0 0 1px #254a7413;
+  border-radius:26px; padding:21px 23px; color:#18202c; min-width:0; font-variant-numeric:tabular-nums;
+}
+.training-home>header,.training-home .training-shortcuts a { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.training-home>header { flex-wrap:wrap; }
+.co-home .training-home h2 { font-size:23px; line-height:1.25; font-weight:720; letter-spacing:-.035em; margin:0; text-wrap:balance; }
+.co-home .training-home small { color:#526177; font-weight:490; font-size:13px; }
+.co-home .training-home .ex-next-step { border-radius:15px; margin:16px 0 0; padding:13px 16px; min-height:52px; line-height:1.45; text-align:left; }
+.co-home .training-home+.exam-strip { margin-top:14px; }
+.co-home #training-summary>div:not(.training-meter) { white-space:nowrap; }
+.co-home .training-home .ex-next-step strong { font-weight:615; }
+.co-home .training-home .ex-next-step b { font-weight:500; }
+.co-home #training-summary:not([hidden]) {
+  display:grid; grid-template-columns:59px 1.28fr 1fr 1fr; align-items:center; text-align:center; margin:18px 0;
+}
+.co-home #training-summary>*:not(.training-meter) { color:#18202c; display:block; line-height:1.3; }
+.co-home #training-summary>*+*+* { border-left:1px solid #dce2eb; }
+.co-home #training-summary>*>span:first-child { display:block; color:#515f73; font-size:13px; font-weight:535; }
+.co-home #training-summary [data-count] { font-size:24px; font-weight:660; }
+.co-home #training-summary a [data-count] { color:#0759c2; }
+.co-home #training-summary .training-meter { border-radius:50%; aspect-ratio:1; background:conic-gradient(#0678ed var(--fill),#e5eefa 0); padding:5px; }
+.co-home #training-summary .training-meter>span { color:#255480; border-radius:50%; display:grid; place-items:center; height:100%; background:#fff; font-size:12px; line-height:1.22; }
+.training-home .training-shortcuts { display:grid; grid-template-columns:1fr 1fr; gap:12px; border-top:1px solid #e6eaf1; padding-top:13px; }
+.co-home .training-home .training-shortcuts a { min-width:0; color:#192433; font-size:16px; font-weight:630; line-height:1.5; border-radius:15px; padding:5px 12px 5px 2px; }
+.training-home .training-shortcuts i { display:block; width:52px; flex:none; aspect-ratio:1; background:url(../visuals/subject-glass.webp) 0 0 / 300% 300% no-repeat; }
+.training-home .training-shortcuts a+a i { background-position:50% 0; }
+.training-home .training-shortcuts b { color:#536078; font-size:20px; margin-left:auto; font-weight:475; }
+.training-home .training-shortcuts small { display:block; }
+@media(hover:hover) {
+  .co-home .training-home .training-shortcuts a:hover { background:#eaf3ff; color:#0759c2; }
+}
+@media(max-width:600px) {
+  .co-home .training-home { padding:18px 14px 13px; border-radius:22px; }
+  .co-home .training-home h2 { font-size:21px; }
+  .co-home .training-home .ex-next-step { margin-top:12px; padding:10px 12px; }
+  .co-home .training-home small { font-size:12px; }
+  .co-home .training-home .training-shortcuts { gap:6px; padding-top:12px; }
+  .co-home .training-home .training-shortcuts a { font-size:14px; gap:4px; padding:2px 0; }
+  .co-home .training-home .training-shortcuts i { width:clamp(33px,10.6vw,48px); }
+  .co-home .training-home .training-shortcuts b { font-size:17px; }
+  .co-home #training-summary:not([hidden]) { grid-template-columns:51px 1.35fr 1fr 1fr; margin:15px 0; }
+  .co-home #training-summary [data-count] { font-size:22px; }
+}
+@media(max-width:365px) {
+  .co-home .training-home .training-shortcuts b { display:none; }
+  .co-home .training-home .training-shortcuts a { justify-content:start; }
+  .co-home .training-home>header { gap:4px; }
+}
+@media print { .training-home { display:none; } }

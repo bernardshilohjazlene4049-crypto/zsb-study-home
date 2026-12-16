@@ -7,11 +7,11 @@ const scores = [[90,70],[55,85]];
 const mean = list => list.reduce((sum,n)=>sum+n,0) / list.length;
 const cell = (col,row) => String.fromCharCode(65+col)+row;
 
-export function copyExample(row, mode, toCol=4, toRow=5) {
+export function copyExample(row, mode, toCol=4, toRow=5, locks={col:mode!==0,row:mode!==0}) {
   const x=toCol-3, y=toRow-3;
   function formula(dx,dy) {
-    const left = mode===0 ? cell(1+dx,3+dy) : mode===1 ? "$B"+(3+dy) : "$B$3";
-    const right = mode===0 ? cell(2+dx,row+dy) : mode===1 ? cell(2+dx,"$"+row) : "$C$"+row;
+    const left = mode===2 ? "$B$3" : locks.col ? "$B"+(3+dy) : cell(1+dx,3+dy);
+    const right = mode===2 ? "$C$"+row : cell(2+dx,locks.row?"$"+row:row+dy);
     return "="+left+"*"+right;
   }
   return {from:formula(0,0),to:formula(x,y),target:cell(toCol,toRow),x,y};
@@ -24,25 +24,27 @@ export function groupedExample(mode) {
   });
 }
 
-function copyView(id,mode,col,row) {
+function copyView(id,mode,col,row,locks) {
   const base=id==="copy"?2:3;
-  const {x,y,from,to,target}=copyExample(base,mode,col,row);
+  const {x,y,from,to,target}=copyExample(base,mode,col,row,locks);
   const grid=[3,4,5].map(r=>`<tr><th scope="row">${r}</th>${[3,4,5].map(c=>{
     const addr=cell(c,r),on=addr===target;
     if(addr==="D3") return '<td class="lab-origin">起点</td>';
     return `<td><button type="button" data-cell="${addr}" aria-label="${on?"终点 ":""}${addr}" aria-pressed="${on}">${on?"终点":addr}</button></td>`;
   }).join("")}</tr>`).join("");
   const move=[x?"右移 "+x+" 列":"列不动",y?"下移 "+y+" 行":"行不动"].join("，");
-  const change=[
-    `B3 变为 ${cell(1+x,3+y)}，C${base} 变为 ${cell(2+x,base+y)}。两处引用都按相同的位移复制。`,
-    `$B3 只锁住 B 列，复制后是 $B${3+y}。C$${base} 只锁住第 ${base} 行，复制后是 ${cell(2+x,"$"+base)}。`,
-    "两个引用都锁住了行和列，所以无论选哪个目标格，公式都不变。"
-  ];
+  const refs=s=>s.slice(1).split("*"),src=refs(from),dst=refs(to);
+  const switches=[["col","锁 B 列"],["row",`锁第 ${base} 行`]].map(([key,name],i)=>
+    `<button type="button" class="ref-switch" role="switch" aria-checked="${locks[key]}" data-fix="${key}" aria-label="${name}" ${mode===2?"disabled":""}>
+      <span>${name}</span><code>${src[i]} → ${dst[i]}</code><i aria-hidden="true"></i></button>`).join("");
+  const change=mode===2?"两个引用的行和列都锁定了，所以复制到哪里，公式都不变。":
+    `${src[0]} ${locks.col?"固定 B 列":"行列都跟着移动"}，得到 ${dst[0]}。${src[1]} ${locks.row?"固定第 "+base+" 行":"行列都跟着移动"}，得到 ${dst[1]}。`;
   return {
     heading:`D3　<code>${from}</code>`,options:copyModes,
-    body:`<table class="lab-cells" aria-label="选择要复制到的单元格"><thead><tr><th></th><th scope="col">D</th><th scope="col">E</th><th scope="col">F</th></tr></thead><tbody>${grid}</tbody></table>`,
+    body:`<table class="lab-cells" aria-label="选择要复制到的单元格"><thead><tr><th></th><th scope="col">D</th><th scope="col">E</th><th scope="col">F</th></tr></thead><tbody>${grid}</tbody></table>
+      <div class="ref-locks" role="group" aria-label="分别控制两处引用">${switches}</div>`,
     output:`<div class="lab-between">${target} 的公式 <code>${to}</code></div>`,
-    note:`${move}。${change[mode]}`
+    note:`${move}。${change}`
   };
 }
 function scoreView(mode) {
@@ -86,7 +88,9 @@ export function mountExperiment(container,id) {
   if(demoMeta[id])return mountDemo(container,id);
   const [,,initial]=experiments[id];
   let mode=initial,col=4,row=5;
-  const view=()=>id==="group"?scoreView(mode):id==="sheet"?expenseView(mode):copyView(id,mode,col,row);
+  const preset=m=>({col:m!==0,row:m!==0});
+  let locks=preset(initial);
+  const view=()=>id==="group"?scoreView(mode):id==="sheet"?expenseView(mode):copyView(id,mode,col,row,locks);
   container.innerHTML=`<section class="ex-diagram ex-live room-card" aria-label="互动示例">
       <div class="lab-between"><b class="lab-head"></b><button type="button" data-reset aria-label="重置示例">${icon("reset",18)} 重置</button></div>
       <div class="lab-choices" role="group" aria-label="切换条件">${view().options.map((name,i)=>`<button type="button" data-mode="${i}">${name}</button>`).join("")}</div>
@@ -107,9 +111,14 @@ export function mountExperiment(container,id) {
     if(!target) return;
     const addr=target.dataset.cell;
     if(addr){ col=addr.charCodeAt(0)-65; row=Number(addr[1]); }
-    else if(target.hasAttribute("data-reset")){ mode=initial;col=4;row=5; }
-    else mode=Number(target.dataset.mode);
+    else if(target.hasAttribute("data-reset")){ mode=initial;locks=preset(mode);col=4;row=5; }
+    else if(target.hasAttribute("data-fix")){
+      const key=target.dataset.fix;
+      locks[key]=!locks[key];
+      mode=locks.col||locks.row?1:0;
+    }else {mode=Number(target.dataset.mode);locks=preset(mode);}
     draw();
+    if(target.dataset.fix)get('[data-fix="'+target.dataset.fix+'"]').focus({preventScroll:true});
     if(addr) get('[data-cell="'+addr+'"]').focus({preventScroll:true});
     keepVisible(get(".lab-output"));
   };

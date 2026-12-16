@@ -5,6 +5,7 @@ import {pairs,updatePair} from "./exam-bank.js";
 import {esc,icon,action,roomHeader,bindRoom,seeRoom,keepVisible,courseURL} from "./room.js";
 import {sqlEditor,bindCode,queryFeedback} from "./room-sql.js";
 import {officeEditor,bindOffice,officeFeedback} from "./room-office.js";
+import {bindPreview} from "./room-preview.js";
 import {bindInput,bindHistory,keyEdit} from "./room-input.js";
 
 const due=r=>[0,1].includes(r?.retry);
@@ -102,6 +103,9 @@ function draft(spec,key){
   return state;
 }
 function phrase(id,v,spec){
+  if(id==="join")return v?"按学号左连接，<br>只返回<b>从未借书的学号</b>。":"按学号列出每人的借阅次数，<br>没借过书的也要<b>显示 0</b>。";
+  if(id==="above")return "用<b>子查询</b>求全表均分，<br>按顺序返回"+(v?"低于":"高于")+"均分的学号、分数。";
+  if(id==="update"&&v)return "只给库存<b>不足 5 本</b>的书加 3 本。<br>正好 5 本的书保持不变。";
   if(id==="group")return v?"按班级计算及格学生的均分，先排除<b>低于 60 分</b>的记录。返回班级和均分。":
     "输出班级与均分。只保留<b>均分至少为 80 分</b>的班级。";
   if(id==="fill")return v?"用 A1 的含税系数计算含税价。<br>从 A3 <b>向右填充</b>到 C3。":"用 C1 的折扣系数计算折后价。<br>从 B2 <b>向下填充</b>到 B4。";
@@ -194,21 +198,23 @@ export function renderPractical(root,t,nav,forced){
       notice.hidden=true;
       office?.draw(state);
       sqlView?.draw();
+      preview?.draw();
     },
-    changeText(){
+    changeText(extent=0){
       state.text=input.value;
-      state.filled=false;state.extent=0;
+      state.filled=extent===2;state.extent=extent;
       ctx.draw();ctx.store();
     }
   };
-  const sqlView=sql?bindCode(room,spec,input):null;
+  const preview=sql?bindPreview(room,t.id,v,spec,ctx):null;
+  const sqlView=sql?bindCode(room,spec,input,preview.sample):null;
   const office=sql?null:bindOffice(room,t.id,v,spec,ctx);
   function reset(){
     if(input){
       input.value=state.text;
       input.setSelectionRange(input.value.length,input.value.length);
     }
-    office?.reset();
+    office?.reset();preview?.reset();
     ctx.draw();
   }
   reset();
@@ -226,7 +232,7 @@ export function renderPractical(root,t,nav,forced){
   function disable(on){
     for(const el of form.querySelectorAll("input,textarea,select,button"))el.disabled=on;
     check.disabled=on;
-    if(!on)ctx.history?.buttons();
+    if(!on){ctx.history?.buttons();ctx.draw();}
   }
   function edit(){
     feedback.hidden=true;
@@ -263,7 +269,7 @@ export function renderPractical(root,t,nav,forced){
     if(b.matches("[data-key],[data-insert],[data-erase],[data-empty]")){
       handleKey(b,spec,ctx);return;
     }
-    if(b!==check){office?.handle(b);return;}
+    if(b!==check){office?.handle(b);preview?.handle(b);return;}
     if(input&&(!state.text.trim()||state.text.trim()==="=")){
       ctx.notice("请先输入内容。");input.focus();return;
     }

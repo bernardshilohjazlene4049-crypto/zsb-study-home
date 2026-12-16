@@ -1,5 +1,8 @@
 import {esc,icon,cardTitle,actionButton,dataTable,keyPad,hintLine,openSheet} from "./room.js";
 
+import {previewShell,choiceBar} from "./room-preview.js";
+export {joinRows,queryChoices,chooseQuery} from "./room-preview.js";
+
 const fields={sid:"学号",cls:"班级",score:"成绩",lid:"借阅编号",stock:"库存",id:"书号",room:"教室"};
 const token=/\b(?:SELECT|FROM|AS|WHERE|GROUP|BY|HAVING|ORDER|ASC|DESC|IS|NULL|NOT|AND|OR|ON|LEFT|JOIN|INNER|OUTER|CREATE|VIEW|TABLE|INT|INTEGER|PRIMARY|KEY|UPDATE|SET|DISTINCT|IN|AVG|COUNT|SUM|MAX|MIN)\b|\b\d+(?:\.\d+)?\b|'[^']*'/gi;
 const sqlColor=text=>{
@@ -34,21 +37,23 @@ export function sqlEditor(id,v,spec){
   const tokens=spec.tables.length?[...new Set(spec.tables.flatMap(t=>t.columns.map(c=>c.name)))]:spec.fields;
   const buttons=tokens.map(name=>`<button type="button" data-insert="${name}">${name}</button>`).join("");
   const order=id==="group"?(v?[0,4,5,6,1,2,3,7]:[1,2,3,5,7,0,4,6]):undefined;
-  const help=id==="join"&&!v?"点 COUNT(l.lid) 替换 COUNT(*)，再按学号分组。":"点样表字段或快捷键，插入到光标处。";
-  return `<div class="sql-samples${id==="join"?" sql-pair":""}">${sqlExamples(spec)}</div>
+  const help=spec.tables.length?"也可以从下方样表点选字段，插入到光标处。":"按顺序输入列名、类型和约束。";
+  return `${previewShell(id,v,spec)}
     <section class="room-card sql-editor">
       ${cardTitle('<label for="pk-input">SQL 编辑器</label>',controls)}
       <div class="sql-edit-area">
         <div class="sql-paint" aria-hidden="true"></div>
         <textarea id="pk-input" aria-label="SQL 语句" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="1000" rows="4"></textarea>
       </div>
-      ${keyPad(spec,order)}
+      ${choiceBar(id,v,spec)}
+      <div class="sql-shortcuts">${keyPad(spec,order)}</div>
     </section>
     <div class="sql-schema room-card"><strong>${icon("table",17)} ${spec.tables.map(t=>t.name).join(" / ")||spec.name}</strong>${buttons}
       ${spec.tables.length?actionButton("data-view-all","查看样表","expand"):""}</div>
-    ${hintLine(help,"keyboard")}`;
+    ${hintLine(help,"keyboard")}
+    ${spec.tables.length?`<div class="sql-samples${id==="join"?" sql-pair":""}">${sqlExamples(spec)}</div>`:""}`;
 }
-export function bindCode(room,spec,input){
+export function bindCode(room,spec,input,sample=()=>spec){
   const paint=room.querySelector(".sql-paint");
   const sync=()=>{paint.scrollTop=input.scrollTop;};
   const fit=()=>{
@@ -62,8 +67,9 @@ export function bindCode(room,spec,input){
   const onAction=event=>{
     const target=event.target.closest("[data-expand],[data-view-all],[data-view-sample]");
     if(!target)return;
-    const tables=target.hasAttribute("data-expand")?[spec.tables[Number(target.dataset.expand)]]:spec.tables;
-    openSheet(room,"原始样表",`<div class="sql-big">${sqlExamples({tables},false)}</div>`);
+    const active=target.closest(".query-preview")?sample():spec;
+    const tables=target.hasAttribute("data-expand")?[spec.tables[Number(target.dataset.expand)]]:active.tables;
+    openSheet(room,active===spec?"原始样表":"临界值样表",`<div class="sql-big">${sqlExamples({tables},false)}</div>`);
   };
   room.addEventListener("click",onAction);
   return {fit,draw(){
@@ -96,13 +102,29 @@ export function sqlMistake(id,v,text,result){
   if(id==="group"&&v)return find(/\bscore\s*(>)\s*60\b/i,"及格包含恰好 60 分的同学。换一组有 60 分的数据，> 会漏掉他们。","检查及格线")||
     find(/\b(HAVING)\b/i,"先用 WHERE 排除不及格的成绩，再求均分。HAVING 筛选的是一整组。","先筛每条成绩");
   if(id==="group"&&!v)return find(/\b(WHERE)\s+(?:\w+\.)?score\s*[<>]/i,"要比较整个班的平均分，先按个人成绩筛选会改变分母。请检查 GROUP BY 后的 HAVING。","这里要筛选班级");
+  if(id==="join"&&!v){
+    const left=find(/\bCOUNT\s*\(\s*(s\.sid)\s*\)/i,"COUNT(s.sid) 统计学生学号。学号 3 虽然没有借书，学号本身并非 NULL。请观察右表的借阅号。","计数对象选在了左表");
+    if(left)return left;
+  }
   if(id==="join")return v?
     find(/\blid\s*(=)\s*NULL/i,"与 NULL 比较不能用等号。没有匹配记录时，请用 IS NULL。","检查空值判断"):
-    find(/\bCOUNT\s*\(\s*(\*)\s*\)/i,"左连接会保留没有借阅记录的学生。COUNT(*) 也数这行，COUNT(l.lid) 只数非空的借阅编号。","多算了一条记录");
+    find(/\bCOUNT\s*\(\s*(\*)\s*\)/i,"学号 3 没借过书。左连接保留了一行，借阅号为 NULL。COUNT(*) 也数这行，COUNT(l.lid) 只数非空的借阅编号。","多算了一条记录");
   if(id==="above")return find(/([<>]=)\s*\(\s*SELECT/i,"要求严格"+(v?"低于":"高于")+"平均分。分数恰好等于平均分时不能计入。","去掉比较符中的等号");
   if(id==="update"&&v)return find(/\bstock\s*(<=)\s*5\b/i,"库存等于 5 时不补货。只有不足 5 本才需要加 3。","检查补货边界");
   if(id==="view")return find(v?/\bscore\s*(<=)\s*60\b/i:/\bscore\s*(>)\s*60\b/i,"恰好 60 分属于及格名单，不能进入补考名单。","检查 60 分的归属");
   return null;
+}
+function compareJoin(spec,rows,v){
+  const labels=spec.tables[0].rows.map(([sid])=>sid);
+  for(const row of rows)if(!labels.includes(row[0]))labels.push(row[0]);
+  const cells=labels.map(sid=>{
+    const found=rows.filter(r=>r[0]===sid),expected=spec.expected.find(r=>r[0]===sid);
+    const status=!found.length?(expected?"漏选":"排除"):found.length>1?"重复":found[0].length!==(v?1:2)?"列数不符":v?"保留":found[0][1];
+    const ok=expected?found.length===1&&JSON.stringify(expected)===JSON.stringify(found[0]):!found.length;
+    return {row:[sid,status,expected?(v?"保留":expected[1]):"排除"],ok};
+  });
+  return dataTable({columns:["学号","你的结果",v?"筛选目标":"目标次数"],rows:cells.map(x=>x.row)},
+    (val,i,j)=>j!==1?esc(val):`<b class="${cells[i].ok?"room-good":"room-wrong"}">${esc(val)}</b>`,undefined,"按学号对照查询结果");
 }
 function compareGroups(spec,rows){
   const expected=spec.expected;
@@ -133,9 +155,9 @@ function passedGroups(spec,v,data,sample){
 export function queryFeedback(id,v,spec,sql,result){
   const issue=sqlMistake(id,v,sql,result);
   const data=result.data;
-  const check=!!data&&id==="group"&&!result.ok;
+  const check=!!data&&["group","join"].includes(id)&&!result.ok;
   const sample=spec.tables.length?'<button type="button" class="room-subtle" data-view-sample>查看原表　›</button>':"";
-  const comparison=check?`<section class="room-card">${cardTitle("逐班核对",sample)}${compareGroups(spec,data.rows)}
+  const comparison=check?`<section class="room-card">${cardTitle(id==="join"?"按学号核对":"逐班核对",sample)}${id==="join"?compareJoin(spec,data.rows,v):compareGroups(spec,data.rows)}
     <details><summary>查看我的结果</summary>${dataTable(data)}</details></section>`:"";
   const actual=data&&!check?`<section class="room-card">${cardTitle(id==="create"?"表结构":id==="update"?"更新后的库存":"运行结果",sample)}${dataTable(data)}</section>`:"";
   const title=issue?.headline||(result.secondFailed?"换一组数据就出错了":"检查这条语句");

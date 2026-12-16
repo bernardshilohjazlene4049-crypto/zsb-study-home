@@ -136,14 +136,14 @@
           var data;
           try { data = bank.readProgress(window.localStorage); } catch { return; }
           var due = bank.duePairs(data);
-          var practiceDue = bank.pendingTasks(bank.readTasks(window.localStorage));
-          var count = due.length + practiceDue.length;
+          var training = bank.trainingSummary(data,bank.readTasks(window.localStorage));
+          var count = training.pending;
           var next = d.getElementById("ex-next-step");
           var summary = bank.totals(bank.pairs, data);
           var session = bank.readDiagnosis(window.localStorage);
-          if (next && practiceDue.length && !session) {
-            next.href = base()+"study/exam.html"+bank.taskLink(practiceDue[0]);
-            next.querySelector("strong").textContent = "实操重练 · "+practiceDue[0].title;
+          if (next && training.next && !session && (training.next.due || !due.length)) {
+            next.href = base()+"study/exam.html"+training.next.href;
+            next.querySelector("strong").textContent = (training.next.due?"实操重练 · ":"继续实操 · ")+training.next.title;
           } else if (next && session) {
             var n = session.scores.length;
             next.href = base()+"study/exam.html#/resume";
@@ -155,11 +155,21 @@
             next.href = base()+"study/exam.html#/"+(pick ? pick.area+"/"+pick.id : "mixed");
             next.querySelector("strong").textContent = pick ? (count ? "重练 · " : "继续 · ") +pick.title : "再做一次八项诊断";
           }
-          if (next && !session && !summary.done && !practiceDue.length) {
+          if (next && !session && !summary.done && !training.next) {
             next.href = base()+"study/exam.html#/mixed";
             next.querySelector("strong").textContent = "做 8 题，找出先练哪一项";
           }
-          var done = bank.pairs.reduce(function (sum, p) { return sum + (data[p.id]?.solved?.length || 0); }, 0);
+          var done = training.passed;
+          var resume = d.getElementById("training-summary");
+          if (resume) {
+            ["done","passed","pending"].forEach(function (k) {
+              resume.querySelector("[data-count='"+k+"']").textContent = training[k];
+            });
+            resume.querySelector(".training-meter").style.setProperty("--fill",100*done/training.goal+"%");
+            resume.querySelector(".training-meter").setAttribute("aria-label","累计答对 "+done+" / "+training.goal+" 题");
+            resume.querySelector("[data-goal]").textContent = training.goal;
+            resume.hidden = false;
+          }
           examLink.href = base() + "study/exam.html#/book";
           examLink.textContent = count ? "待重练 " + count + " 个考点" : done ? "已答对 " + done + " 题" : "专项错题本";
         }

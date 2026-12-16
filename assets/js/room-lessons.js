@@ -1,4 +1,6 @@
 import {icon,esc,cardTitle,keepVisible} from "./room.js";
+import {connection,joinRows} from "./room-preview.js";
+import {sqlSpec} from "./practical-sql.js";
 
 // 图、算式与文字共用同一份状态。互动讲义只用于推演，不写入练习成绩。
 const modeButtons=(options,mode)=>`<div class="lab-choices" role="group" aria-label="切换条件">${options.map((name,i)=>
@@ -133,24 +135,15 @@ function clause(m,n,answer){
     (answer===2?"when 表示时间。":answer===1?"where 不能充当 visited 的宾语。":"which 前还需要介词 in 才能表示地点。")+reason;
   return {body,out,note,summary:words[m]+" · "+part,caption:chosen?ok?"正确":"再试一次":"选择关系词"};
 }
-function join(m){
-  const labels=["学号 1","学号 2","学号 3","借阅 1","借阅 2","借阅 3"];
-  const rects=labels.map((label,i)=>{
-    const x=i<3?9:221,y=26+i%3*36;
-    return `<rect x="${x}" y="${y}" width="100" height="29" rx="9" fill="${i===2?"#fff1da":"#e8f2ff"}"/>
-      <text x="${x+50}" y="${y+20}" fill="${i===2?"#984403":"#055dbf"}">${label}</text>`;
-  }).join("");
-  const body=`<svg class="join-map" viewBox="0 0 330 151" role="img" aria-label="按学号左连接。1 号有两次借阅，2 号一次，3 号没有借阅，右表对应列为空。">
-    <g font-size="13" text-anchor="middle" fill="#48546d"><text x="59" y="14">Student · sid</text><text x="271" y="14">Loan · lid</text>
-      <g font-weight="620" font-size="14">${rects}</g><text x="271" y="146" fill="#944509">NULL · 无匹配</text></g>
-    <g fill="none" stroke="#3383e9" stroke-width="2"><path d="M109 40H221M109 40C157 40 179 76 221 76M109 76C154 76 175 112 221 112"/>
-      <path d="M109 112Q162 112 191 140H221" stroke="#7887a9" stroke-dasharray="5 4"/></g>
-    ${[[109,40],[109,76],[109,112],[221,40],[221,76],[221,112]].map(([x,y],i)=>`<circle r="3.6" cx="${x}" cy="${y}" fill="${i===2?"#de7c10":"#287fe6"}"/>`).join("")}</svg>`;
-  const counts=[2,1,m?0:1],total=counts.reduce((sum,n)=>sum+n,0);
-  const out=`<table class="room-table" aria-label="每名学生的计数"><thead><tr><th scope="col">学号</th><th scope="col">${m?"借阅次数":"连接行数"}</th></tr></thead>
-    <tbody>${counts.map((count,i)=>`<tr><td>${i+1}</td><td>${count}</td></tr>`).join("")}</tbody></table>
-    <div class="lesson-sum">${m?"合计借阅次数":"合计连接行数"}<b>${total}</b></div>`;
-  return {body,out,summary:"合计 "+total,caption:"按 sid 连接",note:m?"3 号同学的记录还在。右表的借阅编号为 NULL，按这一列计数得到 0。":
+function join(m,student=2){
+  const [people,loans]=sqlSpec("join",0).tables;
+  const rows=joinRows(people.rows,loans.rows);
+  const counts=rows.map(r=>m?r.lids.length:r.rows),total=counts.reduce((a,b)=>a+b,0);
+  const body=connection(rows,student,m,0);
+  const out=`<table class="join-counts" aria-label="每名学生的${m?"借阅次数":"连接行数"}">
+      <tbody>${counts.map((count,i)=>`<tr><th scope="row">学号 ${rows[i].sid}</th><td>${count}</td></tr>`).join("")}</tbody>
+    </table><div class="lesson-sum">${m?"合计借阅次数":"合计连接行数"}<b>${total}</b></div>`;
+  return {body,out,summary:"合计 "+total,caption:"按 sid 左连接",note:m?"3 号同学的记录还在。右表的借阅编号为 NULL，按这一列计数得到 0。":
     "左连接保留 3 号同学。COUNT(*) 数连接结果里的整行，借阅编号为空也算 1 行。"};
 }
 export const visuals={
@@ -180,7 +173,7 @@ export const visuals={
   },
   join:{
     subject:"数据库",title:"谁没有借过书？",hint:"按学号做<b>左连接</b>。切换计数列，看看 3 号同学的结果。",
-    options:["COUNT(*)","COUNT(l.lid)"],heading:"两张表如何对应",view:join,below:true
+    options:["COUNT(*)","COUNT(l.lid)"],start:2,view:join
   }
 };
 
@@ -238,12 +231,13 @@ export function mountVisual(container,id){
         mode=next;answer=null;
         if(id==="calculus")value=mode?2:spec.start;
       }
-    }else if(b.hasAttribute("data-step"))value=Number(b.dataset.step);
+    }else if(b.hasAttribute("data-person"))value=Number(b.dataset.person);
+    else if(b.hasAttribute("data-step"))value=Number(b.dataset.step);
     else if(b.hasAttribute("data-bit"))value^=Number(b.dataset.bit);
     else if(b.hasAttribute("data-word"))answer=Number(b.dataset.word);
     else return;
     draw();
-    for(const key of ["step","bit","word"]){
+    for(const key of ["step","bit","word","person"]){
       if(b.dataset[key]!=null)get(`[data-${key}="${b.dataset[key]}"]`).focus({preventScroll:true});
     }
     keepVisible(get(".lab-output"));

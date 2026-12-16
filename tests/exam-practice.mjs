@@ -336,3 +336,116 @@ test("及格变式通过后显示实际参与的分数，并保留语句原始�
   assert.match(view,/<td>B<\/td><td>85<\/td>/);
   assert.match(view,/查看查询输出/);
 });
+
+import * as sqlRoom from "../assets/js/room-sql.js";
+import * as officeRoom from "../assets/js/room-office.js";
+import * as examBank from "../assets/js/exam-bank.js";
+import {experiments} from "../assets/js/exam-interact.js";
+test("借阅关系从样表计算。未匹配的学生也有一行，计数时区分空值与星号",()=>{
+  assert.equal(typeof sqlRoom.joinRows,"function");
+  for(const hidden of [false,true]){
+    const {tables:[students,loans]}=sqlSpec("join",0,hidden);
+    const map=sqlRoom.joinRows(students.rows,loans.rows);
+    assert.deepEqual(map.map(x=>[x.sid,x.lids.length]),sqlSpec("join",0,hidden).expected);
+    assert.deepEqual(map.filter(x=>!x.lids.length).map(x=>[x.sid]),sqlSpec("join",1,hidden).expected);
+    assert.equal(map[0].rows,hidden?1:2);
+  }
+  assert.deepEqual(sqlRoom.joinRows([[40],[5]],[[0,40],[null,40]]),[{sid:40,lids:[0],rows:2},{sid:5,lids:[],rows:1}]);
+});
+test("点选 SQL 条件时能生成可运行的练习，手写内容必须保留",()=>{
+  assert.equal(typeof sqlRoom.queryChoices,"function");
+  for(const t of tasks.filter(t=>t.area==="database"))for(const v of [0,1]){
+    const spec=sqlSpec(t.id,v),choices=sqlRoom.queryChoices(t.id,v,spec);
+    assert.ok(choices.length>=2);
+    const answers=choices.map(x=>gradeSql(t.id,v,x.text));
+    assert.equal(answers.filter(x=>x.ok).length,1,t.id+v);
+    assert.equal(sqlRoom.chooseQuery(t.id,v,spec,"SELECT 123 FROM OtherTable",0),null);
+    for(const [i,choice] of choices.entries()){
+      assert.equal(sqlRoom.chooseQuery(t.id,v,spec,spec.start,i),choice.text);
+      assert.equal(sqlRoom.chooseQuery(t.id,v,spec,choices[0].text,i),choice.text);
+    }
+  }
+});
+test("左连接按学号对照，指出计数对象和错行，不把漏行标为 0",()=>{
+  const query="SELECT s.sid, COUNT(s.sid) FROM Student s LEFT JOIN Loan l ON s.sid=l.sid GROUP BY s.sid";
+  const result=gradeSql("join",0,query);
+  assert.equal(result.ok,false);
+  const markup=queryFeedback("join",0,sqlSpec("join",0),query,result);
+  assert.match(markup,/目标次数/);assert.match(markup,/学号 3/);
+  assert.match(markup,/COUNT\(s.sid\)/);assert.match(markup,/NULL/);
+  const missing={...result,data:{columns:["sid","n"],rows:[[2,1],[1,2]]}};
+  assert.match(queryFeedback("join",0,sqlSpec("join",0),query,missing),/漏选/);
+});
+test("表格区分空白引用、文本与循环引用，锁行列不丢掉原有填充范围",()=>{
+  for(const [v,formula,values,addr] of [[0,"=A2*C1",[40,0,0],"C2"],[1,"=A2*A1",[110,0,0],"B1"]]){
+    const draft={text:formula,extent:2,filled:true};
+    assert.deepEqual(officePreview("fill",v,draft).values,values);
+    assert.match(gradeOffice("fill",v,draft).message,new RegExp("空白的 "+addr));
+    assert.equal(gradeOffice("fill",v,draft).ok,false);
+    assert.equal(gradeOffice("fill",v,{...draft,text:v?"=A2*$A$1":"=A2*$C$1"}).ok,true);
+  }
+  assert.equal(fillFormula("=A1*C1",0)[0].value,null);
+  assert.equal(fillFormula("=A2*B2",0)[0].value,null);
+  assert.equal(officeRoom.officeEditor("fill",0,officeSpec("fill",0)).includes("data-fill-range"),true);
+});
+test("办公操作可以点选函数与类别，也可以修改原始公式。保留手写的锁定方式",()=>{
+  assert.equal(typeof officeRoom.expenseEdit,"function");
+  const s='=SUMIF($A$2:$A$5,"交通",$B$2:$B$5)';
+  assert.equal(officeRoom.expenseEdit(s,"category","餐饮"),'=SUMIF($A$2:$A$5,"餐饮",$B$2:$B$5)');
+  assert.equal(officeRoom.expenseEdit(s,"fn","COUNTIF"),'=COUNTIF($A$2:$A$5,"交通")');
+  assert.equal(officeRoom.expenseEdit("=SUMIF(A1","category","餐饮"),null);
+  for(const id of ["page","outline","logo","motion","sort","total"]){
+    const spec=officeSpec(id,0),html=officeRoom.officeEditor(id,0,spec);
+    for(const [i] of spec.fields.entries())assert.ok(html.includes('data-choice="'+i+'"'),id);
+  }
+});
+test("复制讲义能分别锁 B 列和第 2 行，原本的相对、绝对引用仍可用",()=>{
+  for(const [col,row,want] of [[false,false,"=C5*D4"],[true,false,"=$B5*D4"],[false,true,"=C5*D$2"],[true,true,"=$B5*D$2"]])
+    assert.equal(copyExample(2,1,4,5,{col,row}).to,want);
+  assert.equal(copyExample(2,2,4,5).to,"=$B$3*$C$2");
+  for(const pair of pairs)assert.ok(experiments[pair.id],pair.id);
+  assert.match(visuals.join.view(1).body,/学号 3/);
+  assert.match(visuals.join.view(1).body,/data-link-count/);
+});
+test("首页汇总分开计算答题和实操，重练入口展示实际的变式，不混用同名记录",()=>{
+  assert.equal(typeof examBank.trainingSummary,"function");
+  const progress={join:updatePair(null,0,true)},practice={join:updatePair(null,0,false)};
+  const snap=JSON.stringify([progress,practice]);
+  const r=examBank.trainingSummary(progress,practice);
+  assert.deepEqual([r.done,r.passed,r.pending,r.goal],[2,1,1,128]);
+  assert.equal(r.next.href,"#/task/join");assert.match(r.next.title,/未借/);
+  assert.equal(snap,JSON.stringify([progress,practice]));
+  const fixed=updatePair(practice.join,0,true);
+  assert.equal(examBank.trainingSummary(progress,{join:fixed}).pending,1);
+  assert.equal(examBank.trainingSummary(progress,{join:updatePair(fixed,1,true)}).pending,0);
+});
+test("七版科目图标、样表组件和配色随专项缓存，不依赖远程图片",()=>{
+  const offline=readHandout(new URL("../assets/js/exam.js",import.meta.url),"utf8");
+  for(const file of ["assets/visuals/subject-glass.webp","assets/js/room-preview.js","assets/js/room-spreadsheet.js","assets/css/room-glass.css","assets/css/room-visual.css","assets/css/room-desk.css","assets/css/room-dark.css"]){
+    assert.ok(offline.includes(file),file);
+    assert.ok(existsSync(new URL("../"+file,import.meta.url)));
+  }
+});
+
+import * as conditionLab from "../assets/js/room-preview.js";
+test("临界数据的分组、均分与视图图解和两次判分一致，空组不产生 NaN",()=>{
+  assert.equal(typeof conditionLab.scorePreview,"function");
+  for(const id of ["group","above","view"])for(const v of [0,1])for(const edge of [false,true]){
+    const spec=sqlSpec(id,v,edge),rows=spec.tables[0].rows;
+    const options=conditionLab.queryChoices(id,v,spec),sample=JSON.stringify(rows);
+    assert.match(conditionLab.previewShell(id,v,spec),/data-edge/);
+    for(const [choice,entry] of options.entries()){
+      const snap=conditionLab.scorePreview(id,v,rows,choice);
+      const valid=gradeSql(id,v,entry.text).ok;
+      if(valid)assert.deepEqual(snap.result,spec.expected);
+      else if(edge)assert.notDeepEqual(snap.result,spec.expected);
+      assert.doesNotMatch(snap.html,/NaN|undefined|Infinity/);
+      if(edge&&id==="above")assert.match(snap.html,/11 号/);
+    }
+    assert.equal(JSON.stringify(rows),sample);
+  }
+  const rows=sqlSpec("above",0,true).tables[0].rows;
+  assert.equal(conditionLab.scorePreview("above",0,rows,0).result.some(x=>x[0]===11),false);
+  assert.equal(conditionLab.scorePreview("above",0,rows,2).result.some(x=>x[0]===11),true);
+  assert.match(conditionLab.scorePreview("group",1,rows,0).html,/无记录/);
+});
