@@ -449,3 +449,11 @@ test("临界数据的分组、均分与视图图解和两次判分一致，空�
   assert.equal(conditionLab.scorePreview("above",0,rows,2).result.some(x=>x[0]===11),true);
   assert.match(conditionLab.scorePreview("group",1,rows,0).html,/无记录/);
 });
+
+test("首页的每个专项入口在脚本加载前都有对应的静态锚点",()=>{
+  const page=name=>readHandout(new URL("../"+name,import.meta.url),"utf8");
+  const routes=new Set([...page("index.html").matchAll(/href=["']study\/exam\.html#(\/[^"']+)["']/g)].map(m=>m[1]));
+  const targets=new Set([...page("study/exam.html").matchAll(/\sid=["']([^"']+)["']/g)].map(m=>m[1]));
+  assert.ok(routes.size>0);
+  assert.deepEqual([...routes].filter(id=>!targets.has(id)),[]);
+});
