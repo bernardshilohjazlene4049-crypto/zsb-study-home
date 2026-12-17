@@ -50,6 +50,12 @@
 .notes-hub-card--entry:hover { transform: none; box-shadow: var(--sh-shadow); }
 .notes-hub-card--entry h3 { margin: 0 0 4px; color: var(--sh-ink); font-size: 23px; }
 .notes-hub-card--entry .course-entry__actions { grid-column: 1 / -1; }
+.notes-hub-card--entry .course-entry__actions .sh-btn:last-child,
+.course-review .notes-actions .sh-btn[href*="study/exam.html#"] {
+  border-color: var(--sh-accent-line);
+  background: var(--sh-accent-soft);
+  color: var(--sh-accent);
+}
 .notes-archive-links { margin: 0 0 16px; }
 
 @media (max-width: 760px) {
@@ -58,5 +64,6 @@
 
 @media (max-width: 430px) {
   .course-entry > .course-entry__actions > .sh-btn--primary { flex-basis: 100%; }
+  .notes-hub-card--entry .course-entry__actions .sh-btn:last-child { flex-basis: 100%; justify-content: center; }
   .notes-hub-card--entry h3 { font-size: 20px; }
 }

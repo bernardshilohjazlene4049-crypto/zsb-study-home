@@ -44,23 +44,23 @@ function copyView8(x){
 function pivotView(x){
  const {rows,data}=x;
  const measure=['求和','计数','平均值'][x.calc];
- const table=face('pivotTable',line('透视表预览',btn('refreshPivot',icon('rotate',16)+(x.refresh?'已刷新':'刷新数据'),'link','刷新数据'))+
- `<div class="pivotRows">${data.map(([dep,arr,v])=>`<div><strong>${dep}</strong><div class="pivotBar"><span style="width:${v/16*100}%"></span></div><b>${v}</b></div>`).join('')}</div>`+
+ const table=face('pivotTable',line(`工时${measure} <small>${x.calc===1?"笔":"小时"}</small>`,btn('refreshPivot',icon('rotate',16)+(x.refresh?'已刷新':'刷新数据'),'link','刷新数据'))+
+ `<div class="pivotRows">${data.map(([dep,arr,v])=>`<div title="${dep} · ${arr.join('、')} 小时"><strong>${dep}</strong><div class="pivotBar"><span style="width:${v/[16,2,10][x.calc]*100}%"></span></div><b>${v}</b></div>`).join('')}</div>`+
  `<div class="deltaLine"><span>${icon('grid',17)} ${rows.length} / 6 条记录</span>${label('pivotSource','看明细')}</div>`);
  const controls=face('pivotKeys',line('字段设置')+`<div class="shelves"><span>行<b>部门</b></span><span>值<b>工时</b></span></div>`+segments('calc',['求和','计数','平均值'],x.calc,'工时汇总方式')+
- (tip(x.refresh?`已更新到 6 条记录，按部门${measure}。`:'来源表新增了运营组 10 小时的记录。',x.refresh?'good':'info')));
+ (tip(x.refresh?`已更新到 6 条记录，按部门${measure}。`:'运营组新增 10 小时，刷新后纳入计算。',x.refresh?'good':'info')));
  return table+controls;
 }
 
 function mergeView(x){
  const names=students.map(s=>s[0]),n=x.record;
- const labels=x.variant?["学号处","姓名处"]:["姓名处","编号处"];
+ const labels=["上方","下方"];
  const pass=face('passCard',line('合并预览',badge('第 '+(n+1)+' 条'))+
  `<div class="libraryPass"><span>${x.variant?"校园考试中心":"校园图书馆"}</span><b>${x.variant?"座位卡":"借阅证"}</b><i class="passEmblem">${icon('book',29)}</i>
  <div class="passName">${x.records[n][0]}</div><div class="passId">${x.variant?"姓名":"学号"}　${x.records[n][1]}</div><em aria-hidden="true"></em></div>`+
  segments('record',names,x.record,'预览记录'));
  const fields=face('docControls',line('匹配合并域',label('mergeSource','数据源'))+
- ['first','second'].map((k,i)=>`<div class="docOpt"><span>${labels[i]}</span>${segments(k,['姓名','学号'],x[k],labels[i])}</div>`).join('')+(tip('切换上方学生，核对姓名和学号。','swap')));
+ ['first','second'].map((k,i)=>`<div class="docOpt"><span>${labels[i]}</span>${segments(k,['姓名','学号'],x[k],labels[i])}</div>`).join('')+(tip('切换学生，逐一核对姓名和学号。','swap')));
  return pass+fields;
 }
 function slideView(x){

@@ -1,7 +1,7 @@
 import {areas,pairs,readProgress,duePairs,updatePair,checkAnswer,key,totals,makeDiagnosis,readDiagnosis,diagnosticKey,reportKey} from "./exam-bank.js";
 import {experiments,mountExperiment} from "./exam-interact.js";
 import {tasks,practiceKey} from "./practical-data.js";
-import {renderPractical,practicalPanel,practicalFor,practiceNote,pendingPracticalCount} from "./practical.js";
+import {renderPractical,practicalPanel,practicalFor,practiceNote,practiceTitle,pendingPracticalCount} from "./practical.js";
 import {demoTitle} from "./lesson-demos.js";
 import {readerDemos} from "./reader-demos.js";
 import {roomHeader,renderLibrary,bindRoom,leaveRoom,action,icon} from "./room.js";
@@ -154,27 +154,29 @@ function renderLesson(p,backTask,from){
   const label=back?"继续实操":continuing?"继续第 "+(session.scores.length+1)+" 项":needs(p)?"换个条件再练":p.area==="english"?"换句子练":"练一道题";
   const name=article?.title||visual?.title||demoTitle(p.id)||title;
   const hint=article?.hint||visual?.hint||html(demo?.[1]||p.rule);
-  const sub=backTask?"来自实操 · "+backTask.title:demo?.[0]==="Excel 2016"?"Excel 2016":"互动讲义 · "+(article?.topic||demo?.[0]||p.title);
+  const sub=backTask?"来自实操 · "+practiceTitle(backTask):demo?.[0]==="Excel 2016"?"Excel 2016":"互动讲义 · "+(article?.topic||demo?.[0]||p.title);
   navigation(p.area);
   work.innerHTML=`<article class="ex-lesson study-room room-lesson" data-topic="${p.id}" data-area="${p.area}">
+    <div class="room-page">
     ${roomHeader({area:p.area,id:p.id,title:name,hint,back:from==="library"?"#/library":back,sub})}
     ${demo?'<div class="interactive" tabindex="-1"></div>':""}
-    ${practiceNote(backTask)}
-    <section class="ex-reading lesson-guide" tabindex="-1" aria-label="讲义推导">
+    <section id="lesson-guide" class="ex-reading lesson-guide" tabindex="-1" aria-label="讲义推导">
       <div class="room-line"><h3>${html(p.title)}</h3>${demo?'<button class="room-subtle" data-live>回到示例</button>':""}</div>
+      ${practiceNote(backTask)}
       <p class="lesson-rule">${html(p.rule)}</p>
       <h3>再看一个例子</h3><p>${html(example)}</p><p>${html(steps)}</p>
       <div class="lesson-trap"><h3>${icon("bulb",18)} 容易错在哪里</h3><p>${html(trap)}</p></div>
+      ${backTask?"":practicalFor(p.id)}${resumeLink()}
       <a class="dash-link" href="#/library">浏览全部互动讲义　›</a>
-      ${practicalFor(p.id)}${resumeLink()}
     </section>
+    </div>
     <div class="ex-reader-actions">
-      <button type="button" data-read>${action(p.id==="clause"?"看语法":"看推导","book")}</button>
+      <button type="button" data-read aria-controls="lesson-guide">${action(p.id==="clause"?"看语法":"看推导","book")}</button>
       <a class="primary" href="${target}">${action(label,"arrow")}</a>
     </div>
   </article>`;
   const room=work.querySelector(".study-room");
-  bindRoom(room,{area:p.area,id:p.id});
+  const signal=bindRoom(room,{area:p.area,id:p.id});
   const focus=el=>{
     el.focus({preventScroll:true});
     el.scrollIntoView({behavior:"instant",block:"start"});
@@ -182,11 +184,30 @@ function renderLesson(p,backTask,from){
   const exampleBox=room.querySelector(".interactive");
   const reader=room.querySelector("[data-read]");
   const guide=room.querySelector(".lesson-guide");
-  reader.onclick=()=>focus(guide);
   if(demo){
     mountExperiment(exampleBox,p.id);
+    const phone=matchMedia("(max-width:930px)");
+    const label=reader.innerHTML;
+    const page=room.querySelector(".room-page");
+    let exampleTop=0;
+    const show=reading=>{
+      if(reading)exampleTop=page.scrollTop;
+      room.classList.toggle("reading-guide",reading);
+      reader.innerHTML=reading?action("回示例","undo"):label;
+      if(phone.matches)reader.setAttribute("aria-expanded",String(reading));
+      else reader.removeAttribute("aria-expanded");
+    };
+    show(false);
+    phone.addEventListener("change",()=>show(false),{signal});
+    reader.onclick=()=>{
+      if(!phone.matches){focus(guide);return;}
+      const reading=!room.classList.contains("reading-guide");
+      show(reading);
+      page.scrollTop=reading?0:exampleTop;
+      (reading?guide:exampleBox).focus({preventScroll:true});
+    };
     room.querySelector("[data-live]").onclick=()=>focus(exampleBox);
-  }
+  }else reader.onclick=()=>focus(guide);
 }
 function focusWork() {
   work.focus({preventScroll:true});

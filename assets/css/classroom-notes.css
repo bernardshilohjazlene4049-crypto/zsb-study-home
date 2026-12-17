@@ -330,6 +330,11 @@ body.notes-toc-open{overflow:hidden}
 .course-review .review-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--sh-line); border-radius: 12px; }
 .course-review .review-figure figcaption { margin-top: 8px; color: var(--sh-ink-2); font-size: 13px; line-height: 1.6; }
 .course-review .review-figure figcaption span { display: block; margin-top: 3px; }
+.course-review .notes-actions a[href*="study/exam.html#"] {
+  border-color: var(--sh-accent-line);
+  background: var(--sh-accent-soft);
+  color: var(--sh-accent);
+}
 @media (max-width: 900px) {
   .course-review .notes-layout:not(:has(.notes-rail)) { grid-template-columns: minmax(0, 1fr); }
   .course-review .review-navigation { position: static; }

@@ -36,6 +36,30 @@ function save(task,row){
   try{localStorage.setItem(practiceKey,JSON.stringify({...all,[task.id]:row}));}
   catch{warn();}
 }
+const skills={
+  group:["分组筛选","切换 WHERE 和 HAVING，观察哪些分数参加了平均值计算。再试一次临界值，比较有无等号的结果。"],
+  absent:["空值与子查询","看 Work.id 里的空值。尝试不同的条件，核对没有匹配记录时的筛选结果。"],
+  join:["左连接","选择没有借阅记录的学号，比较整行和非空字段的计数，再检查需要保留哪些学号。"],
+  above:["子查询","先求全表平均分，再与每条成绩比较。用临界值检查等于均分的记录。"],
+  create:["建表与主键","看哪一列能唯一标识一行，再检查字段名、类型和主键的位置。"],
+  update:["更新记录","先核对哪些行符合条件，再看每一行更新后的库存。"],
+  view:["创建视图","核对视图名和列顺序，再用 60 分这条记录检验边界。"],
+  matrix:["混合引用","点选终点或拖动填充柄。先看横向复制时哪一列不动，再看纵向复制时哪一行不动。"],
+  hours:["数据透视表","对照明细和已载入的记录数，分别检查汇总方式和数据是否已刷新。"],
+  cards:["邮件合并","先对照模板的上下两行匹配合并域，再切换学生，检查姓名和学号是否一起变化。"],
+  sequence:["对象动画","先看第一个出现的对象，再决定第二个对象何时开始。用重新播放核对单击次数。"],
+  sum:["条件函数","先区分要算金额还是笔数。可点列标插入范围，点类别输入条件。"],
+  fill:["公式填充","先看复制方向，再确定要固定的引用。输入公式后拖动填充柄，或点填充按钮。"],
+  sort:["多关键字排序","先看排序范围，再设置主次关键字。用相同主关键字的两行检查顺序。"],
+  total:["分类汇总","看同一类别有没有出现多个小计，再检查小计显示的是金额还是笔数。"],
+  outline:["标题与目录","先调整每个标题的层级，再更新目录，比较缩进和条目。"],
+  page:["分节与方向","检查分隔符和分节数，选择要修改的页，再核对其他页的方向。"],
+  logo:["幻灯片母版","先看要改一页还是整套，再点缩略图核对每一页的校徽位置。"],
+  motion:["动画与切换","先分清要改变页内对象还是整张幻灯片，再预览放映，核对触发方式。"]
+};
+export function practiceTitle(t){
+  return versionFor(t.id,records()[t.id])?t.other:t.title;
+}
 export function practicalPanel(area){
   const progress=records();
   const list=area?tasks.filter(t=>t.area===area):pendingTasks(progress);
@@ -57,12 +81,13 @@ export function practicalPanel(area){
 export function practiceNote(task) {
   if(!task)return "";
   const spec=task.area==="database"?sqlSpec:officeSpec;
-  return `<details class="pk-note" open><summary>实操里，条件怎么变？</summary>
+  return `<div class="practice-compare"><h4>实操里，条件怎么变？</h4>
     ${[task.title,task.other].map((title,v)=>`<p><b>${title}</b>${esc(spec(task.id,v).why)}</p>`).join("")}
-    <a href="${taskLink(task)}">回到实操　›</a></details>`;
+    <a href="${taskLink(task)}">回到实操　›</a></div>`;
 }
 export function practicalFor(id) {
-  return tasks.filter(t=>t.topic===id).map(t=>`<a class="dash-link" href="${taskLink(t)}">动手实操 · ${t.title}　›</a>`).join("");
+  const related={outercount:"join",cost:"sum",scoremean:"above"};
+  return tasks.filter(t=>t.topic===id||t.id===related[id]).map(t=>`<a class="dash-link" href="${taskLink(t)}">动手实操 · ${esc(practiceTitle(t))}　›</a>`).join("");
 }
 function runSql(id,v,sql) {
   return new Promise(resolve=>{
@@ -108,6 +133,7 @@ function phrase(id,v,spec){
   if(id==="update"&&v)return "只给库存<b>不足 5 本</b>的书加 3 本。<br>正好 5 本的书保持不变。";
   if(id==="group")return v?"先排除低于 <b>60 分</b>的成绩，再求各班均分。":"保留平均分至少为 <b>80 分</b>的班级。";
   if(id==="absent")return v?"列出已交作业的学号，每人只列一次。":"列出未交作业的学号，忽略空学号。";
+  if(id==="cards")return v?"制作 3 张座位卡，上方学号，下方姓名。":"制作 3 张借阅证，上方姓名，下方学号。";
   if(id==="fill")return v?"用 A1 的含税系数计算含税价。<br>从 A3 <b>向右填充</b>到 C3。":"用 C1 的折扣系数计算折后价。<br>从 B2 <b>向下填充</b>到 B4。";
   if(id==="outline")return v?"把“准备工作”“报名方式”“日程安排”都设为<b>一级标题</b>，再更新目录。":"把“准备工作”和“日程安排”设为一级标题。“报名方式”是前者的<b>二级标题</b>。";
   if(id==="logo")return v?"只给第 1 页的<b>左上角</b>加校徽，其他页保持原样。":"三页共用一个母版。一次设置，让每页的<b>右上角</b>都显示校徽。";
@@ -118,15 +144,14 @@ function controls(t,spec,v,goal,help,sub){
   const label=sql?"运行并检查":spec.workshop?spec.label:spec.cell?"检查公式":t.id==="outline"?"检查目录":"检查结果";
   const hint=phrase(t.id,v,spec);
   return `<article class="study-room pk-work ex-lesson" data-area="${t.area}" data-task="${t.id}" data-variant="${v}">
+    <div class="room-page">
     ${roomHeader({area:t.area,id:t.id,title:goal,hint,task:true,sub})}
     <div class="input-pin">${icon("pin",17)}<div>${hint.replace("<br>","")}</div></div>
     <div class="pk-stage">
       <div class="pk-content">${sql?sqlEditor(t.id,v,spec):officeEditor(t.id,v,spec)}</div>
       <div class="pk-notice" role="status" tabindex="-1" hidden></div>
       <div class="pk-feedback" tabindex="-1" hidden></div>
-      <details class="pk-help"><summary>提示与检查范围</summary>
-      <p>${sql?"点样表列名可插入字段。每次用全新样表执行一条语句，检查结果值与列顺序，不要求行的顺序一致。教学引擎只支持部分 SQL，建表请使用列级主键。":"预览仅模拟题目所需的 WPS 操作，不会读取或修改本机文件。表格练习只计算题内区域，支持所列函数或两个单元格相乘。"}</p>
-      <p>${esc(spec.goal)}</p><p>同一标签页可保留未提交的草稿。答错后，只有通过指定变式才能移出重练清单。</p></details>
+    </div>
     </div>
     <div class="ex-reader-actions">
       <a class="pk-guide" href="${help}">${action("看讲义","book")}</a>
@@ -192,11 +217,17 @@ export function renderPractical(root,t,nav,forced){
   const key=answerKey(t.id,v);
   let state=draft(spec,key),locked=false;
   const goal=v?t.other:t.title,help="#/lesson/"+t.topic+"/"+t.id;
-  const sub=`${({group:"分组筛选",absent:"空值与子查询",matrix:"混合引用",hours:"数据透视表",cards:"邮件合并",sequence:"对象动画"})[t.id]||areaName(t)} · ${due(row)?"待重练":v?"原创变式":"原创"}　${idx+1} / ${list.length}`;
+  const sub=`${skills[t.id][0]} · ${due(row)?"待重练":v?"原创变式":"原创"}　${idx+1}/${list.length}`;
   nav(t.area);
   root.innerHTML=controls(t,spec,v,goal,help,sub);
   const room=root.querySelector(".pk-work"),get=q=>room.querySelector(q);
   const signal=bindRoom(room,{area:t.area,id:t.id,task:true});
+  get("[data-hint]").onclick=()=>openSheet(room,"提示与检查范围",`<div class="practice-help">
+    <h3>${esc(goal)}</h3><p>${esc(spec.goal)}</p>
+    <h3>怎么做</h3><p>${esc(skills[t.id][1])}</p>
+    <h3>怎么检查</h3><p>${sql?"每次用全新样表执行一条语句，核对结果值与列顺序，行的顺序不限。教学引擎仅支持部分 SQL，建表请使用列级主键。":"这里只模拟题目需要的 WPS 操作，不会读取或修改本机文件。表格只计算题内区域，支持题内函数或两格相乘。"}</p>
+    <p>未提交的草稿保存在当前标签页。答错后，答对指定变式才会移出重练清单。</p>
+    <a href="${help}">查看相关讲义 ${icon("right",16)}</a></div>`);
   const input=get("#pk-input"),feedback=get(".pk-feedback"),check=get("[data-check]"),notice=get(".pk-notice");
   const form=get(".pk-content"),guide=get(".pk-guide"),heading=get(".room-heading");
   const submitLabel=check.innerHTML,subtitle=get(".room-kicker");

@@ -146,7 +146,7 @@ function gradeChart(rows,choice,v){
   return `<div class="chart" style="--ref:${t}%" role="group" aria-label="均分与筛选结果">
     <div class="scale"><i>${t}</i><i>${t/2}</i><i>0</i></div>
     <div class="plot"><span class="axis"></span><span class="threshold"></span>
-    ${groups.map(({cls,avg,kept})=>`<button type="button" class="colButton" data-view-all aria-label="${cls} 班，均分 ${avg??"无记录"}，${kept?"保留":"排除"}，查看原始成绩">
+    ${groups.map(({cls,avg,kept})=>`<button type="button" class="colButton" data-view-all title="${cls} 班，均分 ${avg??"无记录"}，${kept?"保留":"排除"}，查看原始成绩">
       <span class="pillar ${kept?"":"discard"}" style="height:${avg??0}%"><b>${avg??"—"}</b></span><span class="xlabel">${cls} 班</span></button>`).join("")}
     </div></div>
     <div class="chartKey"><span><i></i>保留 ${kept} 班</span><span><i></i>排除 ${groups.length-kept} 班</span><span class="op">${before?"成绩":"均分"} ${strict?"&gt;":"≥"} ${t}</span></div>`;

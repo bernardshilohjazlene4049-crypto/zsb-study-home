@@ -26,7 +26,7 @@ export function sqlListing(text,mark){
 export function sqlExamples(spec,expand=true){
   return spec.tables.map((t,i)=>{
     const label=name=>`${esc(name)}<span> · ${esc(["Stu","Work"].includes(t.name)?"学号":fields[name])}</span>`;
-    const head=name=>expand?`<button type="button" data-insert="${esc(name)}" aria-label="插入字段 ${esc(name)}">${label(name)}</button>`:label(name);
+    const head=name=>expand?`<button type="button" data-insert="${esc(name)}" aria-label="插入字段 ${esc(name)} · ${esc(fields[name]||"字段")}">${label(name)}</button>`:label(name);
     const tools=expand?`<span class="room-tools"><small>${t.rows.length} 条记录</small>${actionButton('data-expand="'+i+'"',"放大 "+t.name,"expand")}</span>`:"";
     return `<section class="room-card sql-table">${cardTitle(esc(t.name),tools,"table")}
       ${dataTable(t,undefined,head,t.name+" 样表")}</section>`;
