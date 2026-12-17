@@ -343,7 +343,9 @@
       .then(({ mountMathCh1Mindmaps }) => mountMathCh1Mindmaps())
       .catch(() => {});
     var navLink = document.querySelector('a[data-index-point="mindmap"][href="#mindmap"]');
-    var target = document.querySelector('.e1-topic-kit[data-topic-id="math.domain"] [data-e1-kit-item="mindmap"] .e1-topic-kit__links');
+    var kit = document.querySelector('.e1-topic-kit[data-topic-id="math.domain"]');
+    var target = kit && kit.querySelector('[data-e1-kit-item="mindmap"] .e1-topic-kit__links');
+    if (!target) target = document.querySelector('.e1-topic-kit[data-topic-id="math.domain"] [data-e1-kit-item="mindmap"] .e1-topic-kit__links');
     if (!navLink || !target) return;
     appendKitLink(target, "本页导图区", "gs/gs1.html#mindmap");
     navLink.remove();
@@ -361,10 +363,9 @@
         var config = dataModule.TOPIC_KIT_BY_ID[topicId];
         if (!config || config.pageKey !== pageKey) return;
 
-        var kit = document.createElement("div");
-        kit.className = "e1-topic-kit";
+        var kit = document.createElement("details");
+        kit.className = "e1-topic-kit topic-resources";
         kit.dataset.topicId = topicId;
-        kit.setAttribute("role", "group");
         kit.setAttribute("aria-label", "五项学习齐套清单：" + topicId);
 
         var mindmap = createKitItem("mindmap", "思维导图", config.mindmap, config.extraLinks);
@@ -387,7 +388,9 @@
         detail.className = "e1-topic-kit__detail";
         checkin.querySelector(".e1-topic-kit__links").appendChild(detail);
 
-        kit.append(mindmap, video, lecture, practice, checkin);
+        var summary = document.createElement("summary");
+        summary.textContent = "导图、讲义与练习";
+        kit.append(summary, mindmap, video, lecture, practice, checkin);
         group.insertAdjacentElement("afterend", kit);
         mounted.push({
           topicId: topicId,

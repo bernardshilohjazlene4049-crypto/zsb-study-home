@@ -3,7 +3,8 @@ import {experiments,mountExperiment} from "./exam-interact.js";
 import {tasks,practiceKey} from "./practical-data.js";
 import {renderPractical,practicalPanel,practicalFor,practiceNote,pendingPracticalCount} from "./practical.js";
 import {demoTitle} from "./lesson-demos.js";
-import {roomHeader,bindRoom,leaveRoom,action,icon} from "./room.js";
+import {readerDemos} from "./reader-demos.js";
+import {roomHeader,renderLibrary,bindRoom,leaveRoom,action,icon} from "./room.js";
 import {visuals} from "./room-lessons.js";
 import {artwork} from "./room-art.js";
 import {roomTheme} from "./room.js";
@@ -76,8 +77,8 @@ function renderCourse(id) {
     <a class="primary" href="${question(next)}">${due.length?"重练错题":totals(list,progress).done?"继续练习":"开始练习"}　›</a>${extra}</div>
     ${stats(list)}${resumeLink()}${due.length?"<h3>优先复习</h3>"+rows(due,true):""}
     ${practicalPanel(id)}
-    <h3>推荐互动讲义</h3>
-    <div class="experiment-links">${list.filter(t=>list.length<=4||["copy","sheet","group","join","subquery","sortrows"].includes(t.id)).map(t=>`<a href="${lesson(t)}">${t.title}　›</a>`).join("")}</div>
+    <h3 class="lesson-index">推荐互动讲义<a href="#/library">全部讲义　›</a></h3>
+    <div class="experiment-links">${list.filter(t=>readerDemos[t.id]||list.length<=4||["copy","sheet","group","join","subquery","sortrows"].includes(t.id)).map(t=>`<a href="${lesson(t)}">${t.title}　›</a>`).join("")}</div>
     <h3>全部考点</h3>${rows(list)}
     <p class="ex-meta">${a.focus}。仅覆盖部分考点，已练和答对都按题去重。${id==='database'?'实操台用于通用 SQL 练习，不能替代 SQL Server 环境。':''}</p>
     </div>`;
@@ -141,20 +142,22 @@ function renderResume(){
     <p class="ex-meta">每项只记录第一次作答。练对变式可解除重练，首次结果会保留到本轮结束。</p>
   </article>`;
 }
-function renderLesson(p,backTask){
+function renderLesson(p,backTask,from){
   const [title,example,steps,trap]=lessonFor(p);
   const demo=experiments[p.id],visual=visuals[p.id];
   const current=session && session.plan[session.scores.length];
   const continuing=current?.id===p.id && !needs(p);
   const back=backTask&&"#/task/"+backTask.id;
+  const exampleSpec=readerDemos[p.id];
+  const article=exampleSpec?.view(exampleSpec.initial);
   const target=back||(continuing?"#/mixed":question(p));
   const label=back?"继续实操":continuing?"继续第 "+(session.scores.length+1)+" 项":needs(p)?"换个条件再练":p.area==="english"?"换句子练":"练一道题";
-  const name=visual?.title||demoTitle(p.id)||title;
-  const hint=visual?.hint||html(demo?.[1]||p.rule);
-  const sub=backTask?"来自实操 · "+backTask.title:demo?.[0]==="Excel 2016"?"Excel 2016":"";
+  const name=article?.title||visual?.title||demoTitle(p.id)||title;
+  const hint=article?.hint||visual?.hint||html(demo?.[1]||p.rule);
+  const sub=backTask?"来自实操 · "+backTask.title:demo?.[0]==="Excel 2016"?"Excel 2016":"互动讲义 · "+(article?.topic||demo?.[0]||p.title);
   navigation(p.area);
   work.innerHTML=`<article class="ex-lesson study-room room-lesson" data-topic="${p.id}" data-area="${p.area}">
-    ${roomHeader({area:p.area,id:p.id,title:name,hint,back,sub})}
+    ${roomHeader({area:p.area,id:p.id,title:name,hint,back:from==="library"?"#/library":back,sub})}
     ${demo?'<div class="interactive" tabindex="-1"></div>':""}
     ${practiceNote(backTask)}
     <section class="ex-reading lesson-guide" tabindex="-1" aria-label="讲义推导">
@@ -162,6 +165,7 @@ function renderLesson(p,backTask){
       <p class="lesson-rule">${html(p.rule)}</p>
       <h3>再看一个例子</h3><p>${html(example)}</p><p>${html(steps)}</p>
       <div class="lesson-trap"><h3>${icon("bulb",18)} 容易错在哪里</h3><p>${html(trap)}</p></div>
+      <a class="dash-link" href="#/library">浏览全部互动讲义　›</a>
       ${practicalFor(p.id)}${resumeLink()}
     </section>
     <div class="ex-reader-actions">
@@ -203,9 +207,10 @@ function route() {
   const p=pairs.find(t=>t.id===topic);
   const due=duePairs(progress);
   const task=id==="task"&&tasks.find(t=>t.id===topic);
-  if(task) renderPractical(work,task,navigation);
+  if(id==="library")renderLibrary(work,navigation);
+  else if(task) renderPractical(work,task,navigation);
   else if(id==="course"&&byArea(topic)) renderCourse(topic);
-  else if(id==="lesson"&&p) renderLesson(p,tasks.find(t=>t.topic===p.id&&t.id===fromTask));
+  else if(id==="lesson"&&p) renderLesson(p,tasks.find(t=>t.topic===p.id&&t.id===fromTask),fromTask);
   else if(id==="book" || id==="review"&&!due.length) renderBook();
   else if(id==="review") start("错题重练",due.map(t=>item(t)));
   else if(id==="mixed") startDiagnosis();
@@ -217,7 +222,8 @@ function route() {
   } else renderCourse("database");
   document.body.classList.toggle("ex-lesson-mode",!!work.querySelector(".ex-lesson"));
   document.body.classList.toggle("ex-reading-mode",!!work.querySelector(".ex-lesson,.ex-question"));
-  if(id==="sources") $("sources").scrollIntoView();
+  if(work.querySelector(".study-room")&&matchMedia("(max-width:930px)").matches)window.scrollTo({top:0,behavior:"instant"});
+  else if(id==="sources") $("sources").scrollIntoView();
   else if(!$("save-warning").hidden || !navigator.onLine) window.scrollTo(0,0);
   else if(id && matchMedia("(max-width:820px)").matches) {
     if(work.querySelector(".ex-course")) {
@@ -379,7 +385,9 @@ network();route();
 // 只在打开专项后准备本地资源，沿用站点现有缓存策略与版本，不改变首屏预缓存预算。
 async function preparePractice() {
   if (!("serviceWorker" in navigator) || !navigator.onLine) return;
-  const files=["assets/visuals/subject-glass.webp","assets/js/room-preview.js","assets/js/room-spreadsheet.js",
+  const files=["assets/css/study-layout.css","assets/css/reader.css","assets/css/reader-widgets.css","assets/visuals/subject-books.webp",
+    "assets/js/reader-topics.js","assets/js/reader-demos.js","assets/js/reader-widgets.js","assets/js/reader-office.js","assets/js/workshop-office.js",
+    "assets/visuals/subject-glass.webp","assets/js/room-preview.js","assets/js/room-spreadsheet.js",
     "assets/css/room-glass.css","assets/css/room-desk.css","assets/css/room-visual.css","assets/css/room-dark.css",
     "study/exam.html","assets/css/room.css","assets/css/room-practice.css","assets/css/room-lessons.css",
     "assets/js/room.js","assets/js/room-art.js","assets/js/room-input.js","assets/js/room-sql.js","assets/js/room-office.js","assets/js/room-lessons.js",

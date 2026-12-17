@@ -177,8 +177,8 @@ export async function mount(shell) {
     const id = select.value;
     const exam = document.getElementById("exam-start");
     if (exam) {
-      exam.href = "study/exam.html#/" + (id || "mixed");
-      exam.querySelector("span").textContent = id ? "本课专项" : "八项诊断";
+      exam.href = "study/exam.html#/" + (id || "library");
+      exam.querySelector("span").textContent = id ? "本课专项" : "互动讲义";
     }
     const focus = courses.find((node) => node.dataset.subject === id);
     reset.hidden = !focus;

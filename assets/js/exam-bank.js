@@ -1,6 +1,7 @@
 // 每组用两道题辨析容易混淆的条件。全部为站内原创，历史卷只作为设问方式参考。
 export {pendingTasks,readTasks,practicalMatches,taskLink} from "./practical-data.js";
 import {tasks,taskLink,pendingTasks} from "./practical-data.js";
+import {readerTopics} from "./reader-topics.js";
 import { extensions } from "./exam-extra.js";
 export const areas = [
   { id:"c_language", name:"C 语言", group:"专业综合课", focus:"表达式、循环、数组、函数与指针", link:"c/notes.html", lab:"c" },
@@ -118,7 +119,7 @@ export const pairs = [
     one("通知中写道 You may submit your form from Friday onwards. 哪项翻译符合原意？","从周五起可以提交表格。","最迟在周五提交表格。","只可在周五提交表格。","from ... onwards 指从某时开始并延续下去。"))
 ];
 
-pairs.push(...extensions(pair, one, multi, fill));
+pairs.push(...extensions(pair, one, multi, fill),...readerTopics);
 
 // 一轮诊断只记录每个项目的首次作答。重练另算，不能回写首次判断。
 export const diagnosticKey="zsb.exam.07.diagnosis.v1";

@@ -1,3 +1,4 @@
+import {officeWorkshop,workshopState,assessWorkshop} from "./workshop-office.js";
 // 只计算题中明确支持的函数与引用，不执行输入的脚本。
 const clean=s=>String(s||"").normalize("NFKC").replace(/[“”]/g,'"')
   .replace(/"[^"]*"|\s+/g,token=>token.startsWith('"')?token:"").toUpperCase();
@@ -32,6 +33,8 @@ const names=["读书分享会","参考资料","答疑"];
 const titles=["活动计划","准备工作","报名方式","日程安排"];
 const styleCode=["p","h1","h2"];
 export function officeSpec(id,v){
+  const workshop=officeWorkshop(id,v);
+  if(workshop)return workshop;
   const pick=(a,b)=>v?b:a;
   if(id==="sum")return {
     goal:pick("在 B6 输入 SUMIF 公式，合计“交通”类金额。","在 B6 输入 COUNTIF 公式，统计“餐饮”类有几笔。"),
@@ -83,6 +86,7 @@ export function officeSpec(id,v){
 export function officePreview(id,v,s) {
   const spec=officeSpec(id,v);
   const choice=s.values||[];
+  if(spec.workshop)return workshopState(id,v,choice);
   if(id==="sum"){
     const value=sumFormula(s.text);
     return {columns:["","A","B"],rows:[[1,"类别","金额"],...expenses.map((row,i)=>[i+2,...row]),[6,v?"餐饮笔数":"交通合计",value??"…"]],highlight:[5,2],value};
@@ -126,6 +130,7 @@ export function officePreview(id,v,s) {
 }
 export function gradeOffice(id,v,s){
   const spec=officeSpec(id,v);
+  if(spec.workshop)return assessWorkshop(id,v,spec,s.values);
   const view=officePreview(id,v,s);
   if(id==="sum"){
     const expected=sumFormula(spec.answer);

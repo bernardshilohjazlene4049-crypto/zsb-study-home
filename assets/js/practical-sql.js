@@ -11,6 +11,21 @@ export function sqlSpec(id,v,hidden=false) {
   const choose=(a,b)=>choices(v,a,b);
   const scores=hidden?[[5,"C",80],[6,"C",100],[7,"D",60],[8,"D",50],[9,"E",50],[10,"F",80],[11,"G",70]]:
     [[1,"A",90],[2,"A",70],[3,"B",55],[4,"B",85]];
+  if(id==="group"&&hidden)scores[0][2]=70; // C 班一高一低，先筛行与先求均分的结果不同。
+  if(id==="group"&&!hidden)scores.push([5,"C",84],[6,"C",96]);
+  if(id==="absent"){
+    const students=hidden?[[4],[5],[6],[7]]:[[1],[2],[3]];
+    const submissions=hidden?[[5],[5],[6],[null]]:[[2],[null]];
+    const wanted=students.filter(([n])=>submissions.some(([m])=>n===m)===!!v);
+    return {tables:[table("Stu","id",students),table("Work","id",submissions)],
+      goal:choose("列出从未提交作业的学生学号，忽略提交名单中的空学号。","只列出交过作业的学生学号。多次提交也只返回一次。"),
+      start:"SELECT s.id FROM Stu s\nWHERE ",
+      keys:["NOT ","EXISTS (","SELECT 1 ","FROM Work w ","WHERE w.id = s.id",")","s.id ","IN (","SELECT id ","FROM Work"],
+      answer:"SELECT s.id FROM Stu s WHERE "+choose("NOT ","")+"EXISTS (SELECT 1 FROM Work w WHERE w.id = s.id)",
+      why:choose("名单含 NULL 时，对 1 和 3 使用 NOT IN 只能得到未知。让子查询按学号逐人匹配，用 NOT EXISTS 找没有匹配的学生。",
+        "从学生表出发。只要 Work 中有一行学号相符，EXISTS 就为真。学生的多次提交不会增加输出行。"),
+      expected:wanted};
+  }
   const exam=table("Exam","sid cls:CHAR score",scores);
   if(id==="group")return {
     tables:[exam],
@@ -18,7 +33,7 @@ export function sqlSpec(id,v,hidden=false) {
     start:"SELECT cls, AVG(score)\nFROM Exam\n",
     keys:["WHERE ","GROUP BY cls ","HAVING ","AVG(score) ","score ",">= ","60 ","80 "],
     answer:choose("SELECT cls, AVG(score) FROM Exam GROUP BY cls HAVING AVG(score)>=80","SELECT cls, AVG(score) FROM Exam WHERE score>=60 GROUP BY cls"),
-    why:choose("保留整班的平均分。分组后用 HAVING，A 班平均 80，B 班平均 70，只有 A 达标。","WHERE 先过滤明细。B 班的 55 分不参与平均，B 班均分变为 85。"),
+    why:choose("保留整班的平均分。分组后用 HAVING，A 班平均 80，B 班平均 70，C 班平均 90。A 和 C 达标。","WHERE 先过滤明细。B 班的 55 分不参与平均，B 班均分变为 85。"),
     expected:[...new Set(scores.map(r=>r[1]))].flatMap(cls=>{
       const rows=scores.filter(r=>r[1]===cls&&(!v||r[2]>=60));
       const avg=rows.reduce((a,r)=>a+r[2],0)/rows.length;

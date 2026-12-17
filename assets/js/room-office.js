@@ -1,3 +1,4 @@
+import {bindWorkshopOffice} from "./reader-office.js";
 import {esc,icon,cardTitle,actionButton,dataTable,keyPad,hintLine,keepVisible,openSheet} from "./room.js";
 import {officePreview,fillFormula} from "./practical-office.js";
 
@@ -134,6 +135,7 @@ function settings(id,spec){
   return `<section class="room-card room-settings">${cardTitle(fieldTitles[id],action)}${controls}</section>${hintLine(hints[id])}`;
 }
 export function officeEditor(id,v,spec){
+  if(spec.workshop)return '<div class="reader-ui office-workshop"></div><span class="reader-status" role="status"></span>';
   const fill=id==="fill",cell=!!spec.cell;
   const reset=actionButton("data-clear","恢复初始设置","reset");
   const fx=cell?`<div class="pk-fx">
@@ -221,6 +223,7 @@ function bindFill(room,v,ctx){
   };
 }
 export function bindOffice(room,id,v,spec,ctx){
+  if(spec.workshop)return bindWorkshopOffice(room,id,v,spec,ctx);
   const {controls,input}=ctx;
   const q=s=>room.querySelector(s);
   const preview=q(".pk-preview");

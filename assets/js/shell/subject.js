@@ -258,7 +258,12 @@ export async function mount(shell) {
     banner.querySelector(".subj-head__title").prepend(el("small",{class:"subj-brow",text:
       ["math","english","computer_basics"].includes(subjectId)?"公共课":subjectId==="web_design"?"技能考核":"专业综合课"}));
     const dock=el("section",{class:"subj-drill","aria-label":"专项训练"});
-    banner.append(dock);
+    const firstLesson={math:"wave",network:"prefix",web_design:"flex",english:"relative",computer_basics:"unsigned",c_language:"offset"}[subjectId];
+    const links=el("div",{class:"subj-lessons"},[
+      el("a",{href:base+"study/exam.html#/lesson/"+firstLesson,text:"互动讲义"}),
+      el("a",{href:base+"study/exam.html#/library",text:"全部讲义"})
+    ]);
+    banner.append(dock,links);
     import("../exam-bank.js").then(bank=>{
       const list=bank.pairs.filter(p=>p.area===subjectId);
       function update(){
@@ -270,9 +275,12 @@ export async function mount(shell) {
         dock.replaceChildren(
           el("a",{href:base+"study/exam.html#/course/"+subjectId,class:"subj-summary"},[
             el("strong",{text:"专项练习　›"}),el("span",{text:"已练 "+totals.done+" · 答对 "+totals.passed+" · 待重练 "+totals.pending})]),
-          el("div",{class:"subj-chips"},items.map(p=>el("a",{href:base+"study/exam.html#/"+subjectId+"/"+p.id,text:(due.includes(p)?"重练 · ":"")+p.title})))
+          el("details",{class:"subj-topics"},[
+            el("summary",{text:"按考点练习 · "+items.length}),
+            el("div",{class:"subj-chips"},items.map(p=>el("a",{href:base+"study/exam.html#/"+subjectId+"/"+p.id,text:(due.includes(p)?"重练 · ":"")+p.title})))
+          ])
         );
-        if(subjectId==="computer_basics")dock.lastChild.append(el("a",{href:base+"study/exam.html#/course/office",text:"WPS 办公技能 ›"}));
+        if(subjectId==="computer_basics")dock.querySelector(".subj-chips").append(el("a",{href:base+"study/exam.html#/course/office",text:"WPS 办公技能 ›"}));
       }
       update();window.addEventListener("pageshow",update);window.addEventListener("storage",update);
     }).catch(()=>{});

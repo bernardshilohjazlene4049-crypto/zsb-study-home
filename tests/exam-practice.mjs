@@ -1,3 +1,4 @@
+import "./study-workshop.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -174,7 +175,8 @@ import {officeSpec, gradeOffice, officePreview, fillFormula} from "../assets/js/
 import {demoMeta, computeDemo} from "../assets/js/lesson-demos.js";
 
 test("每个实操任务都有讲义、可检索的条件和两个练习目标",()=>{
-  assert.equal(new Set(tasks.map(t=>t.id)).size,14);
+  assert.equal(new Set(tasks.map(t=>t.id)).size,19);
+  assert.equal(tasks.length,19);
   for(const task of tasks){
     assert.ok(pairs.find(p=>p.id===task.topic&&p.area===task.area));
     assert.ok(practicalMatches(x=>x.includes(task.other)).some(r=>r.href.endsWith("/"+task.id)));
@@ -189,7 +191,7 @@ test("每个实操任务都有讲义、可检索的条件和两个练习目标",
   assert.deepEqual(readTasks({getItem:()=>'{"sum":null}'},()=>warning=true),{});
   assert.ok(warning);
 });
-test("12 项 SQL 在两个样本判分，检查边界和误改其他行",()=>{
+test("14 项 SQL 在两个样本判分，检查边界和误改其他行",()=>{
   for(const {id} of tasks.filter(t=>t.area==="database"))for(const v of [0,1]){
     const spec=sqlSpec(id,v);
     assert.equal(gradeSql(id,v,spec.answer+";").ok,true,id+v);
@@ -202,7 +204,7 @@ test("12 项 SQL 在两个样本判分，检查边界和误改其他行",()=>{
   assert.equal(gradeSql("update",0,"UPDATE Book SET stock=12").ok,false);
   assert.deepEqual(gradeSql("join",0,sqlSpec("join",0).answer).data.rows,[[1,2],[2,1],[3,0]]);
 });
-test("16 项办公实操按内容与操作判定，随预览更新",()=>{
+test("24 项办公实操按内容与操作判定，随预览更新",()=>{
   for(const {id} of tasks.filter(t=>t.area==="office"))for(const v of [0,1]){
     const spec=officeSpec(id,v);
     const state={values:spec.target||[],toc:spec.target,text:spec.answer,filled:true};
@@ -412,7 +414,7 @@ test("首页汇总分开计算答题和实操，重练入口展示实际的变�
   const progress={join:updatePair(null,0,true)},practice={join:updatePair(null,0,false)};
   const snap=JSON.stringify([progress,practice]);
   const r=examBank.trainingSummary(progress,practice);
-  assert.deepEqual([r.done,r.passed,r.pending,r.goal],[2,1,1,128]);
+  assert.deepEqual([r.done,r.passed,r.pending,r.goal],[2,1,1,156]);
   assert.equal(r.next.href,"#/task/join");assert.match(r.next.title,/未借/);
   assert.equal(snap,JSON.stringify([progress,practice]));
   const fixed=updatePair(practice.join,0,true);

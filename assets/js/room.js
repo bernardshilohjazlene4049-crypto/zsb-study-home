@@ -10,22 +10,25 @@ const labels={sql:"数据库",sheet:"WPS 表格",word:"WPS 文字",slides:"WPS �
 const scope=new Map();
 export function roomTheme(area,id){
   if(area!=="office")return themes[area]||"sheet";
-  if(["logo","motion","master","slides","show"].includes(id))return "slides";
-  if(["outline","page","section","field","track","merge"].includes(id))return "word";
+  if(["logo","motion","sequence","master","slides","show"].includes(id))return "slides";
+  if(["outline","page","cards","section","field","track","merge"].includes(id))return "word";
   return "sheet";
 }
 export function roomHeader({area,id,title,hint,back,task=false,sub=""}){
   const theme=roomTheme(area,id);
   return `<div class="room-bar">
-    <a class="room-round" href="${back||courseURL(area)}" aria-label="${back?"返回实操":"返回科目"}">${icon("back",22,2.3)}</a>
+    <a class="room-round" href="${back||courseURL(area)}" aria-label="${back==="#/library"?"返回书架":back?"返回实操":"返回科目"}">${icon("back",22,2.3)}</a>
     <button type="button" class="room-title" data-room-list aria-haspopup="dialog">
       <span>${labels[theme]}${theme==="sql"?(task?"实操":"讲义"):""}<i>${icon("down",13,2.3)}</i></span>
-      ${sub?`<small>${sub}</small>`:""}
+
     </button>
-    <button type="button" class="room-round" data-room-menu aria-label="更多学习工具" aria-haspopup="dialog">${icon("more",22)}</button>
+    <div class="room-capsule">
+      <button type="button" data-mark aria-label="收藏本页">${icon("bookmark",19)}</button>
+      <button type="button" data-room-menu aria-label="更多学习工具" aria-haspopup="dialog">${icon("more",22)}</button>
+    </div><span class="reader-status" role="status" data-mark-message></span>
   </div>
   <header class="room-heading">
-    <div><h2${title.length>8&&title.length<=11?` class="room-compact"`:""}>${esc(title)}</h2><p class="lab-hint">${hint}</p></div>
+    <div><small class="room-kicker">${esc(sub||"互动讲义")}</small><h2${title.length>8&&title.length<=11?` class="room-compact"`:""}>${esc(title)}</h2><p class="lab-hint">${hint}</p></div>
     ${artwork(theme)}
   </header>`;
 }
@@ -33,6 +36,80 @@ export const hintLine=(text,glyph="bulb")=>`<div class="room-hint">${icon(glyph,
 export const action=(name,glyph)=>`${icon(glyph,19,2)}<span>${name}</span>`;
 export const actionButton=(key,label,glyph)=>`<button type="button" class="room-tool" ${key} title="${label}" aria-label="${label}">${icon(glyph,19)}</button>`;
 export const cardTitle=(label,right="",glyph="")=>`<div class="room-line"><h3>${glyph?icon(glyph,19):""}${label}</h3>${right}</div>`;
+
+const markKey="zsb.reader.favorites.v1";
+function readMarks(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(markKey)||"[]");
+    return Array.isArray(saved)?saved.filter(n=>typeof n==="string"&&/^(task|lesson)\/[a-z0-9_]+$/i.test(n)):[];
+  }catch{return [];}
+}
+function favorites(){
+  return readMarks().flatMap(path=>{
+    const [kind,id]=path.split("/");
+    const item=(kind==="task"?tasks:pairs).find(t=>t.id===id);
+    return item?[["#/"+path,item.title]]:[];
+  });
+}
+function bookmark(room,id,task){
+  const b=room.querySelector("[data-mark]");
+  if(!b)return;
+  const tag=(task?"task/":"lesson/")+id;
+  function sync(){
+    const saved=readMarks().includes(tag);
+    b.setAttribute("aria-pressed",String(saved));
+    b.setAttribute("aria-label",saved?"取消收藏":"收藏本页");
+  }
+  b.onclick=()=>{
+    const list=readMarks().filter(n=>n!==tag);
+    if(!readMarks().includes(tag))list.unshift(tag);
+    try{
+      localStorage.setItem(markKey,JSON.stringify(list));sync();
+      room.querySelector("[data-mark-message]").textContent=list.includes(tag)?"已收藏到互动讲义":"已取消收藏";
+    }catch{openSheet(room,"未能保存收藏","当前浏览器无法保存收藏。练习仍可继续。");}
+  };
+  sync();
+}
+
+export function renderLibrary(work,navigation){
+  const shelves=[
+    ["outercount","数据库","左连接","专业课"],["cost","办公表格","条件统计","技能"],["wave","高等数学","定积分","公共课"],
+    ["relative","英语","定语从句","公共课"],["offset","C 语言","指针移动","专业课"],["prefix","计算机网络","子网划分","专业课"],
+    ["unsigned","计算机基础","二进制","公共课"],["flex","网页设计","弹性布局","技能"],["section","文字排版","分节与方向","技能"]
+  ];
+  navigation("");
+  const saved=favorites();
+  const books=shelves.map(([id,name,topic,group])=>{
+    const p=pairs.find(item=>item.id===id);
+    return `<a href="#/lesson/${id}/library" data-category="${group}">${artwork(roomTheme(p.area,id))}<b>${name}</b><small>${topic}</small></a>`;
+  });
+  const extra=pairs.filter(p=>!shelves.some(([id])=>p.id===id));
+  const related=areas.map(a=>`<details class="shelf-fold"><summary>${a.name}</summary><nav class="room-links">${listLinks([
+    [courseURL(a.id),"全部考点与练习"],...extra.filter(p=>p.area===a.id).map(p=>["#/lesson/"+p.id+"/library",p.title])
+  ])}</nav></details>`);
+  const resume=saved[0]||["#/lesson/outercount/library","数据库"];
+  work.innerHTML=`<article class="study-room ex-lesson lesson-library">
+    <div class="room-bar">
+      <a href="../index.html" class="room-round" aria-label="学习首页">${icon("back",22)}</a>
+      <button type="button" data-room-list class="room-title" aria-haspopup="dialog"><span>课程 ${icon("down",14)}</span></button>
+      <button type="button" class="room-round" data-room-menu aria-label="更多学习工具">${icon("more",22)}</button>
+    </div>
+    <header class="shelf-hero"><div><small>计算机组　·　2027 届</small><h2>互动讲义</h2></div>
+      <a href="../search.html" class="room-round" aria-label="搜索讲义"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7.3"/><path d="m15 15 6 6"/></svg></a>
+    </header>
+    <div class="reader-ui"><div class="seg" role="group" aria-label="筛选科目">${["全部","公共课","专业课","技能"].map((g,i)=>`<button type="button" data-filter="${g}" aria-pressed="${i===0}">${g}</button>`).join("")}</div></div>
+    <div class="book-grid">${books.join("")}</div>
+    ${saved.length?`<h3>我的收藏</h3><nav class="room-links">${listLinks(saved)}</nav>`:""}
+    <h3>全部讲义 · ${pairs.length} 个考点</h3>${related.join("")}
+    <div class="ex-reader-actions"><a href="#/book">${action("重练","undo")}</a><a class="primary" href="${resume[0]}">${action(saved.length?"打开最近收藏":"学习数据库","arrow")}</a></div>
+  </article>`;
+  const room=work.querySelector(".study-room");
+  bindRoom(room,{area:"database",id:"library"});
+  for(const b of room.querySelectorAll("[data-filter]"))b.onclick=()=>{
+    for(const item of room.querySelectorAll("[data-filter]"))item.setAttribute("aria-pressed",String(item===b));
+    for(const item of room.querySelectorAll("[data-category]"))item.hidden=b.dataset.filter!=="全部"&&b.dataset.filter!==item.dataset.category;
+  };
+}
 
 function listLinks(list){
   return list.map(([url,title])=>`<a href="${url}"${url===location.hash?' aria-current="page"':""}>${esc(title)} ${icon("right",16)}</a>`).join("");
@@ -43,7 +120,7 @@ function directory(area,task){
   const course=`<h3>互动讲义</h3>${listLinks(lessons)}`;
   const lab=practice.length?`<h3>原创实操</h3>${listLinks(practice)}`:"";
   return `<nav class="room-links" aria-label="本课内容">${task?lab+course:course+lab}
-    <h3>全部科目</h3>${listLinks(areas.map(a=>[courseURL(a.id),a.name]))}</nav>`;
+    <h3>全部科目</h3>${listLinks([["#/library","互动讲义与收藏"]])}${listLinks(areas.map(a=>[courseURL(a.id),a.name]))}</nav>`;
 }
 // 只切换本标签页的讲义和实操外观，和答题进度分开。
 let appearance="auto";
@@ -53,7 +130,7 @@ function more(area){
     ${[["auto","跟随系统"],["light","浅色"],["dark","深色"]].map(([value,text])=>
       `<button type="button" data-look="${value}" aria-pressed="${appearance===value}">${text}</button>`).join("")}
     </div><nav class="room-links" aria-label="更多入口">${listLinks([
-    [courseURL(area),"返回科目"],["#/book","错题本与实操重练"],["#/mixed","八项诊断"],
+    ["#/library","互动讲义与收藏"],[courseURL(area),"返回科目"],["#/book","错题本与实操重练"],["#/mixed","八项诊断"],
     ["../search.html","搜索讲义与实操"],["#sources","考纲依据与旧卷对照"],["../index.html","学习首页"]
   ])}</nav>`;
 }
@@ -86,8 +163,9 @@ export function bindRoom(room,{area,id,task=false}){
   const controller=new AbortController();
   const {signal}=controller;
   scope.set(root,controller);
+  bookmark(room,id,task);
   document.body.dataset.room=roomTheme(area,id);
-  room.querySelector("[data-room-list]").onclick=()=>openSheet(room,labels[roomTheme(area,id)],directory(area,task));
+  room.querySelector("[data-room-list]").onclick=()=>openSheet(room,id==="library"?"课程目录":labels[roomTheme(area,id)],id==="library"?`<nav class="room-links">${listLinks(areas.map(a=>[courseURL(a.id),a.name]))}</nav>`:directory(area,task));
   const dark=matchMedia("(prefers-color-scheme:dark)");
   const sync=()=>document.body.dataset.appearance=appearance==="auto"?(dark.matches?"dark":"light"):appearance;
   dark.addEventListener("change",sync,{signal});

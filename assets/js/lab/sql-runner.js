@@ -1057,21 +1057,24 @@ export class SqlEngine {
       }
       case "not": {
         const v = this.evalExpr(expr.arg, ctx, outerCtx, groupRows);
-        return v === null ? false : !v;
+        return v == null ? null : !v;
       }
       case "isNull": {
         const v = this.evalExpr(expr.arg, ctx, outerCtx, groupRows);
         return expr.neg ? v !== null && v !== undefined : v === null || v === undefined;
       }
       case "bin": {
-        const l = Boolean(this.evalExpr(expr.left, ctx, outerCtx, groupRows));
-        if (expr.op === "AND") return l && Boolean(this.evalExpr(expr.right, ctx, outerCtx, groupRows));
-        return l || Boolean(this.evalExpr(expr.right, ctx, outerCtx, groupRows));
+        const l = this.evalExpr(expr.left, ctx, outerCtx, groupRows);
+        const and = expr.op === "AND";
+        if (l != null && Boolean(l) !== and) return !and;
+        const r = this.evalExpr(expr.right, ctx, outerCtx, groupRows);
+        if (r != null && Boolean(r) !== and) return !and;
+        return l == null || r == null ? null : and;
       }
       case "cmp": {
         const l = this.evalExpr(expr.left, ctx, outerCtx, groupRows);
         const r = this.evalExpr(expr.right, ctx, outerCtx, groupRows);
-        if (l === null || r === null || l === undefined || r === undefined) return false;
+        if (l == null || r == null) return null;
         const a = typeof l === "number" && typeof r === "number" ? l : String(l);
         const b = typeof l === "number" && typeof r === "number" ? r : String(r);
         if (expr.op === "=") return a === b;
@@ -1111,19 +1114,17 @@ export class SqlEngine {
         const ok = matchLike(v, p);
         return expr.neg ? !ok : ok;
       }
-      case "inList": {
-        const v = this.evalExpr(expr.arg, ctx, outerCtx, groupRows);
-        if (v === null) return false;
-        const vals = expr.list.map((x) => this.evalExpr(x, ctx, outerCtx, groupRows));
-        const ok = vals.some((x) => x !== null && String(x) === String(v));
-        return expr.neg ? !ok : ok;
-      }
+      case "inList":
       case "inSub": {
         const v = this.evalExpr(expr.arg, ctx, outerCtx, groupRows);
-        if (v === null) return false;
-        const res = this.evalQuery(expr.sub, ctx);
-        const ok = res.rows.some((r) => r[0] !== null && String(r[0]) === String(v));
-        return expr.neg ? !ok : ok;
+        const vals = expr.kind === "inList"
+          ? expr.list.map(x => this.evalExpr(x, ctx, outerCtx, groupRows))
+          : this.evalQuery(expr.sub, ctx).rows.map(r => r[0]);
+        // 空集不可能命中。若无相等项但仍有未知比较，取反后也仍为未知。
+        if (!vals.length) return !!expr.neg;
+        if (v == null) return null;
+        if (vals.some(x => x != null && String(x) === String(v))) return !expr.neg;
+        return vals.some(x => x == null) ? null : !!expr.neg;
       }
       case "exists": {
         const res = this.evalQuery(expr.sub, ctx);

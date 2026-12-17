@@ -56,5 +56,5 @@ export function lessonFor(p) {
       "$B3 锁定 B 列，行号从 3 变成 5。C$"+row+" 锁定第 "+row+" 行，C 列移到 D 列。",
       "锁定符号只管它右边紧挨的部分。注意复制公式和剪切移动的规则不同。"];
   }
-  return notes[p.id];
+  return p.note||notes[p.id];
 }

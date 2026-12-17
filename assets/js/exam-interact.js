@@ -1,3 +1,4 @@
+import {readerDemos,mountReader} from "./reader-demos.js";
 import {demoMeta,mountDemo} from "./lesson-demos.js";
 import {mountVisual} from "./room-lessons.js";
 import {keepVisible,icon} from "./room.js";
@@ -76,6 +77,10 @@ function expenseView(mode) {
 
 export const experiments={
   ...demoMeta,
+  ...Object.fromEntries(Object.entries(readerDemos).map(([id,spec])=>{
+    const example=spec.view(spec.initial);
+    return [id,[example.topic,example.hint,0]];
+  })),
   copy:["WPS 表格","切换引用方式，再点目标格，看看从 D3 复制过去的公式。",1],
   excel:["Excel 2016","切换引用方式，再点目标格，看看从 D3 复制过去的公式。",1],
   group:["SQL 分组筛选","切换筛选条件，观察二班的 55 分是否参与计算。",2],
@@ -84,6 +89,7 @@ export const experiments={
 };
 
 export function mountExperiment(container,id) {
+  if(readerDemos[id])return mountReader(container,id);
   if(id==="join")return mountVisual(container,id);
   if(demoMeta[id])return mountDemo(container,id);
   const [,,initial]=experiments[id];

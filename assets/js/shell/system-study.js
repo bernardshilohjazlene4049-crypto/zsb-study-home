@@ -1569,8 +1569,8 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
   // L0 一句话核心结论（首屏直达）
   const l0Block = el("div", { class: "sys-card__l0" }, [
     el("div", { class: "sys-card__l0-head" }, [
-      el("span", { class: "sys-badge-l0", text: "L0 · 30秒核心结论" }),
-      el("span", { class: "sys-card__l0-tip", text: "先抓准这句话，再看下方推导与例题" })
+      el("span", { class: "sys-badge-l0", text: "核心结论" }),
+      el("span", { class: "sys-card__l0-tip", text: "点高亮词可遮挡或显示" })
     ]),
     el("p", { class: "sys-card__l0-text" }, buildClozeNodes(card.summary, clozeOn))
   ]);
@@ -1831,8 +1831,8 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
         el("div", { class: "sys-card__tools" }, [clozeToggle, labBtn, deckBtn, summaryBtn, challengeBtn, mmBtn, videoBtn, illusBtn])
       ])
     ]),
-    routeBar,
     l0Block,
+    el("details",{class:"sys-relations"},[el("summary",{text:"先修知识与后续课程"}),routeBar]),
     ...(exampleBox ? [exampleBox] : []),
     ...compactExtras,
     fullDetail,

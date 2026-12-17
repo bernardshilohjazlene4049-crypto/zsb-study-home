@@ -3,11 +3,16 @@ const sql = (id,topic,title,other,keywords)=>({id,topic,title,other,keywords,are
 const office = (id,topic,title,other,keywords)=>({id,topic,title,other,keywords,area:"office"});
 export const tasks=[
   sql("group","group","找出达标的班级","只统计及格学生","SQL 分组筛选 平均分 AVG WHERE HAVING"),
+  sql("absent","subquery","谁还没交作业？","谁已经交过作业？","SQL NOT IN NOT EXISTS 相关子查询 空值 NULL 已交名单"),
   sql("join","join","查出每人借阅次数","列出未借书的学生","SQL 左连接 LEFT JOIN COUNT NULL"),
   sql("above","subquery","选出高于平均分的学生","找出低于平均分的学生","SQL 子查询 AVG"),
   sql("create","keys","建一张借阅表","建一张座位表","SQL 创建表 主键 CREATE TABLE PRIMARY KEY"),
   sql("update","ddl","只改一本书的库存","按条件补库存","SQL 修改记录 UPDATE SET WHERE"),
   sql("view","objects","创建及格名单视图","创建补考名单视图","SQL 创建视图 CREATE VIEW"),
+  office("matrix","copy","批量计算金额","复制后引用哪格？","WPS 表格 Excel 跨行列填充 单价 件数 锁行 锁列 混合引用 D3 E5 C4"),
+  office("hours","pivot","各组平均工时","各组记录笔数","WPS Excel 数据透视表 刷新 计数 平均值 工时 部门"),
+  office("cards","merge","批量制作借阅证","按学号印制座位卡","Word WPS 文字 邮件合并 姓名 学号 编号 数据源 合并域"),
+  office("sequence","slides","只单击一次","单击两次放映","PPT PowerPoint WPS 演示 动画顺序 上一动画之后 单击 标题 图片"),
   office("sum","sheet","算出交通支出","统计餐饮笔数","WPS Excel 条件汇总 SUMIF COUNTIF 表格 公式"),
   office("fill","copy","向下填充折后价","向右填充含税价","WPS Excel 填充 混合引用 锁行 锁列 表格"),
   office("sort","sortrows","按班级排成绩","按分数排名","WPS 多关键字 排序 表格"),

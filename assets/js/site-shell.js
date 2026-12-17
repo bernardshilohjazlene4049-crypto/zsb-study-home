@@ -48,6 +48,7 @@
   function activeKey() {
     if (rel === "index.html") return location.hash === "#subjects" ? "subjects" : "home";
     if (rel === "search.html") return "search";
+    if (rel === "study/exam.html" && location.hash.startsWith("#/task/")) return "lab";
     if (rel === "study/lab.html") return "lab";
     if (rel === "study/exam.html") return "subjects";
     if (/^notes\/(network|web)-review\.html$/.test(rel)) return /^#(?:timeline(?:-title)?|date-)/.test(location.hash) ? "notes" : "subjects";
@@ -259,6 +260,7 @@
   function mountTheme() {
     appendStudyStyle("motion-studio");
     appendStudyStyle("linen-cobalt");
+    appendStudyStyle("study-layout");
   }
   mountTheme();
 
@@ -284,13 +286,14 @@
     };
     if (window.requestIdleCallback) window.requestIdleCallback(bootMotion, { timeout: 900 });
     else setTimeout(bootMotion, 120);
-    if (!KIND) return;
+    if (!KIND) { d.documentElement.dataset.shellReady = "true"; return; }
     var hashReady = (KIND === "lecture" || KIND === "subject") && !window.zsbHashScroll
       ? import(new URL("assets/js/hash-scroll.js", ROOT).href).catch(function () {})
       : Promise.resolve();
     hashReady
       .then(function () { return import(new URL("assets/js/shell/" + KIND + ".js", ROOT).href); })
       .then(function (m) { return m.mount(window.ZSBShell); })
+      .then(function () { d.documentElement.dataset.shellReady = "true"; })
       .catch(function (error) {
         d.documentElement.classList.add("shell-failed");
         var pending = d.querySelectorAll('[aria-busy="true"]');

@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="../assets/css/room-desk.css">
   <link rel="stylesheet" href="../assets/css/room-visual.css">
   <link rel="stylesheet" href="../assets/css/room-dark.css">
+  <link rel="stylesheet" href="../assets/css/reader-widgets.css">
+  <link rel="stylesheet" href="../assets/css/reader.css">
   <script src="../assets/js/site-shell.js"></script>
   <script defer src="../assets/js/sw-register.js"></script>
   <script type="module" src="../assets/js/exam.js"></script>
@@ -30,7 +32,7 @@
     <div><p class="ex-kicker">2027 备考　·　计算机组　·　英语</p><h1>考纲练习</h1></div>
     <div class="ex-actions"><a href="#sources">考纲依据</a><button type="button" id="review">错题重练</button><button type="button" class="primary" id="mix">八项诊断</button></div>
   </header>
-  <p class="ex-note">参考 2026 年第 07 组，2027 年安排待核。8 项共 100 道原创题，另有 28 道实操任务，覆盖部分考点。</p>
+  <p class="ex-note">参考 2026 年第 07 组，2027 年安排待核。8 项共 118 道原创题，另有 38 道实操任务，覆盖部分考点。</p>
   <p id="ex-offline" role="status" hidden>当前离线，可继续练习已缓存的题。外部资料和未缓存的课程需联网打开。</p>
   <p id="practice-warning" role="status" hidden></p>
   <p id="save-warning" role="status" hidden>浏览器存储不可用，本次记录只保留到页面关闭。</p>
@@ -40,6 +42,9 @@
     <label class="ex-mobile">选择项目<select id="area-picker"></select></label>
     <section id="work" aria-label="训练内容" tabindex="-1">
       <!-- 脚本加载完成后由对应的互动内容替换。慢网下仍可从原链接定位考点。 -->
+      <p id="/library">互动讲义书架</p>
+      <p id="/task/group">分组筛选实操</p>
+      <p id="/task/matrix">跨行列填充实操</p>
       <p id="/mixed">八项诊断加载后，每个考试项目可先试一道题。</p>
       <p id="/book">错题本会列出待重练的考点，答对变式后才会移出清单。</p>
       <h2 id="/course/database">数据库</h2>

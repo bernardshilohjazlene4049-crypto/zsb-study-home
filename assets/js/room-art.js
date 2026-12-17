@@ -17,8 +17,8 @@ const paths={
  list:'M8.5 6H21M8.5 12H21M8.5 18H21M3 6h.5M3 12h.5M3 18h.5',pin:'M5 12 12 19M4 20l5-5m-3-2 8-8-1.5-1.5 2.5-1 6.5 6.5-1 2.5L19 10l-8 8'
 };
 export const icon=(id,d=20,w=1.8)=>`<svg aria-hidden="true" width="${d}" height="${d}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none">${id==='more'?[5,12,19].map(i=>`<circle cx="${i}" cy="12" r="1.85" stroke="none" fill="currentColor"/>`).join(''):id==='play'?'<path d="M5 4Q5 1.7 7.3 3L20.5 10.5Q22.8 12 20.5 13.5L7.3 21Q5 22.3 5 20Z" fill="currentColor" stroke="none"/>':`<path d="${paths[id]}"/>`} </svg>`;
-const tiles={sql:0,sheet:1,math:2,net:3,code:4,web:5,slides:5,bits:6,eng:7,word:8};
+const tiles={sql:0,sheet:1,math:2,eng:3,code:4,net:5,bits:6,web:7,word:8,slides:8};
 export function artwork(theme){
   const cell=tiles[theme]??0;
-  return `<span class="room-art" aria-hidden="true" style="--cx:${cell%3*50}%;--cy:${Math.floor(cell/3)*50}%"></span>`;
+  return `<span class="room-art" aria-hidden="true" style="--cx:${[4.3,49.95,95.1][cell%3]}%;--cy:${[1.55,50.3,98.1][Math.floor(cell/3)]}%"></span>`;
 }

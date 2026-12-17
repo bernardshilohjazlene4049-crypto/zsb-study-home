@@ -64,7 +64,6 @@ body[data-room=word] { --room-light:#286dd7; }
 @media(max-width:930px) {
   html[data-shell-kind] body.exam-body[data-room]:has(.co-rail),body.exam-body[data-room] {
     background:
-      radial-gradient(ellipse 68% 270px at 110% 5px,var(--room-shine) 82%,transparent 82.5%),
       radial-gradient(ellipse 90% 310px at 94% 53px,var(--room-glow),transparent 82%),
       radial-gradient(ellipse 88% 265px at 24% 45px,var(--room-top),transparent 90%),
       linear-gradient(165deg,var(--room-top),var(--room-milk) 425px,var(--room-bottom) 795px);
@@ -77,14 +76,14 @@ body[data-room=word] { --room-light:#286dd7; }
   .exam .study-room .room-card { border-radius:var(--room-radius); }
   .exam .study-room:not(.input-active) :is(.sql-editor,.room-settings,.lesson-answer,.fx-options,.expense-controls) {
     padding:20px 22px 22px; border-radius:30px; background:var(--room-paper);
-    margin-inline:-12px;
+    margin-inline:0;
   }
 }
 @media(max-width:520px) {
   .exam .study-room .room-heading h2.room-compact { font-size:clamp(21px,6.18vw,29px); letter-spacing:-.045em; }
   .exam .study-room .room-heading:has(.room-compact) .room-art { width:23vw; }
   .exam .study-room:not(.input-active) :is(.sql-editor,.room-settings,.lesson-answer,.fx-options,.expense-controls) {
-    margin-inline:calc(-1 * var(--edge,18px)); padding-inline:calc(var(--edge,18px) + 4px);
+    margin-inline:0; padding-inline:var(--room-pad);
     padding-bottom:23px;
   }
   .exam-body[data-room] .exam .study-room .ex-reader-actions { grid-template-columns:minmax(107px,1fr) 1.95fr; }

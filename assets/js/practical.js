@@ -2,10 +2,10 @@ import {tasks,taskLink,pendingTasks,practiceKey,readTasks} from "./practical-dat
 import {sqlSpec} from "./practical-sql.js";
 import {officeSpec,gradeOffice} from "./practical-office.js";
 import {pairs,updatePair} from "./exam-bank.js";
-import {esc,icon,action,roomHeader,bindRoom,seeRoom,keepVisible,courseURL} from "./room.js";
-import {sqlEditor,bindCode,queryFeedback} from "./room-sql.js";
+import {esc,icon,action,openSheet,dataTable,roomHeader,bindRoom,seeRoom,keepVisible,courseURL} from "./room.js";
+import {sqlEditor,bindCode,queryFeedback,sqlMistake} from "./room-sql.js";
 import {officeEditor,bindOffice,officeFeedback} from "./room-office.js";
-import {bindPreview} from "./room-preview.js";
+import {bindPreview,queryChoices} from "./room-preview.js";
 import {bindInput,bindHistory,keyEdit} from "./room-input.js";
 
 const due=r=>[0,1].includes(r?.retry);
@@ -78,8 +78,8 @@ function runSql(id,v,sql) {
 
 const answerKey=(id,v)=>"zsb.work."+id+"."+v;
 function versionFor(id,row,forced){
-  if(due(row))return row.retry;
   if(forced!=null)return forced;
+  if(due(row))return row.retry;
   // 两题都通过后主动再做变式，刷新、去讲义再返回时保留正在编辑的那一道。
   if(row?.solved.length===2){
     try{
@@ -90,7 +90,7 @@ function versionFor(id,row,forced){
   return choose(row);
 }
 function draft(spec,key){
-  const state={text:spec.start||"",values:spec.init?.slice()||spec.fields?.map(()=>0)||[],toc:[],extent:0,filled:false,stage:0};
+  const state={text:spec.initialSQL||spec.start||"",values:spec.init?.slice()||spec.fields?.map(()=>0)||[],toc:[],extent:0,filled:false,stage:0};
   try {
     const r=JSON.parse(sessionStorage.getItem(key));
     if(r&&typeof r.text==="string"&&r.text.length<=(spec.cell?110:1000)&&
@@ -106,8 +106,8 @@ function phrase(id,v,spec){
   if(id==="join")return v?"按学号左连接，<br>只返回<b>从未借书的学号</b>。":"按学号列出每人的借阅次数，<br>没借过书的也要<b>显示 0</b>。";
   if(id==="above")return "用<b>子查询</b>求全表均分，<br>按顺序返回"+(v?"低于":"高于")+"均分的学号、分数。";
   if(id==="update"&&v)return "只给库存<b>不足 5 本</b>的书加 3 本。<br>正好 5 本的书保持不变。";
-  if(id==="group")return v?"按班级计算及格学生的均分，先排除<b>低于 60 分</b>的记录。返回班级和均分。":
-    "输出班级与均分。只保留<b>均分至少为 80 分</b>的班级。";
+  if(id==="group")return v?"先排除低于 <b>60 分</b>的成绩，再求各班均分。":"保留平均分至少为 <b>80 分</b>的班级。";
+  if(id==="absent")return v?"列出已交作业的学号，每人只列一次。":"列出未交作业的学号，忽略空学号。";
   if(id==="fill")return v?"用 A1 的含税系数计算含税价。<br>从 A3 <b>向右填充</b>到 C3。":"用 C1 的折扣系数计算折后价。<br>从 B2 <b>向下填充</b>到 B4。";
   if(id==="outline")return v?"把“准备工作”“报名方式”“日程安排”都设为<b>一级标题</b>，再更新目录。":"把“准备工作”和“日程安排”设为一级标题。“报名方式”是前者的<b>二级标题</b>。";
   if(id==="logo")return v?"只给第 1 页的<b>左上角</b>加校徽，其他页保持原样。":"三页共用一个母版。一次设置，让每页的<b>右上角</b>都显示校徽。";
@@ -115,7 +115,7 @@ function phrase(id,v,spec){
 }
 function controls(t,spec,v,goal,help,sub){
   const sql=t.area==="database";
-  const label=sql?"运行并检查":spec.cell?"检查公式":t.id==="outline"?"检查目录":"检查结果";
+  const label=sql?"运行并检查":spec.workshop?spec.label:spec.cell?"检查公式":t.id==="outline"?"检查目录":"检查结果";
   const hint=phrase(t.id,v,spec);
   return `<article class="study-room pk-work ex-lesson" data-area="${t.area}" data-task="${t.id}" data-variant="${v}">
     ${roomHeader({area:t.area,id:t.id,title:goal,hint,task:true,sub})}
@@ -148,6 +148,31 @@ function feedbackView(t,v,spec,state,result,updated,help,wasDue){
     ${due(updated)?`<small>${icon("bookmark",15)} 通过“${updated.retry?t.other:t.title}”后，才会移出重练清单。</small>`:""}
     ${recap}`;
 }
+function resultPanel(room,{t,v,spec,submitted,result,updated,wasDue,help,target,next},again){
+  const {ok}=result;
+  const sql=t.area==="database";
+  const issue=sql?sqlMistake(t.id,v,submitted.text,result):null;
+  const title=ok?(due(updated)?"原题已改对，继续练变式":wasDue?"已从重练清单移出":"检查通过"):
+    result.title||issue?.headline||(result.secondFailed?"换一组数据再检查":"再检查一下");
+  const message=ok?spec.why:issue?.reason||result.message;
+  const output=sql&&result.data?`<details><summary>查看我的运行结果</summary>${dataTable(result.data)}</details>`:"";
+  const retry=target===v?"再试这道题":"练变式 · "+(target?t.other:t.title);
+  const completed=ok&&!due(updated)&&next;
+  const go=completed?`<a class="sheet-go" href="${taskLink(next)}">下一组 · ${esc(next.title)} ${icon("arrow",18)}</a>`:
+    `<button type="button" class="sheet-go" data-continue>${esc(retry)} ${icon("arrow",18)}</button>`;
+  const sub=due(updated)?`已保留在重练清单，答对「${esc(updated.retry?t.other:t.title)}」后移出。`:
+    `本组通过 ${updated.solved.length} / 2${sql?" · 两组数据都已通过":""}`;
+  const sheet=openSheet(room,title,`<div class="work-result">
+    <div class="sheet-explain${ok?" good":""}">${icon(ok?"ok":"bulb",20)}<span>${esc(message)}</span></div>
+    ${output}<p>${sub}</p>${go}
+    <div class="sheet-options"><a href="${help}">看相关讲义</a>${ok?`<a href="${courseURL(t.area)}">返回课程</a>`:'<button type="button" data-close>返回修改</button>'}</div>
+    ${completed?'<button type="button" data-continue>再练这组</button>':""}
+    </div>`);
+  sheet.querySelector("[data-continue]")?.addEventListener("click",()=>{
+    sheet.close();again(target);
+  });
+}
+
 function handleKey(b,spec,ctx){
   const {input}=ctx;
   let a=input.selectionStart,z=input.selectionEnd;
@@ -163,17 +188,18 @@ export function renderPractical(root,t,nav,forced){
   const list=tasks.filter(x=>x.area===t.area);
   const idx=list.indexOf(t);
   const sql=t.area==="database",spec=sql?sqlSpec(t.id,v):officeSpec(t.id,v);
+  if(["group","absent"].includes(t.id))spec.initialSQL=queryChoices(t.id,v,spec)[v?1:0].text;
   const key=answerKey(t.id,v);
   let state=draft(spec,key),locked=false;
   const goal=v?t.other:t.title,help="#/lesson/"+t.topic+"/"+t.id;
-  const sub=`${due(row)?"待重练":v?"变式":"原创"}　${idx+1} / ${list.length}　${sql?"教学库":"模拟操作"}`;
+  const sub=`${({group:"分组筛选",absent:"空值与子查询",matrix:"混合引用",hours:"数据透视表",cards:"邮件合并",sequence:"对象动画"})[t.id]||areaName(t)} · ${due(row)?"待重练":v?"原创变式":"原创"}　${idx+1} / ${list.length}`;
   nav(t.area);
   root.innerHTML=controls(t,spec,v,goal,help,sub);
   const room=root.querySelector(".pk-work"),get=q=>room.querySelector(q);
   const signal=bindRoom(room,{area:t.area,id:t.id,task:true});
   const input=get("#pk-input"),feedback=get(".pk-feedback"),check=get("[data-check]"),notice=get(".pk-notice");
   const form=get(".pk-content"),guide=get(".pk-guide"),heading=get(".room-heading");
-  const submitLabel=check.innerHTML,subtitle=get(".room-title small");
+  const submitLabel=check.innerHTML,subtitle=get(".room-kicker");
   const fields=Array.from(room.querySelectorAll("[data-field]"));
   let available=true;
   const ctx={
@@ -262,7 +288,7 @@ export function renderPractical(root,t,nav,forced){
     }
     if(b.hasAttribute("data-edit")){edit();return;}
     if(b.hasAttribute("data-clear")){
-      state={text:spec.start||"",values:spec.init?.slice()||spec.fields?.map(()=>0)||[],toc:[],extent:0,filled:false,stage:0};
+      state={text:spec.initialSQL||spec.start||"",values:spec.init?.slice()||spec.fields?.map(()=>0)||[],toc:[],extent:0,filled:false,stage:0};
       reset();ctx.history?.remember();ctx.store();return;
     }
     if(b.matches("[data-undo],[data-redo]")){ctx.history.apply(b.hasAttribute("data-undo")?-1:1);return;}
@@ -294,6 +320,19 @@ export function renderPractical(root,t,nav,forced){
     save(t,updated);nav(t.area);
     try{sessionStorage.removeItem(key);sessionStorage.removeItem("zsb.editing."+t.id);}catch{}
     const target=due(updated)?updated.retry:1-v;
+    if(spec.workshop||["group","absent","page"].includes(t.id)){
+      disable(false);check.innerHTML=submitLabel;
+      if(!result.ok)office?.showMistake?.();
+      const rest=list.slice(idx+1).concat(list.slice(0,idx));
+      const after=records();
+      const next=due(previous)||updated.solved.length===2?
+        rest.find(other=>due(after[other.id]))||rest.find(other=>(after[other.id]?.solved.length||0)<2):null;
+      resultPanel(room,{t,v,spec,submitted,result,updated,wasDue:due(previous),help,target,next},variant=>{
+        renderPractical(root,t,nav,variant);
+        seeRoom(root.querySelector(".pk-work"));
+      });
+      return;
+    }
     form.hidden=true;notice.hidden=true;heading.hidden=true;
     room.classList.add("has-result");
     subtitle.textContent=(due(updated)?"待重练":"已通过")+" · "+goal;

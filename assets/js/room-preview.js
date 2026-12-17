@@ -17,10 +17,15 @@ export function queryChoices(id,v,spec){
     case "join":return v?
       ["= NULL","IS NULL","IS NOT NULL"].map(test=>item(test,"SELECT s.sid\n"+select+"WHERE l.lid "+test)):
       ["*","l.lid","s.sid"].map(arg=>item("COUNT("+arg+")","SELECT s.sid, COUNT("+arg+")\n"+select+"GROUP BY s.sid"));
-    case "group":return [
-      item("WHERE ≥ 60",spec.start+"WHERE score >= 60\nGROUP BY cls"),
-      item("HAVING ≥ 80",spec.start+"GROUP BY cls\nHAVING AVG(score) >= 80"),
-      item(v?"WHERE > 60":"HAVING > 80",spec.start+(v?"WHERE score > 60\nGROUP BY cls":"GROUP BY cls\nHAVING AVG(score) > 80"))
+    case "group":return groupOptions(v).map(({before,strict,threshold})=>{
+      const part=before?"WHERE":"HAVING",op=strict?">":">=";
+      const sql=before?"WHERE score "+op+" "+threshold+"\nGROUP BY cls":"GROUP BY cls\nHAVING AVG(score) "+op+" "+threshold;
+      return item(part+(strict?" > ":" ≥ ")+threshold,spec.start+sql);
+    });
+    case "absent":return [
+      item("NOT IN",spec.start+"s.id NOT IN (\n  SELECT id FROM Work )"),
+      item("NOT EXISTS",spec.start+"NOT EXISTS (\n  SELECT 1 FROM Work w\n  WHERE w.id = s.id )"),
+      item("EXISTS",spec.start+"EXISTS (\n  SELECT 1 FROM Work w\n  WHERE w.id = s.id )")
     ];
     case "above":return [">","<",v?"<=":">="].map((op,i)=>item(["高于","低于",v?"不高于":"不低于"][i],
       "SELECT sid, score\nFROM Exam\nWHERE score "+op+" (\n  SELECT AVG(score) FROM Exam\n)"));
@@ -33,7 +38,7 @@ export function queryChoices(id,v,spec){
   }
 }
 const normalized=text=>text.trim().replace(/;$/,"").replace(/\s+/g," ").replace(/\s*([.=*><+(),])\s*/g,"$1").toUpperCase();
-function matchChoice(options,spec,text){
+export function matchChoice(options,spec,text){
   const k=normalized(text);
   if(!k||k===normalized(spec.start))return -1;
   const index=options.findIndex(option=>normalized(option.text)===k);
@@ -81,15 +86,24 @@ function gradePlot(rows,choice,v){
   return {result,html:`<div class="score-head">全表平均分 <b>${mean} 分</b></div><div class="query-bars${rows.length>4?" compact":""}">${bars}<span style="bottom:${mean}%">${mean}</span></div>
     <div class="preview-info" role="status">${info}${hint}</div>`};
 }
+export function groupOptions(v){
+  return [[true,false],[false,false],[!!v,true],[!v,true]].map(([before,strict])=>({before,strict,threshold:v?60:80}));
+}
+export function groupRows(rows,choice,v){
+  const {before,strict,threshold}=groupOptions(v)[choice]||{before:false};
+  const include=n=>choice<0||(strict?n>threshold:n>=threshold);
+  return [...new Set(rows.map(r=>r[1]))].map(cls=>{
+    const marks=rows.filter(r=>r[1]===cls).map(r=>r[2]);
+    const considered=marks.filter(n=>!before||include(n));
+    const avg=considered.length?considered.reduce((s,n)=>s+n,0)/considered.length:null;
+    return {cls,marks,considered,avg,kept:avg!==null&&(before||include(avg))};
+  });
+}
 function grouped(rows,choice,v){
-  const before=choice===0||choice===2&&v;
+  const before=groupOptions(v)[choice]?.before;
   const result=[];
-  const detail=[...new Set(rows.map(r=>r[1]))].map(cls=>{
-    const scores=rows.filter(r=>r[1]===cls).map(r=>r[2]);
-    const keep=x=>!before||x>60||x===60&&choice===0;
-    const active=scores.filter(keep);
-    const avg=active.length?active.reduce((s,x)=>s+x,0)/active.length:null;
-    const remove=avg===null||!before&&choice>=0&&(avg<80||choice===2&&avg===80);
+  const detail=groupRows(rows,choice,v).map(({cls,marks:scores,considered,avg,kept})=>{
+    const keep=x=>considered.includes(x),remove=!kept;
     if(!remove)result.push([cls,avg]);
     return `<div class="${remove?"omit":""}"><b>${cls}</b><span>${scores.map(s=>keep(s)?"<b>"+s+"</b>":"<del>"+s+"</del>").join("")}</span><b>${avg===null?"<small>无记录</small>":avg+(remove?"<small> 排除</small>":"")}</b></div>`;
   }).join("");
@@ -124,17 +138,47 @@ function stockPreview(spec,choice,v){
 function definition(spec,choice){
   return dataTable({columns:["字段","类型","主键"],rows:spec.fields.map((name,i)=>[name,"INT",choice<0?"待选择":choice===i?"是":"—"])},undefined,undefined,"表结构预览");
 }
-const titles={join:"左连接",above:"成绩分布",group:"按班级分组",update:"库存预览",create:"表结构",view:"视图筛选"};
+function gradeChart(rows,choice,v){
+  if(choice<0||rows.length>6)return grouped(rows,choice,v).html;
+  const {before,strict,threshold:t}=groupOptions(v)[choice];
+  const groups=groupRows(rows,choice,v);
+  const kept=groups.filter(r=>r.kept).length;
+  return `<div class="chart" style="--ref:${t}%" role="group" aria-label="均分与筛选结果">
+    <div class="scale"><i>${t}</i><i>${t/2}</i><i>0</i></div>
+    <div class="plot"><span class="axis"></span><span class="threshold"></span>
+    ${groups.map(({cls,avg,kept})=>`<button type="button" class="colButton" data-view-all aria-label="${cls} 班，均分 ${avg??"无记录"}，${kept?"保留":"排除"}，查看原始成绩">
+      <span class="pillar ${kept?"":"discard"}" style="height:${avg??0}%"><b>${avg??"—"}</b></span><span class="xlabel">${cls} 班</span></button>`).join("")}
+    </div></div>
+    <div class="chartKey"><span><i></i>保留 ${kept} 班</span><span><i></i>排除 ${groups.length-kept} 班</span><span class="op">${before?"成绩":"均分"} ${strict?"&gt;":"≥"} ${t}</span></div>`;
+}
+function submissionPreview(tables,choice){
+  const ids=tables[1].rows.map(r=>r[0]);
+  const rows=tables[0].rows.map(([id])=>{
+    const has=ids.includes(id);
+    const unknown=choice===0&&!has&&ids.includes(null);
+    const keep=choice===2?has:!has&&!unknown;
+    return [id,has?"已提交":"无匹配",choice<0?"待运行":unknown?"未知 · 排除":keep?"保留":"排除"];
+  });
+  return `<div class="recordBand">Work.id ${ids.map(id=>`<code>${esc(id)}</code>`).join("")}</div>`+
+    dataTable({columns:["Stu.id","匹配记录","筛选结果"],rows});
+}
+function groupKeys(){
+  const pair=(key,labels)=>`<div class="seg ${key==="before"?"codepick":"compare"}" role="group" aria-label="${key==="before"?"筛选时机":"比较条件"}">${labels.map((label,i)=>`<button type="button" data-part="${key}" data-value="${i}" aria-pressed="false">${label}</button>`).join("")}</div>`;
+  return `<div class="reader-ui"><div class="sqlKeys">${pair("before",["HAVING","WHERE"])}${pair("strict",["≥","&gt;"])}</div></div><small class="query-tip"></small>`;
+}
+
+const titles={absent:"作业提交记录",join:"左连接",above:"成绩分布",group:"均分预览",update:"库存预览",create:"表结构",view:"视图筛选"};
 export function previewShell(id,v,spec){
   const sample=spec.tables.length?actionButton("data-view-all","查看原始样表","expand"):"";
   const toggle=id==="join"?'<button type="button" data-next-person>换个学号 '+icon("rotate",16)+'</button>':
     (["group","above","view"].includes(id)||v&&id==="update")?'<button type="button" data-edge aria-pressed="false">试试临界值</button>':"";
   return `<section class="room-card query-preview" aria-label="条件图解">
     ${cardTitle(titles[id],'<span class="room-tools">'+toggle+sample+'</span>',id==="join"?"link":"table")}
-    <div class="query-scene"></div>
+    <div class="query-scene${["group","absent"].includes(id)?" reader-ui":""}"></div>
     </section>`;
 }
 export function choiceBar(id,v,spec){
+  if(id==="group")return groupKeys();
   return `<div class="query-options lab-choices" role="group" aria-label="选择条件并写入示例语句">${queryChoices(id,v,spec).map((q,i)=>`<button type="button" data-query="${i}" aria-pressed="false">${esc(q.label)}</button>`).join("")}</div>
     <small class="query-tip">点选条件写入示例，也可以直接编辑。</small>`;
 }
@@ -148,6 +192,14 @@ export function bindPreview(room,id,v,spec,ctx){
   function draw(){
     const choice=matchChoice(options,spec,ctx.state.text);
     const linked=choice!==-2;
+    if(id==="group"){
+      const current=groupOptions(v)[choice];
+      for(const b of room.querySelectorAll("[data-part]")){
+        b.disabled=!linked;
+        b.setAttribute("aria-pressed",String(Number(b.dataset.value)===Number(current?.[b.dataset.part])));
+      }
+    }
+    if(id==="absent")wrapper.innerHTML=submissionPreview(spec.tables,choice);
     for(const b of room.querySelectorAll("[data-query]")){
       b.setAttribute("aria-pressed",String(choice===Number(b.dataset.query)));
       b.disabled=!linked;
@@ -165,7 +217,8 @@ export function bindPreview(room,id,v,spec,ctx){
       zoom.setAttribute("aria-label",label);
       zoom.title=label;
     }
-    if(["group","above","view"].includes(id))wrapper.innerHTML=scorePreview(id,v,sample().tables[0].rows,choice).html;
+    if(id==="group")wrapper.innerHTML=gradeChart(sample().tables[0].rows,choice,v);
+    if(["above","view"].includes(id))wrapper.innerHTML=scorePreview(id,v,sample().tables[0].rows,choice).html;
     if(id==="update")wrapper.innerHTML=stockPreview(sample(),choice,v);
     if(id==="create")wrapper.innerHTML=definition(spec,choice);
     if(focus!=null)get('[data-person="'+focus+'"]')?.focus({preventScroll:true});
@@ -174,6 +227,15 @@ export function bindPreview(room,id,v,spec,ctx){
     if(b.hasAttribute("data-person"))student=Number(b.dataset.person);
     else if(b.hasAttribute("data-next-person"))student=(student+1)%students.length;
     else if(b.hasAttribute("data-edge"))edge=!edge;
+    else if(b.hasAttribute("data-part")){
+      const phases=groupOptions(v);
+      const choice=matchChoice(options,spec,ctx.state.text);
+      if(choice===-2)return;
+      const next={...(phases[choice]||phases[0]),[b.dataset.part]:b.dataset.value==="1"};
+      const i=phases.findIndex(x=>x.strict===next.strict&&x.before===next.before);
+      if(choice!==i)ctx.replace(options[i].text,0,ctx.input.value.length);
+      return;
+    }
     else if(b.hasAttribute("data-query")){
       const text=chooseQuery(id,v,spec,ctx.state.text,Number(b.dataset.query));
       if(text===null)return;

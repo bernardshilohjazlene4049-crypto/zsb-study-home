@@ -727,14 +727,16 @@ export async function mount(shell) {
   }
   reader.append(toggle,font,el("a",{href:base+"study/exam.html#/course/"+subjectId,text:"本课讲练　›"}));
   const examples = {
-    math: [["calculus","切线斜率"],["limit","极限与连续"],["partial","偏导数"]],
-    c_language: [["loop","循环跟踪"],["divide","类型转换"],["array","指针偏移"]],
-    english: [["clause","定语从句"],["reading","阅读定位"],["notice","通知写作"]],
-    computer_basics: [["bits","二进制"],["system","快捷方式"],["word","打印范围"]],
-    network: [["subnet","子网划分"],["layers","协议分层"],["protocol","访问网站"]],
-    web_design: [["box","盒模型"],["paths","相对路径"],["form","表单"]]
+    math: [["wave","定积分"],["tangent","切线斜率"],["limit","极限与连续"],["partial","偏导数"]],
+    c_language: [["offset","指针步长"],["loop","循环跟踪"],["divide","类型转换"],["array","指针偏移"]],
+    english: [["relative","关系词"],["clause","定语从句"],["reading","阅读定位"],["notice","通知写作"]],
+    computer_basics: [["unsigned","位权"],["bits","二进制"],["system","快捷方式"],["word","打印范围"]],
+    network: [["prefix","地址块"],["subnet","子网划分"],["layers","协议分层"],["protocol","访问网站"]],
+    web_design: [["flex","弹性布局"],["box","盒模型"],["paths","相对路径"],["form","表单"]]
   }[subjectId];
-  sk.bar.after(reader);
+  const settings=el("details",{class:"lx-settings"});
+  settings.append(el("summary",{text:"阅读设置与互动讲义"}),reader);
+  sk.bar.after(settings);
   if (examples) reader.after(el("nav", { class: "lesson-examples", "aria-label": "同科互动讲义" }, [
     el("span", { text: "同科互动" }),
     ...examples.map(([id,text]) => el("a", { text, href: base+"study/exam.html#/lesson/"+id }))

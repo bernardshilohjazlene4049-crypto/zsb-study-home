@@ -4,7 +4,7 @@ import {previewShell,choiceBar} from "./room-preview.js";
 export {joinRows,queryChoices,chooseQuery} from "./room-preview.js";
 
 const fields={sid:"学号",cls:"班级",score:"成绩",lid:"借阅编号",stock:"库存",id:"书号",room:"教室"};
-const token=/\b(?:SELECT|FROM|AS|WHERE|GROUP|BY|HAVING|ORDER|ASC|DESC|IS|NULL|NOT|AND|OR|ON|LEFT|JOIN|INNER|OUTER|CREATE|VIEW|TABLE|INT|INTEGER|PRIMARY|KEY|UPDATE|SET|DISTINCT|IN|AVG|COUNT|SUM|MAX|MIN)\b|\b\d+(?:\.\d+)?\b|'[^']*'/gi;
+const token=/\b(?:SELECT|FROM|AS|WHERE|GROUP|BY|HAVING|ORDER|ASC|DESC|IS|NULL|NOT|AND|OR|ON|LEFT|JOIN|INNER|OUTER|CREATE|VIEW|TABLE|INT|INTEGER|PRIMARY|KEY|UPDATE|SET|DISTINCT|EXISTS|IN|AVG|COUNT|SUM|MAX|MIN)\b|\b\d+(?:\.\d+)?\b|'[^']*'/gi;
 const sqlColor=text=>{
   let html="",start=0;
   for(const found of text.matchAll(token)){
@@ -25,7 +25,7 @@ export function sqlListing(text,mark){
 }
 export function sqlExamples(spec,expand=true){
   return spec.tables.map((t,i)=>{
-    const label=name=>`${esc(name)}<span> · ${esc(fields[name])}</span>`;
+    const label=name=>`${esc(name)}<span> · ${esc(["Stu","Work"].includes(t.name)?"学号":fields[name])}</span>`;
     const head=name=>expand?`<button type="button" data-insert="${esc(name)}" aria-label="插入字段 ${esc(name)}">${label(name)}</button>`:label(name);
     const tools=expand?`<span class="room-tools"><small>${t.rows.length} 条记录</small>${actionButton('data-expand="'+i+'"',"放大 "+t.name,"expand")}</span>`:"";
     return `<section class="room-card sql-table">${cardTitle(esc(t.name),tools,"table")}
@@ -89,6 +89,11 @@ export function sqlMistake(id,v,text,result){
     const before=text.slice(0,pos),line=before.split("\n").length-1,start=before.length-before.lastIndexOf("\n")-1;
     return {headline,reason,line,start,end:start+match[1].length};
   };
+  if(id==="absent"&&rows){
+    if(!v)return find(/\b(NOT IN)\b/i,"提交名单含有 NULL。未匹配的学号与 NULL 比较得到未知，WHERE 只保留真值。用 NOT EXISTS 检查有无匹配行。","空值让未提交的学生消失了")||
+      find(/\b(EXISTS)\b/i,"EXISTS 保留有匹配记录的学生。要找没提交的人，需要反过来判断。","找反了提交状态");
+    return find(/\b(NOT)\s+(?:IN|EXISTS)\b/i,"本题要找已提交的学生。逐个检查是否存在匹配记录，同一位学生只返回一次。","要保留已提交的学生");
+  }
   if(id==="group"&&!v){
     const wrongStage=find(/\b(WHERE)\s+AVG\s*\(/i,"WHERE 逐行筛选时还没有班级均分。先按 cls 分组，再用 HAVING 对均分设条件。","筛选位置提前了");
     if(wrongStage)return wrongStage;

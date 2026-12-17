@@ -349,9 +349,9 @@ function setReveal(b,on){b.classList.toggle('is-revealed',on);b.setAttribute('ar
 answers.forEach(b=>b.addEventListener('click',()=>{setReveal(b,!b.classList.contains('is-revealed'));updateProgress()}));
 $('#revealAll').addEventListener('click',()=>{answers.forEach(b=>setReveal(b,true));updateProgress()});
 $('#resetAnswers').addEventListener('click',()=>{answers.forEach(b=>setReveal(b,false));updateProgress()});
-$$('[data-chapter]').forEach(b=>b.addEventListener('click',()=>{
+$$('[data-chapter]').forEach(b=>b.addEventListener('click',event=>{
  const id=b.dataset.chapter;$$('[data-chapter]').forEach(x=>x.classList.toggle('is-active',x===b));$$('.mind-section').forEach(x=>x.hidden=x.id!==`mind-${id}`);
- if(window.innerWidth<980){$('.map-stage').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+ if(event.isTrusted&&window.innerWidth<980){$('.map-stage').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 }));
 $$('.branch-toggle').forEach(b=>b.addEventListener('click',()=>{const li=b.closest('li'),closed=li.classList.toggle('is-collapsed');b.textContent=closed?'+':'−';b.setAttribute('aria-expanded',closed?'false':'true');b.setAttribute('aria-label',closed?'展开分支':'收起分支')}));
 updateProgress();
