@@ -9,7 +9,7 @@ import {
   nextProgress,
   scheduleReview
 } from "../assets/js/features/mistake-rules.js";
-import { partitionById, validateBundle } from "../assets/js/core/backup.js";
+import { partitionById, validateBundle, readLocalLearning, restoreLocalLearning, wipeLocalLearningData } from "../assets/js/core/backup.js";
 import { publicAnchor } from "../assets/js/features/catalog.js";
 
 const sampleQuestion = {
@@ -133,6 +133,26 @@ test("import skips duplicate attempt ids", () => {
 
 test("newer backup versions are rejected", () => {
   assert.throws(() => validateBundle({ schema_version: 99, stores: {} }), /比当前页面新/);
+});
+
+test("local practical progress and favorites are included without external service settings", () => {
+  const values = {
+    "zsb.exam.07.practical.v1": JSON.stringify({ matrix: { solved: [0], tried: [0, 1] } }),
+    "zsb.reader.favorites.v1": JSON.stringify(["task/matrix"]),
+    "zsb.ui.tutorApiBase": "https://should-not-export.example"
+  };
+  const storage = {
+    getItem(key) { return values[key] ?? null; },
+    setItem(key, value) { values[key] = value; }
+  };
+  const exported = readLocalLearning(storage);
+  assert.ok(exported["zsb.exam.07.practical.v1"]);
+  assert.ok(exported["zsb.reader.favorites.v1"]);
+  assert.equal(exported["zsb.ui.tutorApiBase"], undefined);
+  values["zsb.exam.07.practical.v1"] = JSON.stringify({ matrix: { solved: [1], tried: [1] } });
+  restoreLocalLearning(exported, storage);
+  assert.deepEqual(JSON.parse(values["zsb.exam.07.practical.v1"]).matrix.solved, [1]);
+  assert.deepEqual(JSON.parse(values["zsb.reader.favorites.v1"]), ["task/matrix"]);
 });
 
 test("unverified anchors do not keep a timestamp", () => {
