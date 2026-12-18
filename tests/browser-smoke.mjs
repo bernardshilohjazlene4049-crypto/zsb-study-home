@@ -59,7 +59,7 @@ class Page {
   }
 
   async text() {
-    return this.eval("document.body.innerText");
+    return this.eval('document.body?.innerText || ""');
   }
 
   async waitFor(snippet, timeout = 10000) {
@@ -135,12 +135,13 @@ try {
     return status;
   }
 
-  await openOld("index.html", "学习工作台");
+  await openOld("index.html", "我的课程");
+  check("首页能进入专项实操", await page.eval(`!!document.querySelector('a[href*="#/task/group"]') && !!document.querySelector('a[href*="#/task/matrix"]')`));
   check("首页仍有高等数学卡片", (await page.text()).includes("高等数学"));
   check("首页仍有网页设计卡片", (await page.text()).includes("网页设计"));
   await openOld("gs/index.html", "高等数学");
-  await openOld("jsj/index.html", "计算机基础");
-  await openOld("c/index.html", "C语言");
+  await openOld("jsj/index.html", "计算机应用基础");
+  await openOld("c/index.html", "C 语言");
   await openOld("yy/index.html", "英语");
   await openOld("wy/index.html", "网页设计");
 
@@ -150,9 +151,14 @@ try {
   check("工作台显示七科", (await page.text()).includes("七科 · 7"));
 
   await page.goto(`${base}/study/index.html#/subject/database`);
-  await page.waitFor("暂无科目页");
+  await page.waitFor("进入数据库课程");
   const dbHtml = await page.eval("document.body.innerHTML");
-  check("数据库页没有失效链接", !dbHtml.includes('href="null"') && (await page.text()).includes("还没有章节"));
+  check("数据库页没有失效链接", !dbHtml.includes('href="null"') && !(await page.text()).includes("还没有章节"));
+  check("数据库课程和实操链接保留站点子路径", await page.eval(`["course/database","task/group","task/join"].every(route =>
+    [...document.querySelectorAll("main a")].some(a => a.href === new URL("exam.html#/"+route, location.href).href))`));
+  await page.click("进入数据库课程");
+  await page.waitFor("SQL 实操");
+  check("旧学习工具可打开数据库课程", await page.eval(`location.pathname.endsWith("/study/exam.html") && location.hash === "#/course/database"`));
 
   await page.goto(`${base}/study/index.html#/subject/web_design`);
   await page.waitFor("打开原科目页");
@@ -167,16 +173,23 @@ try {
   check("搜索洛必达命中已有视频标题", (await page.text()).includes("两个重要极限"));
 
   await page.goto(`${base}/study/index.html#/topic/c.identifier_sample`);
-  await page.waitFor("待添加");
-  check("没有视频的知识点显示待添加", (await page.text()).includes("待添加"));
+  await page.waitFor("标识符命名规则");
+  check("旧标识符地址解析到新讲义", await page.eval(`document.querySelector(".wb-topic__open")?.href.includes("c/notes.html#")`));
+  check("没有视频的知识点不挂空播放器", await page.eval(`!document.querySelector("video")`));
 
   await page.goto(`${base}/study/index.html#/topic/math.domain`);
   await page.waitFor("暂无定位");
   const videoSrc = await page.eval(`document.querySelector("video")?.getAttribute("src") || ""`);
   const hasStart = await page.eval(`!!document.querySelector("video")?.getAttribute("src")?.includes("#t=")`);
-  check("定义域视频使用恢复的已有讲解文件", videoSrc.includes("kd1-domain.mp4"));
+  check("定义域播放器使用资源目录中的讲解文件", videoSrc.endsWith("/gs/videos/1.mp4"));
+  check("定义域正课和考点讲解视频均可读取", await page.eval(`(async()=>{
+    const urls=[document.querySelector("video").src,new URL("../gs/gs1/kdvideos/kd1-domain.mp4",location.href)];
+    return (await Promise.all(urls.map(url=>fetch(url,{method:"HEAD"})))).every(r=>r.ok&&r.headers.get("content-type")?.startsWith("video/")&&Number(r.headers.get("content-length"))>0);
+  })()`));
   check("视频地址不是站点根绝对路径", !videoSrc.startsWith("/gs"));
   check("未写入虚构的时间锚", hasStart === false && (await page.text()).includes("暂无定位"));
+  await page.eval(`document.querySelector("#wb-tab-map").click()`);
+  await page.waitFor("思维导图");
   check("导图含定义域", (await page.eval(`document.querySelector("svg.mindmap")?.textContent || ""`)).includes("定义域"));
   const jumped = await page.eval(`(() => {
     const text = [...document.querySelectorAll("svg.mindmap text")].find((node) => node.textContent.includes("函数性质"));
@@ -203,10 +216,11 @@ try {
   check("答错进入错题说明", firstText.includes("错题档案"));
 
   await page.goto(`${base}/study/index.html#/mistakes`);
-  await page.waitFor("示例 · 1");
-  check("错题本把示例单独列出", (await page.text()).includes("示例 · 1"));
-
-  await page.click("重练");
+  await page.waitFor("示例题错题（1）");
+  check("错题本把示例单独列出", (await page.text()).includes("示例题错题（1）"));
+  await page.click("示例题错题（1）");
+  check("该示例题可从错题本重练", await page.eval(`!!document.querySelector('.mk-sample[open] a[href*="q_sample_math_domain_001?mode=retry"]')`));
+  await page.eval(`document.querySelector('.mk-sample[open] a[href*="q_sample_math_domain_001?mode=retry"]').click()`);
   await page.waitFor("重练开始前不显示上次答案");
   const retryHtml = await page.eval("document.body.innerHTML");
   check("重练作答前不显示解析", !retryHtml.includes("对任意实数都有定义"));
@@ -245,11 +259,15 @@ try {
   check("答错与答对但不理解分开记录", stored.firstCategory === "wrong" && stored.category === "not_understood");
 
   await page.goto(`${base}/study/index.html#/topic/math.domain`);
+  await page.waitFor("暂无定位");
+  await page.eval(`document.querySelector("#wb-tab-notes").click()`);
   await page.waitFor("保存笔记");
   await page.eval(`document.querySelector("textarea[name=body]").value = "浏览器验收笔记"`);
   await page.click("保存笔记");
   await page.waitFor("上次保存");
   await page.send("Page.reload", { ignoreCache: true });
+  await page.waitFor("暂无定位");
+  await page.eval(`document.querySelector("#wb-tab-notes").click()`);
   await page.waitFor("上次保存");
   const noteBody = await page.eval(`document.querySelector("textarea[name=body]")?.value || ""`);
   check("刷新后笔记还在", noteBody.includes("浏览器验收笔记"));

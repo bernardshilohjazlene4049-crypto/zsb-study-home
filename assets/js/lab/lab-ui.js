@@ -477,6 +477,9 @@ export function mountCodeLab() {
     : "c";
 
   const sqlEngine = new SqlEngine();
+  // 切换标签不能重放 INSERT / UPDATE 等会修改示例库的语句。
+  let sqlSnapshot = null;
+  let restoredSql = false;
   const state = {
     c: { code: TEMPLATES.c[0].code, stdin: TEMPLATES.c[0].stdin || "", tplId: TEMPLATES.c[0].id },
     html: { code: TEMPLATES.html[0].code, tplId: TEMPLATES.html[0].id, live: true, mobilePreview: false },
@@ -487,7 +490,11 @@ export function mountCodeLab() {
   for (const lang of ["c", "html", "sql"]) {
     try {
       const saved = localStorage.getItem(STORAGE_PREFIX + lang);
-      if (saved) state[lang].code = saved;
+      if (saved !== null) state[lang].code = saved;
+      if (lang === "sql" && saved !== null && !TEMPLATES.sql.some(t => t.code === saved)) restoredSql = true;
+      const template = localStorage.getItem(STORAGE_PREFIX + lang + "_tpl");
+      state[lang].tplId = TEMPLATES[lang].find(t => t.id === template)?.id ||
+        TEMPLATES[lang].find(t => t.code === saved)?.id || state[lang].tplId;
       if (lang === "c") {
         const savedIn = localStorage.getItem(STORAGE_PREFIX + "c_stdin");
         if (savedIn !== null) state.c.stdin = savedIn;
@@ -533,17 +540,49 @@ export function mountCodeLab() {
   const mobileTabOut = document.getElementById("lab-mtab-out");
   const backToCodeBtn = document.getElementById("lab-back-code");
 
-  function setMobilePane(pane) {
+  const phone = matchMedia("(max-width: 760px)");
+  const browser = document.getElementById("table-browser");
+  const notice = document.getElementById("lab-notice");
+  const examples = document.getElementById("lab-choose");
+  const codeLabel = document.getElementById("lab-code-label");
+  const currentLesson = document.getElementById("lab-course");
+  const tell = (text) => {notice.textContent=text; notice.hidden=!text;};
+  examples.addEventListener("click",()=>{
+    setMobilePane("code");
+    tplSelect.scrollIntoView({block:"center",behavior:"instant"});
+    tplSelect.focus({preventScroll:true});
+    try { tplSelect.showPicker?.(); } catch { /* 已聚焦，系统选择器也能直接触发。 */ }
+  });
+  let liveTimer = 0;
+  const saveDraft = () => {
+    state[activeLang].code = editor.value;
+    if (activeLang === "c") state.c.stdin = stdinInput.value;
+    try {
+      localStorage.setItem(STORAGE_PREFIX + activeLang, editor.value);
+      localStorage.setItem(STORAGE_PREFIX + activeLang + "_tpl",tplSelect.value);
+      if (activeLang === "c") localStorage.setItem(STORAGE_PREFIX + "c_stdin",stdinInput.value);
+    } catch { tell("浏览器未保存草稿，请先复制代码再离开。"); }
+  };
+  stdinInput.addEventListener("input",saveDraft);
+  function setMobilePane(pane, align = false) {
     if (!labGrid) return;
     labGrid.setAttribute("data-mobile-pane", pane);
     mobileTabCode?.classList.toggle("is-on", pane === "code");
     mobileTabCode?.setAttribute("aria-selected", String(pane === "code"));
     mobileTabOut?.classList.toggle("is-on", pane === "output");
     mobileTabOut?.setAttribute("aria-selected", String(pane === "output"));
+    if(align && phone.matches) {
+      if (pane === "output") editor.blur();
+      requestAnimationFrame(() => {
+        const tab = pane === "output" ? mobileTabOut : mobileTabCode;
+        tab.focus({preventScroll:true});
+        tab.parentElement.scrollIntoView({block:"start", behavior:"instant"});
+      });
+    }
   }
   mobileTabCode?.addEventListener("click", () => setMobilePane("code"));
   mobileTabOut?.addEventListener("click", () => setMobilePane("output"));
-  backToCodeBtn?.addEventListener("click", () => setMobilePane("code"));
+  backToCodeBtn?.addEventListener("click", () => setMobilePane("code", true));
 
   function renderSymBar() {
     if (!symBar) return;
@@ -576,6 +615,7 @@ export function mountCodeLab() {
   }
 
   function renderSqlSchema() {
+    browser.hidden = activeLang !== "sql";
     if (activeLang !== "sql") {
       sqlSchemaWrap.hidden = true;
       return;
@@ -592,26 +632,31 @@ export function mountCodeLab() {
         item.rowCount !== null ? el("span", { text: `${item.rowCount} 行` }) : el("span", { text: "视图" })
       ]);
       btn.addEventListener("click", () => {
-        editor.value = `SELECT * FROM ${item.name};`;
-        state.sql.code = editor.value;
-        syncGutter();
-        runActive();
+        // 预览整表只更新结果。保留正在编辑的语句、光标和草稿。
+        showSql(`SELECT * FROM ${item.name};`);
+        statusEl.textContent = "查看 " + item.name + " 表 · 编辑器中的语句未执行";
+        browser.open=false;
+        setMobilePane("output",true);
       });
-      return btn;
+      return el("div",{class:"lab-table-entry"},[
+        btn,el("span",{text:item.columns.map(c=>c.name+(c.pk?" *":"")).join(" · ") || "视图"})
+      ]);
     });
     const resetDbBtn = el("button", {
       type: "button",
       class: "sh-btn lab-mini-btn",
       onclick: () => {
         sqlEngine.reset();
+        sqlSnapshot = null;
+        outBody.replaceChildren(el("p", { class:"lab-empty-note", text:"示例库已重置。运行语句可重新查看结果。" }));
         renderSqlSchema();
         statusEl.textContent = "✓ 已重置为初始教务四表（Dept / Student / Course / SC）";
       },
-      text: "↺ 重置示例库"
+      text: "重置示例库"
     });
     sqlSchemaWrap.replaceChildren(
       el("div", { class: "lab-schema-head" }, [
-        el("span", { class: "lab-schema-label", text: "当前数据库表（点击表名查看全表，悬停看字段）：" }),
+        el("span", { class: "lab-schema-label", text: "点击表名预览，* 为主键" }),
         resetDbBtn
       ]),
       el("div", { class: "lab-schema-list" }, chips)
@@ -659,7 +704,8 @@ export function mountCodeLab() {
 
   function runActive() {
     const code = editor.value;
-    try { localStorage.setItem(STORAGE_PREFIX + activeLang, code); } catch { /* ignore */ }
+    clearTimeout(liveTimer);
+    saveDraft();
 
     if (activeLang === "c") {
       state.c.stdin = stdinInput.value;
@@ -689,7 +735,10 @@ export function mountCodeLab() {
       return;
     }
 
-    if (activeLang === "sql") {
+    if (activeLang === "sql") showSql(code);
+  }
+
+  function showSql(code) {
       const res = sqlEngine.execute(code);
       renderSqlSchema();
       if (!res.ok) {
@@ -725,7 +774,6 @@ export function mountCodeLab() {
       });
       outBody.replaceChildren(...blocks);
       statusEl.textContent = `✓ 执行完成（共 ${res.results.length} 条语句 · ${res.ms} ms）`;
-    }
   }
 
   function renderOutTools() {
@@ -737,7 +785,7 @@ export function mountCodeLab() {
           state.html.live = !state.html.live;
           renderOutTools();
         },
-        text: state.html.live ? "⚡ 实时预览：开" : "⚡ 实时预览：关"
+        text: state.html.live ? "实时预览开" : "实时预览关"
       });
       const vpBtn = el("button", {
         type: "button",
@@ -747,18 +795,27 @@ export function mountCodeLab() {
           renderOutTools();
           runHtmlPreview();
         },
-        text: state.html.mobilePreview ? "📱 手机 390px" : "💻 桌面宽屏"
+        text: state.html.mobilePreview ? "手机宽度" : "自适应"
       });
       outTools.replaceChildren(liveBtn, vpBtn);
     } else if (activeLang === "c") {
-      outTools.replaceChildren(el("span", { class: "lab-out-badge", text: "纯本地解释执行 · 离线可用" }));
+      outTools.replaceChildren(el("span", { class: "lab-out-badge", text: "本地运行" }));
     } else {
-      outTools.replaceChildren(el("span", { class: "lab-out-badge", text: "兼容 SQL Server 语法 · 教务四表" }));
+      outTools.replaceChildren(el("span", { class: "lab-out-badge", text: "教务示例库" }));
     }
   }
 
-  function switchLang(lang) {
+  function switchLang(lang, initial = false) {
+    if (!initial && activeLang === lang) return;
+    if (!initial && activeLang === "sql") {
+      sqlSnapshot = { nodes:[...outBody.childNodes], status:statusEl.textContent, top:outBody.scrollTop, left:outBody.scrollLeft };
+    }
+    clearTimeout(liveTimer);
     activeLang = lang;
+    root.dataset.lang=lang;
+    browser.open=false;
+    codeLabel.textContent = {c:"C 语言", html:"HTML", sql:"SQL"}[lang];
+    currentLesson.href="exam.html#/lesson/"+({c:"array",html:"box",sql:"group"})[lang];
     for (const tab of langTabs) {
       const on = tab.dataset.labLang === lang;
       tab.classList.toggle("is-on", on);
@@ -775,18 +832,25 @@ export function mountCodeLab() {
     stdinWrap.hidden = lang !== "c";
     if (lang === "c") stdinInput.value = state.c.stdin;
 
-    outHeadTitle.textContent = lang === "c" ? "控制台输出（stdout）" : lang === "html" ? "网页实时预览" : "SQL 查询结果集";
-    langHint.textContent = lang === "c"
-      ? "支持 C 第 1–9 章全语法：#define、printf/scanf、一维/二维数组、函数递归、static、指针与二维数组 8 大公式（Ctrl+Enter 运行）"
-      : lang === "html"
-        ? "紧扣专升本网页设计考纲：支持 HTML5 标签、表单表格与 CSS3 盒模型/选择器/浮动定位/Flex 实时预览（Ctrl+Enter 刷新）"
-        : "内置 Student / Course / SC / Dept 教务四表，支持 SELECT/TOP/JOIN/GROUP BY/HAVING/子查询/LIKE/建表增删改/视图（Ctrl+Enter 运行）";
-
+    outHeadTitle.textContent = lang === "c" ? "运行结果" : lang === "html" ? "网页预览" : "查询结果";
+    langHint.textContent = {
+      c:"本地解释器适合练习输入输出、数组、函数、递归和指针。若使用不支持的语法，请改用完整的 C 编译器。",
+      html:"在独立预览区运行 HTML、CSS 和 JavaScript，可切换预览宽度。引用外部资源仍需联网。",
+      sql:"本机教务示例库包含 Student、Course、SC 和 Dept 四张表，供练习分组、连接和子查询。刷新后示例库恢复初始数据。"
+    }[lang];
     renderOutTools();
     renderSqlSchema();
     renderSymBar();
     setMobilePane("code");
-    runActive();
+    if (lang === "sql" && sqlSnapshot) {
+      outBody.replaceChildren(...sqlSnapshot.nodes);
+      outBody.scrollTop = sqlSnapshot.top;
+      outBody.scrollLeft = sqlSnapshot.left;
+      statusEl.textContent = sqlSnapshot.status;
+    } else if (lang === "sql" && restoredSql && !(initial && autoRun)) {
+      outBody.replaceChildren(el("p", { class:"lab-empty-note", text:"已恢复 SQL 草稿。请确认语句后再运行。" }));
+      statusEl.textContent = "示例库已恢复初始数据";
+    } else runActive();
   }
 
   // 事件绑定
@@ -809,13 +873,14 @@ export function mountCodeLab() {
       stdinInput.value = state.c.stdin;
     }
     syncGutter();
+    setMobilePane("code");
     runActive();
   });
 
   runBtn.addEventListener("click", () => {
     runActive();
     if (typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches) {
-      setMobilePane("output");
+      setMobilePane("output",true);
     }
   });
 
@@ -838,13 +903,17 @@ export function mountCodeLab() {
       const prev = copyBtn.textContent;
       copyBtn.textContent = "✓ 已复制";
       setTimeout(() => { copyBtn.textContent = prev; }, 1400);
-    } catch { /* ignore */ }
+    } catch {
+      setMobilePane("code");
+      editor.focus();editor.select();
+      tell("无法自动复制，已选中全部代码，请用系统菜单复制。");
+    }
   });
 
-  let liveTimer = 0;
   editor.addEventListener("input", () => {
     syncGutter();
-    state[activeLang].code = editor.value;
+    saveDraft();
+    if (activeLang === "sql") statusEl.textContent = "语句已编辑，请重新运行查看最新结果";
     if (activeLang === "html" && state.html.live) {
       clearTimeout(liveTimer);
       liveTimer = setTimeout(runHtmlPreview, 240);
@@ -853,10 +922,14 @@ export function mountCodeLab() {
 
   editor.addEventListener("scroll", () => { gutter.scrollTop = editor.scrollTop; });
 
+  let moveFocus=false;
   editor.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { moveFocus=true; return; }
+    if (e.key==="Tab" && (moveFocus || e.shiftKey)) { moveFocus=false; return; }
+    moveFocus=false;
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
-      runActive();
+      runBtn.click();
       return;
     }
     if (e.key === "Tab") {
@@ -865,11 +938,21 @@ export function mountCodeLab() {
       const end = editor.selectionEnd;
       editor.value = editor.value.slice(0, s) + "    " + editor.value.slice(end);
       editor.selectionStart = editor.selectionEnd = s + 4;
-      syncGutter();
+      editor.dispatchEvent(new Event("input",{bubbles:true}));
     }
   });
 
-  switchLang(activeLang);
+  for(const group of root.querySelectorAll('[role=tablist]')) {
+    group.addEventListener("keydown",e=>{
+      if(!["ArrowLeft","ArrowRight"].includes(e.key))return;
+      const list=[...group.querySelectorAll("button")], i=list.indexOf(e.target);
+      if(i===-1)return;
+      e.preventDefault();
+      const next=list[(i+(e.key==="ArrowRight"?1:-1)+list.length)%list.length];
+      next.focus();next.click();
+    });
+  }
+  switchLang(activeLang, true);
   if (autoRun) statusEl.textContent += "（已自动载入讲义代码）";
 }
 

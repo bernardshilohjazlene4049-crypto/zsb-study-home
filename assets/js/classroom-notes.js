@@ -50,7 +50,30 @@
     }
   }
 
+  const switcher = document.getElementById("map-switch");
+  if(switcher) {
+    const tracks=[...document.querySelectorAll(".knowledge-track")];
+    const showTrack=()=>{
+      const target=document.getElementById(location.hash.slice(1));
+      const active=target?.closest(".knowledge-track") || tracks[0];
+      tracks.forEach(track=>track.hidden=active!==track);
+      switcher.querySelectorAll("a").forEach(a=>{
+        if(a.hash==="#"+active.id)a.setAttribute("aria-current","page");
+        else a.removeAttribute("aria-current");
+      });
+    };
+    switcher.addEventListener("click",e=>{
+      const a=e.target.closest("a");
+      if(!a)return;
+      e.preventDefault();
+      history.pushState(null,"",a.hash);showTrack();
+    });
+    window.addEventListener("hashchange",showTrack);
+    window.addEventListener("popstate",showTrack);
+    showTrack();
+  }
   function displayName(item) {
+    if (item.title || item.name || item.topic) return item.title || item.name || item.topic;
     const stem = item.file.replace(/\.(png|jpe?g|webp)$/i, "");
     const match = stem.match(/^\d+_(?:p\d+_)?(.+)$/);
     return (match?.[1] || stem).replaceAll("_", " ");
@@ -582,7 +605,20 @@
         if (preferred && groups.includes(preferred)) groupFilter.value = preferred;
       };
       const initialSubject = params.get("subject");
-      if (initialSubject && subjectFilter?.querySelector(`option[value="${initialSubject}"]`)) subjectFilter.value = initialSubject;
+      if (subjectFilter && ["network","web_design"].includes(initialSubject)) subjectFilter.value = initialSubject;
+      if (statusFilter && ["readable","pending"].includes(params.get("status"))) statusFilter.value = params.get("status");
+      if (searchFilter) searchFilter.value=params.get("q") || "";
+      const kinds = document.getElementById("source-kinds");
+      if (kinds && statusFilter) {
+        kinds.hidden=false;
+        statusFilter.closest("label").hidden=true;
+        kinds.querySelectorAll("button").forEach((b)=>{
+          b.addEventListener("click",()=>{
+            statusFilter.value=b.dataset.kind;
+            statusFilter.dispatchEvent(new Event("change"));
+          });
+        });
+      }
       const initialGroup = params.get("group");
       rebuildGroups(initialGroup || "");
       const paint = () => {
@@ -590,11 +626,12 @@
         const group = groupFilter?.value || "";
         const status = statusFilter?.value || "";
         const query = (searchFilter?.value || "").trim().toLowerCase();
+        kinds?.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.kind===status)));
         const items = allItems.filter((item) => (!subject || item.subject === subject)
           && (!group || item.group === group)
           && (!status || (status === "readable" ? item.readable : !item.readable))
           && (!pinnedSourceIds.size || pinnedSourceIds.has(item.id))
-          && (!query || `${item.file} ${item.kind} ${item.group}`.toLowerCase().includes(query)));
+          && (!query || `${displayName(item)} ${item.file} ${item.kind} ${item.group} ${groupLabels[item.group]||""}`.toLowerCase().includes(query)));
         const url = new URL(location.href);
         const setOrDelete = (key, value) => value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
         setOrDelete("subject", subject);
@@ -611,6 +648,7 @@
           const card = document.createElement("article");
           card.className = "source-library-card";
           card.id = `source-${item.id}`;
+          card.dataset.subject=item.subject;
           const preview = document.createElement("button");
           preview.type = "button";
           preview.className = `source-library-card__preview${item.readable ? "" : " is-low"}`;

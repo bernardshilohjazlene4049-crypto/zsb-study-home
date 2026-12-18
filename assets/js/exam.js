@@ -1,13 +1,12 @@
 import {areas,pairs,readProgress,duePairs,updatePair,checkAnswer,key,totals,makeDiagnosis,readDiagnosis,diagnosticKey,reportKey} from "./exam-bank.js";
 import {experiments,mountExperiment} from "./exam-interact.js";
 import {tasks,practiceKey} from "./practical-data.js";
-import {renderPractical,practicalPanel,practicalFor,practiceNote,practiceTitle,pendingPracticalCount} from "./practical.js";
+import {renderPractical,practicalFor,practiceNote,practiceTitle,pendingPracticalCount} from "./practical.js";
 import {demoTitle} from "./lesson-demos.js";
 import {readerDemos} from "./reader-demos.js";
-import {roomHeader,renderLibrary,bindRoom,leaveRoom,action,icon} from "./room.js";
+import {roomHeader,bindRoom,leaveRoom,action,icon} from "./room.js";
 import {visuals} from "./room-lessons.js";
-import {artwork} from "./room-art.js";
-import {roomTheme} from "./room.js";
+import {mountHub,describe} from "./atlas-courses.js";
 import {lessonFor} from "./exam-lessons.js";
 
 const $ = id => document.getElementById(id);
@@ -42,6 +41,7 @@ function stats(list) {
 }
 function navigation(id) {
   active=id;
+  window.ZSBShell?.setCount(duePairs(progress).length+pendingPracticalCount());
   $("review").textContent="错题重练 "+(duePairs(progress).length+pendingPracticalCount());
   let links="",options="";
   for (const group of new Set(areas.map(a=>a.group))) {
@@ -64,31 +64,6 @@ function rows(list,review=false) {
     const label=needs(p)?"待重练":solved(p)===2?"已答对两题":progress[p.id]?.tries?"已练":"未练";
     return `<div class="ex-line"><a href="${review?question(p):lesson(p)}"><i>${!needs(p)&&solved(p)===2?"✓":String(i+1).padStart(2,"0")}</i><span>${p.title}<small>${experiments[p.id]&&!review?"互动讲义 · ":""}${review?byArea(p.area).name+" · ": ""}${label} · 答对 ${solved(p)}/2</small></span></a><a href="${review?lesson(p):question(p)}" aria-label="${p.title}${review?'讲义':'练习'}">${review?'讲义':'练习'} ›</a></div>`;
   }).join("")}</div>`;
-}
-function renderCourse(id) {
-  const a=byArea(id), list=inArea(id), due=list.filter(needs);
-  const next=order(list)[0];
-  navigation(id);
-  const extra=id==="database" ? '<a href="lab.html?lang=sql">SQL 实操</a>' :
-    id==="office" ? '<a href="../jsj/index.html">计算机基础</a>' : `<a href="${home(id)}">回原课程</a>`;
-  work.innerHTML=`<div class="ex-course ${id}" data-subject="${id}">
-    <div class="ex-banner">${artwork(roomTheme(id))}<small>${a.group}</small><h2>${a.name}</h2>
-    <p>${list.length} 个考点 · ${list.length*2} 道原创题</p>
-    <a class="primary" href="${question(next)}">${due.length?"重练错题":totals(list,progress).done?"继续练习":"开始练习"}　›</a>${extra}</div>
-    ${stats(list)}${resumeLink()}${due.length?"<h3>优先复习</h3>"+rows(due,true):""}
-    ${practicalPanel(id)}
-    <h3 class="lesson-index">推荐互动讲义<a href="#/library">全部讲义　›</a></h3>
-    <div class="experiment-links">${list.filter(t=>readerDemos[t.id]||list.length<=4||["copy","sheet","group","join","subquery","sortrows"].includes(t.id)).map(t=>`<a href="${lesson(t)}">${t.title}　›</a>`).join("")}</div>
-    <h3>全部考点</h3>${rows(list)}
-    <p class="ex-meta">${a.focus}。仅覆盖部分考点，已练和答对都按题去重。${id==='database'?'实操台用于通用 SQL 练习，不能替代 SQL Server 环境。':''}</p>
-    </div>`;
-}
-function renderBook(){
-  navigation("");
-  const due=duePairs(progress),practical=practicalPanel();
-  work.innerHTML=`<h2>专项错题本</h2>${stats(pairs)}${resumeLink()}${practical}${due.length?'<a class="primary" href="#/review">开始重练　›</a><h3>换个条件再练</h3>'+rows(due,true):
-    practical?'':'<article class="ex-card"><h3>暂时没有待重练的考点</h3><p>答错后会把另一种问法放在这里。</p><a href="#/mixed">做八项诊断　›</a></article>'}
-    <p class="ex-meta"><a href="index.html#/mistakes">去原课程错题本</a></p>`;
 }
 const diagLabel="八项诊断";
 let session=readDiagnosis(storage);
@@ -217,6 +192,11 @@ function focusWork() {
 function start(label,list){
   mode=label;queue=list;pos=0;results=[];render();
 }
+document.addEventListener("zsb:chrome",()=>{
+  const [,topic]=location.hash.replace(/^#\/?/,"").split("/");
+  describe(document.body.dataset.view||"practice",topic);
+  window.ZSBShell?.setCount(duePairs(progress).length+pendingPracticalCount());
+});
 function route() {
   leaveRoom(work);
   refresh();
@@ -228,11 +208,12 @@ function route() {
   const p=pairs.find(t=>t.id===topic);
   const due=duePairs(progress);
   const task=id==="task"&&tasks.find(t=>t.id===topic);
-  if(id==="library")renderLibrary(work,navigation);
-  else if(task) renderPractical(work,task,navigation);
-  else if(id==="course"&&byArea(topic)) renderCourse(topic);
-  else if(id==="lesson"&&p) renderLesson(p,tasks.find(t=>t.topic===p.id&&t.id===fromTask),fromTask);
-  else if(id==="book" || id==="review"&&!due.length) renderBook();
+  const view=!id?"practice":id==="review"&&!due.length?"book":id==="report"&&!report?"practice":id;
+  const hub=["catalog","practice","course","book","saved","library"].includes(view);
+  if(hub&&mountHub(work,view,topic,fromTask,progress,resumeLink(),session))navigation(view==="course"?topic:"");
+  else if(id==="sources"){work.replaceChildren();navigation("");}
+  else if(task)renderPractical(work,task,navigation);
+  else if(id==="lesson"&&p)renderLesson(p,tasks.find(t=>t.topic===p.id&&t.id===fromTask),fromTask);
   else if(id==="review") start("错题重练",due.map(t=>item(t)));
   else if(id==="mixed") startDiagnosis();
   else if(id==="resume") renderResume();
@@ -240,19 +221,19 @@ function route() {
   else if(byArea(id)){
     const list=p?.area===id?[p]:order(inArea(id));
     start("考点练习",list.flatMap(t=>needs(t)?[item(t)]:[item(t),item(t,1-first(t))]));
-  } else renderCourse("database");
+  } else {
+    navigation("");
+    work.innerHTML='<article class="a-empty"><h1>没找到这项练习</h1><p>可以从课程目录按科目查找。</p><a class="v9-primary" href="#/catalog">查看课程</a></article>';
+  }
+  describe(view,topic);
+  if(task || (id==="lesson" && p) || (p && byArea(id))) {
+    const kind=task?"task":id==="lesson"?"lesson":"quiz";
+    const t=task||p;
+    try { storage?.setItem("zsb.atlas.last.v1",JSON.stringify({kind,id:t.id,at:Date.now(),topic:task?pairs.find(p=>p.id===t.topic)?.title:""})); }catch{}
+  }
   document.body.classList.toggle("ex-lesson-mode",!!work.querySelector(".ex-lesson"));
   document.body.classList.toggle("ex-reading-mode",!!work.querySelector(".ex-lesson,.ex-question"));
-  if(work.querySelector(".study-room")&&matchMedia("(max-width:930px)").matches)window.scrollTo({top:0,behavior:"instant"});
-  else if(id==="sources") $("sources").scrollIntoView();
-  else if(!$("save-warning").hidden || !navigator.onLine) window.scrollTo(0,0);
-  else if(id && matchMedia("(max-width:820px)").matches) {
-    if(work.querySelector(".ex-course")) {
-      const y=document.querySelector(".ex-mobile").getBoundingClientRect().top+scrollY;
-      window.scrollTo({top:y-80,behavior:"instant"});
-    } else focusWork();
-  }
-  else window.scrollTo({top:0,behavior:"instant"});
+  window.scrollTo({top:0,behavior:"instant"});
 }
 function go(hash) {
   if(location.hash===hash)route();
@@ -279,13 +260,13 @@ function render() {
     <form>
       <fieldset><legend>${stem}</legend><div class="ex-options">${options}</div></fieldset>
       <div id="alert" role="alert"></div><div id="feedback" role="status"></div>
-      <div class="ex-bottom"><button type="submit" class="primary">提交答案</button><a href="${lesson(p)}">考点讲义</a><a href="#/book">错题本</a></div>
+      <div class="ex-bottom"><button type="submit" class="primary">提交答案</button><a href="${lesson(p)}">${icon("book",18)} 讲义</a><a href="#/book">错题本</a></div>
     </form></div>
     ${mode===diagLabel?'<a class="dash-link" href="#/resume">查看本轮进度　›</a>':resumeLink()}
-    <div class="ex-shortcuts"><h3>${a.name} · 本项考点</h3>
+    <details class="ex-shortcuts"><summary>${a.name} · 本项考点</summary>
     <p>已练 ${totals(inArea(p.area),progress).done} 题 · 共 ${inArea(p.area).length*2} 道原创题</p>
     <div>${inArea(p.area).map(t=>`<a href="${question(t)}" ${p===t?'aria-current="true"':''}>${t.title}</a>`).join("")}</div>
-    <p class="ex-source-link"><a href="${home(p.area)}">返回课程</a>　${a.lab?'<a href="lab.html?lang='+a.lab+'">在线实操</a>　':""}<a href="#sources">考纲依据</a></p></div>`;
+    <p class="ex-source-link"><a href="${home(p.area)}">返回课程</a>　${a.lab?'<a href="lab.html?lang='+a.lab+'">在线实操</a>　':""}<a href="#sources">考纲依据</a></p></details>`;
   const form=work.querySelector("form"),next=form.querySelector("button");
   let submitted=false;
   form.onsubmit=e=>{
@@ -339,10 +320,11 @@ function render() {
     work.querySelector("progress").value=pos+1;
     navigation(active);
     form.querySelector('button').focus({preventScroll:true});
-    if(next.getBoundingClientRect().bottom>innerHeight-98)feedback.scrollIntoView({block:"center"});
+    feedback.scrollIntoView({block:"center",behavior:"instant"});
   };
 }
 function renderReport(data) {
+  document.body.classList.remove("ex-reading-mode");
   const tasks=diagnosticItems(data);
   const rows=tasks.map(({p},i)=>({p,ok:data.scores[i]}));
   const incorrect=rows.filter(r=>!r.ok);
@@ -366,11 +348,13 @@ function renderReport(data) {
   </article>`;
 }
 function summary(){
+  document.body.classList.remove("ex-reading-mode");
   if(mode===diagLabel){
     report=session;
     if($("save-warning").hidden)try{storage.setItem(reportKey,JSON.stringify(report));}catch{warning();}
     persistSession(null);
     history.replaceState(null,"","#/report");
+    describe("report");
     renderReport(report);
     return;
   }
@@ -396,7 +380,7 @@ window.addEventListener("storage",e=>{if(e.key===diagnosticKey && $("save-warnin
     else route();
     return;
   }
-  if(e.key===key || e.key===practiceKey){refresh();navigation(active);if(/^#\/(course|book)/.test(location.hash))route();}});
+  if(e.key===key || e.key===practiceKey){refresh();navigation(active);if(/^#\/(course|book|practice|library)/.test(location.hash))route();}});
 function network(){
   $("ex-offline").hidden=navigator.onLine;
 }
@@ -404,11 +388,15 @@ window.addEventListener("online",network);
 window.addEventListener("offline",network);
 network();route();
 // 只在打开专项后准备本地资源，沿用站点现有缓存策略与版本，不改变首屏预缓存预算。
+// Optional visual assets stay on demand so mobile first visit does not download them.
+// assets/visuals/subject-books.webp and assets/visuals/subject-glass.webp remain available to the explicit room UI.
 async function preparePractice() {
   if (!("serviceWorker" in navigator) || !navigator.onLine) return;
-  const files=["assets/css/study-layout.css","assets/css/reader.css","assets/css/reader-widgets.css","assets/visuals/subject-books.webp",
+  const files=["assets/js/atlas-courses.js","assets/css/atlas-training.css","assets/css/atlas-room.css","assets/css/atlas.css","assets/css/atlas-night.css",
+    ...["db","office","math","english","network","code","web","basic","logo"].map(k=>"assets/visuals/atlas/"+k+".svg"),
+    "assets/css/study-layout.css","assets/css/reader.css","assets/css/reader-widgets.css",
     "assets/js/reader-topics.js","assets/js/reader-demos.js","assets/js/reader-widgets.js","assets/js/reader-office.js","assets/js/workshop-office.js",
-    "assets/visuals/subject-glass.webp","assets/js/room-preview.js","assets/js/room-spreadsheet.js",
+    "assets/js/room-preview.js","assets/js/room-spreadsheet.js",
     "assets/css/room-glass.css","assets/css/room-desk.css","assets/css/room-visual.css","assets/css/room-dark.css",
     "study/exam.html","assets/css/room.css","assets/css/room-practice.css","assets/css/room-lessons.css",
     "assets/js/room.js","assets/js/room-art.js","assets/js/room-input.js","assets/js/room-sql.js","assets/js/room-office.js","assets/js/room-lessons.js",
@@ -427,7 +415,7 @@ async function preparePractice() {
   status.textContent="正在准备离线练习…";
   await Promise.all(urls.map(async url=>{
     if(await caches.match(url)) return;
-    const result=await fetch(url,{cache:"no-cache"});
+    const result=await fetch(url,{cache:"force-cache"});
     if(!result.ok) throw new Error("无法缓存专项资源");
     await result.arrayBuffer();
   }));

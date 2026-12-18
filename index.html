@@ -41,10 +41,10 @@
       </div>
     </header>
 
-    <main class="co-page" id="main">
+    <main class="v9-today" id="main">
         <form class="co-search" id="home-search" role="search" action="search.html">
           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5" stroke-width="2.2"/></svg>
-          <input id="home-q" aria-label="搜索知识点、讲义或练习" name="q" type="search" placeholder="搜索知识点、讲义或练习" autocomplete="off" enterkeyhint="search" required>
+          <input id="home-q" aria-label="搜索知识点、讲义或练习" name="q" type="search" placeholder="搜索考点、讲义或练习" autocomplete="off" enterkeyhint="search" required>
           <kbd aria-hidden="true">/</kbd>
           <button type="submit" aria-label="搜索"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" stroke-width="2.1"/></svg></button>
           <div class="co-hot" role="group" aria-label="常用搜索" data-pagefind-ignore>
@@ -52,14 +52,73 @@
             <a href="search.html?q=%E7%AD%89%E4%BB%B7%E6%97%A0%E7%A9%B7%E5%B0%8F">等价无穷小</a><a href="search.html?q=RIP">RIP</a><a href="search.html?q=CRC">CRC</a><a href="search.html?q=CIDR%20%E5%9C%B0%E5%9D%80%E5%9D%97">CIDR 地址块</a><a href="search.html?q=%E8%A1%A8%E5%8D%95%E5%BD%92%E5%B1%9E">表单归属</a>
           </div>
         </form>
-        <section class="co-hero" id="continue">
-          <div class="folio-art" aria-hidden="true"><img width="1120" height="784" src="assets/icons/folio-blue.webp" fetchpriority="high" alt=""></div>
-          <time class="co-date"></time>
-          <div class="co-h">
-            <h1>备考工作台</h1>
-            <label class="co-range" data-pagefind-ignore>
-              <span class="sh-sr">选择学习和搜索范围</span>
-              <select name="subject" id="home-scope" form="home-search">
+        <header class="v9-day"><h1>今天</h1><time class="co-date"></time></header>
+        <div class="v9-dashboard">
+          <section class="v9-hero" id="continue" aria-label="下一步">
+            <div class="folio-art" aria-hidden="true"><img width="820" height="480" src="assets/visuals/atlas/alpine.svg" alt="" fetchpriority="high"></div>
+            <div data-slot="continue" aria-busy="true">
+              <div class="co-empty">
+                <small data-hero-label>入门诊断</small>
+                <h2>先试 8 道题</h2><p>看看哪两项最值得先练</p>
+                <a class="start" href="study/exam.html#/mixed"><span>开始诊断</span><span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </section>
+          <section class="v9-quick" aria-labelledby="quick-title">
+            <div class="v9-title"><h2 id="quick-title">动手练习</h2><a href="study/exam.html#/practice">全部实操 <span aria-hidden="true">›</span></a></div>
+            <div class="v9-shortcuts">
+              <a href="study/exam.html#/task/group" data-subject="database"><strong>数据库</strong><span>分组筛选</span><b aria-hidden="true">↗</b><img alt="" width="77" height="77" src="assets/visuals/atlas/db.svg"></a>
+              <a href="study/exam.html#/task/matrix" data-subject="office"><strong>办公技能</strong><span>表格混合引用</span><b aria-hidden="true">↗</b><img alt="" width="77" height="77" src="assets/visuals/atlas/office.svg"></a>
+            </div>
+          </section>
+          <section class="v9-counts" aria-labelledby="tr-title">
+            <div class="v9-title"><h2 id="tr-title">专项进度</h2><a href="study/overview.html">学习记录 <span aria-hidden="true">›</span></a></div>
+            <div id="training-summary" aria-live="polite">
+              <div class="v9-ring" role="img" aria-label="专项答对题数"><b data-total>0</b><small>/ <span data-goal>156</span> 题</small></div>
+              <a href="study/exam.html#/practice"><b data-count="done">0</b><span>已练</span></a>
+              <a href="study/overview.html"><b data-count="passed">0</b><span>答对</span></a>
+              <a href="study/exam.html#/book"><b data-count="pending">0</b><span>待重练 ›</span></a>
+            </div>
+            <p id="v9-warning" role="status" hidden></p>
+          </section>
+          <section class="v9-classes" id="subjects" aria-labelledby="subjects-title">
+            <div class="v9-title" id="review-subjects"><h2 id="subjects-title">我的课程</h2><a href="study/exam.html#/catalog">全部科目 <span aria-hidden="true">›</span></a></div>
+            <div class="co-courses">
+            <a class="co-course" href="gs/index.html" data-subject="math">
+              <i class="v9-tile" aria-hidden="true" data-symbol="∫">∫</i>
+              <div><strong>高等数学</strong><p>函数、极限与连续</p><span class="home-subject__meta" data-subject-meta></span></div>
+            </a>
+            <a class="co-course" href="yy/index.html" data-subject="english">
+              <i class="v9-tile" aria-hidden="true" data-symbol="Aa">Aa</i>
+              <div><strong>英语</strong><p>定语从句、非谓语与时态</p><span class="home-subject__meta" data-subject-meta></span></div>
+            </a>
+            <a class="co-course" href="study/exam.html#/course/database" data-subject="database">
+              <i class="v9-tile" aria-hidden="true" data-symbol="db"></i>
+              <div><strong>数据库</strong><p>分组筛选与表连接</p><span class="home-subject__meta" data-extended></span></div>
+            </a>
+            <a class="co-course" href="study/exam.html#/course/office" data-subject="office">
+              <i class="v9-tile" aria-hidden="true" data-symbol="sheet"></i>
+              <div><strong>办公技能</strong><p>文档、表格与演示</p><span class="home-subject__meta" data-extended></span></div>
+            </a>
+            <a class="co-course" href="jsj/index.html" data-subject="computer_basics">
+              <i class="v9-tile" aria-hidden="true" data-symbol="dashboard"></i>
+              <div><strong>计算机基础</strong><p>计算机系统与 Office</p><span class="home-subject__meta" data-subject-meta></span></div>
+            </a>
+            <a class="co-course" href="c/index.html" data-subject="c_language">
+              <i class="v9-tile" aria-hidden="true" data-symbol="code"></i>
+              <div><strong>C 语言</strong><p>表达式、循环与指针</p><span class="home-subject__meta" data-subject-meta></span></div>
+            </a>
+            <a class="co-course home-note-card--network" href="wl/index.html" data-subject="network">
+              <i class="v9-tile" aria-hidden="true" data-symbol="trail"></i>
+              <div><strong>计算机网络</strong><p>IP 地址、子网与路由</p><span class="home-subject__meta" data-subject-meta></span></div>
+            </a>
+            <a class="co-course home-note-card--web" href="wy/index.html" data-subject="web_design">
+              <i class="v9-tile" aria-hidden="true" data-symbol="layers"></i>
+              <div><strong>网页设计</strong><p>HTML、CSS 与页面布局</p><span class="home-subject__meta" data-subject-meta></span></div>
+            </a>
+            </div>
+            <div class="v9-display">
+              <label><span class="sh-sr">选择学习和搜索范围</span><select name="subject" id="home-scope" form="home-search">
                 <option value="">全部科目</option>
                 <optgroup label="公共课">
                   <option value="english">英语</option>
@@ -73,113 +132,38 @@
                 <optgroup label="技能考核">
                   <option value="web_design">网页设计</option>
                 </optgroup>
-              </select>
-              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 9.4 5.5 5.5 5.5-5.5" stroke-width="2.4"/></svg>
-            </label>
-          </div>
-          <div data-slot="continue" aria-busy="true">
-            <div class="co-empty">
-              <p>选择一门课，开始今天的学习。</p>
-              <div class="co-actions">
-                <a class="start" href="#subjects"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke-width="1.3" d="M6 4.5q0-2 2-1l12 7.3q1.7 1.2 0 2.4L8 20.5q-2 1-2-1z"/></svg><span>选择科目</span></a>
-                <a href="study/overview.html">学习记录 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" stroke-width="2.2"/></svg></a>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section class="training-home" aria-label="计算机组专项进度">
-        <header><h2>今天练什么？</h2><small>2027 备考 · 计算机组 · 英语</small></header>
-        <a class="ex-next-step" id="ex-next-step" href="study/exam.html#/mixed"><span>下一步</span><strong>做 8 题，找出先练哪一项</strong><b aria-hidden="true">›</b></a>
-        <div id="training-summary" hidden>
-          <div class="training-meter" role="img"><span>专项<br>进度</span></div>
-          <div><span>已练</span><b data-count="done">0</b><small> / <span data-goal>156</span></small></div>
-          <div><span>答对</span><b data-count="passed">0</b></div>
-          <a href="study/exam.html#/book"><span>待重练</span><b data-count="pending">0</b></a>
-        </div>
-        <div class="training-shortcuts">
-          <a href="study/exam.html#/task/group"><i aria-hidden="true"></i><span>数据库实操<small>分组与筛选</small></span><b aria-hidden="true">›</b></a>
-          <a href="study/exam.html#/task/matrix"><i aria-hidden="true"></i><span>表格填充<small>锁行与锁列</small></span><b aria-hidden="true">›</b></a>
-        </div>
-        </section>
-        <nav class="exam-strip" aria-label="计算机组备考">
-          <a id="exam-start" href="study/exam.html#/library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="18" rx="3"/><path d="M9 2h6v5H9zM8 14l3 3 5-6"/></svg><span>互动讲义</span></a>
-          <a href="study/exam.html#/course/database">数据库专项</a>
-          <a href="study/exam.html#/course/office">办公技能</a>
-          <a href="study/exam.html" data-exam-record>考纲练习</a>
-        </nav>
-        <div class="co-panels" id="subjects">
-        <section class="co-catalog" aria-labelledby="subjects-title">
-          <header class="co-section" id="review-subjects">
-            <h2 id="subjects-title">我的科目</h2>
-            <button type="button" id="reset-scope" hidden>查看全部科目</button>
-            <div class="co-layout" role="group" aria-label="科目显示方式" hidden>
+              </select></label>
+              <button type="button" id="reset-scope" hidden>查看全部科目</button>
+              <div class="co-layout" role="group" aria-label="科目显示方式" hidden>
               <button type="button" data-layout="grid" aria-label="网格视图" aria-pressed="true"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.6"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.6"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.6"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.6"/></svg></button>
               <button type="button" data-layout="list" aria-label="列表视图" aria-pressed="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5.5H21M8.5 12H21M8.5 18.5H21M3 5.5h.7M3 12h.7M3 18.5h.7" stroke-width="2"/></svg></button>
             </div>
-          </header>
-          <div class="co-courses">
-            <a class="co-course" href="yy/index.html" data-subject="english">
-              <i aria-hidden="true">Aa</i>
-              <div><strong>英语</strong><p>从句、非谓语与特殊句式</p><span class="home-subject__meta" data-subject-meta></span></div>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" stroke-width="2.2"/></svg>
-            </a>
-            <a class="co-course" href="gs/index.html" data-subject="math">
-              <i aria-hidden="true">∫</i>
-              <div><strong>高等数学</strong><p>函数极限、多元微分与积分</p><span class="home-subject__meta" data-subject-meta></span></div>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" stroke-width="2.2"/></svg>
-            </a>
-            <a class="co-course" href="jsj/index.html" data-subject="computer_basics">
-              <i aria-hidden="true"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="13" rx="1.6"/><path d="M1.5 19.5h21"/></svg></i>
-              <div><strong>计算机基础</strong><p>计算机系统、Excel 与 PowerPoint</p><span class="home-subject__meta" data-subject-meta></span></div>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" stroke-width="2.2"/></svg>
-            </a>
-            <a class="co-course" href="c/index.html" data-subject="c_language">
-              <i aria-hidden="true"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg></i>
-              <div><strong>C 语言</strong><p>分支循环、数组、函数与指针</p><span class="home-subject__meta" data-subject-meta></span></div>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" stroke-width="2.2"/></svg>
-            </a>
-            <a class="co-course home-note-card--web" href="wy/index.html" data-subject="web_design">
-              <i aria-hidden="true"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path d="m16.4 7.5-2.8 6.1-6.1 2.9 2.9-6.2Z" fill="currentColor" stroke-width=".8"/></svg></i>
-              <div><strong>网页设计</strong><p>技能考核　HTML 与 CSS</p><span class="home-subject__meta" data-subject-meta></span></div>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" stroke-width="2.2"/></svg>
-            </a>
-            <a class="co-course home-note-card--network" href="wl/index.html" data-subject="network">
-              <i aria-hidden="true"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><ellipse cx="12" cy="12" rx="4.3" ry="9.25"/><path d="M3 12h18M5 6.4Q12 10 19 6.4M5 17.6Q12 14 19 17.6" stroke-width="1.25"/></svg></i>
-              <div><strong>计算机网络</strong><p>IPv4、子网划分与路由转发</p><span class="home-subject__meta" data-subject-meta></span></div>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" stroke-width="2.2"/></svg>
-            </a>
-          </div>
-        </section>
-        <section class="co-due" id="due" aria-labelledby="due-title">
-          <header class="co-section">
-            <h2 id="due-title">今日复习</h2>
-            <a href="study/overview.html">全部记录 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" stroke-width="2.2"/></svg></a>
-          </header>
-          <div class="co-calendar">
+            </div>
+          </section>
+          <section class="v9-plan" id="due" aria-labelledby="due-title">
+            <div class="v9-title"><h2 id="due-title">复习安排</h2><a href="study/overview.html">本周 ›</a></div>
             <div class="week" role="group" aria-label="本周学习安排"></div>
             <div data-slot="due" aria-live="polite">
-              <div class="co-rest">
-                <span><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6" stroke-width="2.6"/></svg></span>
-                <strong>复习安排</strong>
-                <p>完成自测后，复习内容会在这里显示。</p>
-              </div>
+              <div class="co-rest"><strong>复习安排</strong><p>完成自测后，复习内容会在这里显示。</p></div>
             </div>
-          </div>
-        </section>
+          </section>
+          <section class="v9-revisit">
+            <div class="v9-title"><h2>待重练</h2><a href="study/exam.html#/book" data-exam-record>专项错题本 ›</a></div>
+            <div data-revisit></div>
+            <a class="v9-next" id="ex-next-step" href="study/exam.html#/mixed"><strong>做 8 题，找出先练哪一项</strong><span aria-hidden="true">›</span></a>
+          </section>
         </div>
-
-        <section class="home-resources" aria-labelledby="home-resources-title">
-          <header class="home-section-head"><h2 id="home-resources-title">资料与记录</h2></header>
-          <div class="home-utilities">
-            <a href="notes/index.html">课堂资料</a>
-            <a href="notes/map.html">学习地图</a>
-            <a href="notes/sources.html">早期课堂原图</a>
-            <a href="notes/network-review.html#n11-rip-distance-vector">RIP 距离向量示例</a>
-            <a href="study/index.html#settings">学习记录备份与恢复</a>
+        <section class="v9-short-list">
+          <div class="v9-title"><h2>资料与工具</h2><a href="study/exam.html#/library" id="exam-start"><span>互动讲义</span> ›</a></div>
+          <div class="v9-list">
+            <a href="notes/index.html">课堂资料</a><a href="notes/map.html">学习地图</a>
+            <a href="notes/sources.html">早期课堂原图</a><a href="notes/network-review.html#n11-rip-distance-vector">RIP 距离向量示例</a>
+            <a href="study/graph.html">考点关系图</a><a href="tower/index.html">指挥塔</a>
+            <a href="study/index.html#/settings">记录与备份</a><a href="study/exam.html#sources">考纲依据与旧卷</a>
           </div>
         </section>
-    </main>
-
+        <div id="v9-addons"></div>
+      </main>
     <footer class="site-footer">
       <div class="site-footer__inner"><span>辽宁专升本 · 计算机类学习站</span></div>
     </footer>

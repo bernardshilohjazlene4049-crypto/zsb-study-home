@@ -169,7 +169,7 @@ export const visuals={
   },
   box:{
     subject:"网页设计",title:"盒子到底有多宽？",hint:"设宽度为 <b>200 px</b>，左右边框各 2 px。拖动滑块调整内边距。",
-    options:["content-box","border-box"],slider:{name:"单侧内边距",min:0,max:30,step:2},start:10,view:box
+    options:["content-box","border-box"],slider:{name:"单侧内边距",min:0,max:30,step:2},start:16,view:box
   },
   join:{
     subject:"数据库",title:"谁没有借过书？",hint:"按学号做<b>左连接</b>。切换计数列，看看 3 号同学的结果。",

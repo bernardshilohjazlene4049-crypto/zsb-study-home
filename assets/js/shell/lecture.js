@@ -4,6 +4,7 @@ import { loadModel, topicHref, lectureTopicUrl, pagePath, anchorOf, cnNumber } f
 import { el, icon, bar, statusDot, shortSubjectName, formatDay, STATUS_LABEL } from "./ui.js";
 import { splitChapterTitle } from "./subject.js";
 import { saveRecentTopic } from "../features/recent-learning.js";
+import { initReader } from "./atlas-reader.js";
 import { enhanceLesson } from "./lesson-upgrade.js";
 
 const WY = { subject: "web_design", wrap: ".wy-layout", hide: [".wy-side", ".mobile-toc-btn"] };
@@ -354,6 +355,17 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
   const drawer = el("button", { type: "button", class: "lx-point-directory", "aria-label": "本章目录", "aria-controls": "lx-toc", "aria-expanded": "false" }, [icon("chevronDown", 18)]);
   drawer.addEventListener("click", openToc);
   strip.append(el("strong", { class: "lx-point-switch__label", text: "考点切换" }), left, list, right, drawer);
+  // 手机端以系统选择器列出全部考点，宽屏保留原有可键盘切换的标签栏。
+  const chapterLabel = el("span", {class:"v9-point-chapter","aria-hidden":"true"});
+  const counter = el("span", {class:"v9-point-count","aria-hidden":"true"});
+  const select = el("select", {class:"v9-point-select","aria-label":"跳转到本章考点"});
+  for (const p of panels) select.append(el("option",{value:p.id,text:p.topic?.title || p.label}));
+  const picker = el("label", {class:"v9-point-picker"}, [chapterLabel,counter,icon("chevronDown",16),select]);
+  select.addEventListener("change",()=>{
+    const choice=panels.find(p=>p.id===select.value);
+    if(choice)activate(choice,{historyMode:"replaceState",revealBar:true});
+  });
+  strip.append(picker);
   // 整条放在 hero 之后；多章长页（≥3章）额外增加「章节速切」条，1 秒定位任意章。
   const hero = sk.body.querySelector(cfg.hero || ".page-hero");
   const chapterEntries = [];
@@ -439,6 +451,9 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
     const observer = new ResizeObserver(align);
     layoutObserver = observer;
     observer.observe(active?.node || target);
+    // 目录与自测异步插入时，整栏的偏移也可能改变，单独观察题卡高度会遗漏这一类跳动。
+    observer.observe(sk.body);
+    if (target !== active?.node) observer.observe(target);
     // 浏览器首次加载/恢复历史时的原生锚点滚动可能晚于分区折叠。
     addEventListener("scroll", align, { passive: true });
     addEventListener("load", align, { once: true });
@@ -451,6 +466,7 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
 
   function showTab(panel) {
     const tab = panel.tab;
+    if (!list.clientWidth) return;
     if (tab.offsetLeft < list.scrollLeft) list.scrollLeft = tab.offsetLeft;
     else if (tab.offsetLeft + tab.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = tab.offsetLeft + tab.offsetWidth - list.clientWidth;
     updateOverflow();
@@ -481,6 +497,11 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
     proxyObserver?.disconnect();
     if (cfg.proxy && proxy) cfg.proxy(panel.id)?.click();
     active = panel;
+    select.value=panel.id;
+    const currentChapter=panel.topic && model?.topLevel(panel.topic.chapter_id);
+    chapterLabel.textContent=(currentChapter?.title || (chapterEntries.length>1?"章节总览":chapterEntries[0]?.title || "章节目录"))
+      .replace("PowerPoint 演示文稿设计与交互","PowerPoint 演示文稿");
+    counter.textContent=(panels.indexOf(panel)+1)+" / "+panels.length;
     for (const entry of panels) {
       const selected = entry === panel;
       if (selected) entry.node.removeAttribute("hidden");
@@ -565,7 +586,14 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
             sk.body.querySelector('[data-view-mode="all"][aria-pressed="false"]')?.click();
           }
         }
-        alignTarget(target, focus);
+        // 打开整节时保留考点栏、标题和提要。题号、例题和视频仍按原锚点精确定位。
+        if (target === panel?.node && panel.topic) {
+          alignTarget(strip, false);
+          if(focus) {
+            const control = select.offsetWidth ? select : panel.tab;
+            control.focus({preventScroll:true});
+          }
+        } else alignTarget(target, focus);
       }
     });
   }
@@ -675,6 +703,12 @@ export async function mount(shell) {
     drawer.classList.add("is-open");
     backdrop.hidden = false;
     document.documentElement.classList.add("lx-lock");
+    drawer.setAttribute("role","dialog");
+    drawer.setAttribute("aria-modal","true");
+    for (const node of document.body.children) {
+      if(node===backdrop || node===drawer || node.inert || node.matches("script,link,style")) continue;
+      node.inert=true; node.dataset.readerInactive="";
+    }
     lastFocus.setAttribute("aria-expanded", "true");
     drawer.querySelector(".lx-toc__close")?.focus();
   };
@@ -683,6 +717,9 @@ export async function mount(shell) {
     drawer.classList.remove("is-open");
     backdrop.hidden = true;
     document.documentElement.classList.remove("lx-lock");
+    for (const node of document.querySelectorAll("[data-reader-inactive]")) { node.inert=false; delete node.dataset.readerInactive; }
+    drawer.removeAttribute("aria-modal");
+    drawer.removeAttribute("role");
     sk.grid.prepend(drawer);
     lastFocus?.setAttribute("aria-expanded", "false");
     if (restoreFocus) lastFocus?.focus({ preventScroll: true });
@@ -734,13 +771,13 @@ export async function mount(shell) {
     network: [["prefix","地址块"],["subnet","子网划分"],["layers","协议分层"],["protocol","访问网站"]],
     web_design: [["flex","弹性布局"],["box","盒模型"],["paths","相对路径"],["form","表单"]]
   }[subjectId];
-  const settings=el("details",{class:"lx-settings"});
-  settings.append(el("summary",{text:"阅读设置与互动讲义"}),reader);
-  sk.bar.after(settings);
-  if (examples) reader.after(el("nav", { class: "lesson-examples", "aria-label": "同科互动讲义" }, [
-    el("span", { text: "同科互动" }),
-    ...examples.map(([id,text]) => el("a", { text, href: base+"study/exam.html#/lesson/"+id }))
-  ]));
+  const atlas = initReader({sk,shell,reader,examples,pager,tocBtn,subjectId});
+  const pagerActions=sk.bar.querySelector(".lx-bar__actions");
+  if (pagerActions) {
+    const settings = el("button",{type:"button",class:"v9-lx-tune","aria-label":"阅读设置",html:shell.svg("sliders",18),
+      onclick:()=>document.querySelector(".v9-preferences")?.click()});
+    pagerActions.append(settings);
+  }
 
   const order = directoryTopics(all.filter((t) => topicHref(t, base)), cfg.chapterPoints);
   const linkFor = (t) => {
@@ -759,7 +796,9 @@ export async function mount(shell) {
       el(prev ? "a" : "span", { class: `sh-btn lx-pager__btn${prev ? "" : " is-off"}`, href: prev ? linkFor(prev) : null, "aria-disabled": prev ? null : "true", title: prev?.title || null }, [icon("chevronLeft", 15), el("span", { text: "上一节" })]),
       el(next ? "a" : "span", { class: `sh-btn lx-pager__btn${next ? "" : " is-off"}`, href: next ? linkFor(next) : null, "aria-disabled": next ? null : "true", title: next?.title || null }, [el("span", { text: "下一节" }), icon("chevron", 15)])
     );
+    const memo = sk.side.querySelector(".lesson-side-card");
     sk.side.replaceChildren(...(topic ? [pathCard(model, topic.id, base), statusCard(model, topic.id, base)] : []));
+    if (memo) sk.side.append(memo);
     if (cfg.chapterPoints) {
       const targets = [...sk.body.querySelectorAll(".wy-entry, #extension, #mindmap, #video, #practice")];
       if (targets.length) sk.side.append(el("section", { class: "sh-card wy-page-toc" }, [
@@ -800,6 +839,7 @@ export async function mount(shell) {
         }
         paint();
         sysController?.refreshCard?.();
+        atlas.sync();
       } });
     paint();
   }
@@ -819,6 +859,7 @@ export async function mount(shell) {
     if (question) remember(activeTopicId, question);
   }, true);
   if (!cfg.plain) await enhanceLesson({ shell, sk, current });
+  atlas.prepare();
   document.addEventListener("zsb:learning-updated", async () => {
     const fresh = await loadModel();
     Object.assign(model, fresh);
@@ -830,6 +871,7 @@ export async function mount(shell) {
     .then((m) => m.enhanceLecturePage({ shell, sk, model, subjectId, order, getCurrent: () => activeTopicId, isMultiTab: tracked.length > 1 }))
     .then((ctrl) => {
       sysController = ctrl;
+      atlas.sync();
       const target = hashTarget();
       if (target && sk.body.contains(target) && !target.getClientRects().length) {
         const allView = sk.body.querySelector('[data-view-mode="all"][aria-pressed="false"]');
@@ -840,6 +882,7 @@ export async function mount(shell) {
       }
       void import("../features/topic-kit-e2.js")
         .then(({ mountLectureTopicKitE2 }) => mountLectureTopicKitE2({ doc: document, rel, root: shell.root }))
+        .then(atlas.prepare)
         .catch(() => {});
     })
     .catch(() => {});

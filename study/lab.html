@@ -134,13 +134,12 @@
 <main class="lab-main" id="lab-app">
   <section class="lab-hero">
     <div class="lab-hero__copy">
-      <h1>在线代码实操台</h1>
-      <p id="lab-lang-hint">支持单独编辑与运行 C 语言、HTML 网页与 SQL 语句，全部在浏览器本地即时执行，无需联网。</p>
+      <h1>代码实验室</h1>
     </div>
-    <div class="lab-lang-tabs" role="tablist" aria-label="选择编程语言运行环境">
+    <div class="lab-lang-tabs v9-menu" role="tablist" aria-label="选择编程语言运行环境">
       <button type="button" class="lab-lang-tab is-on" role="tab" aria-selected="true" data-lab-lang="c">C 语言</button>
-      <button type="button" class="lab-lang-tab" role="tab" aria-selected="false" data-lab-lang="html">HTML 网页</button>
-      <button type="button" class="lab-lang-tab" role="tab" aria-selected="false" data-lab-lang="sql">SQL 语句</button>
+      <button type="button" class="lab-lang-tab" role="tab" aria-selected="false" data-lab-lang="html">HTML</button>
+      <button type="button" class="lab-lang-tab" role="tab" aria-selected="false" data-lab-lang="sql">SQL</button>
     </div>
   </section>
 
@@ -149,25 +148,31 @@
       <label for="lab-template" class="sh-sr">选择示例模板</label>
       <select id="lab-template" class="lab-select" aria-label="选择专升本高频示例模板"></select>
     </div>
+    <a id="lab-course" href="exam.html#/course/c_language">看讲义　›</a>
     <div class="lab-toolbar__right">
+      <button type="button" id="lab-choose" aria-label="选择示例模板">示例</button>
       <button type="button" id="lab-run" class="lab-run-btn" title="快捷键 Ctrl + Enter">▶ 运行代码</button>
-      <button type="button" id="lab-copy" class="sh-btn lab-mini-btn">📋 复制</button>
-      <button type="button" id="lab-reset" class="sh-btn lab-mini-btn">↺ 重置示例</button>
     </div>
   </section>
 
-  <section id="lab-sql-schema" class="lab-schema" hidden aria-label="数据库表结构"></section>
+  <details class="lab-schema-wrap" id="table-browser" hidden>
+    <summary>查看数据表与字段</summary>
+    <section id="lab-sql-schema" class="lab-schema" hidden aria-label="数据库表结构"></section>
+  </details>
 
   <div class="lab-mtabs" role="tablist" aria-label="手机端切换编辑与运行结果">
-    <button type="button" id="lab-mtab-code" class="lab-mtab is-on" role="tab" aria-selected="true">✏️ 写代码</button>
-    <button type="button" id="lab-mtab-out" class="lab-mtab" role="tab" aria-selected="false">▶ 看结果</button>
+    <button type="button" id="lab-mtab-code" class="lab-mtab is-on" role="tab" aria-selected="true">写代码</button>
+    <button type="button" id="lab-mtab-out" class="lab-mtab" role="tab" aria-selected="false">看结果</button>
   </div>
 
   <div class="lab-grid" id="lab-grid" data-mobile-pane="code">
     <section class="lab-pane lab-pane--code" aria-label="代码编辑区">
       <div class="lab-pane__head">
-        <span>代码编辑器</span>
-        <span style="font-size:11.5px;font-weight:500;color:var(--sh-ink-3);">Tab 缩进 · Ctrl + Enter 运行</span>
+        <span id="lab-code-label">C 语言</span>
+        <div class="lab-edit-actions">
+          <button type="button" id="lab-copy" class="lab-mini-btn">复制</button>
+          <button type="button" id="lab-reset" class="lab-mini-btn">重置示例</button>
+        </div>
       </div>
       <div id="lab-sym-bar" class="lab-sym-bar" role="toolbar" aria-label="手机快捷符号键盘"></div>
       <div class="lab-editor-wrap">
@@ -175,7 +180,7 @@
         <textarea id="lab-editor" class="lab-editor" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="代码输入框"></textarea>
       </div>
       <div id="lab-stdin-wrap" class="lab-stdin-wrap">
-        <label for="lab-stdin">标准输入（stdin，供 scanf / gets / getchar 读取，空格或换行分隔）：</label>
+        <label for="lab-stdin">标准输入（用空格或换行分隔）</label>
         <textarea id="lab-stdin" class="lab-stdin" rows="2" placeholder="例如：12 3.14 A"></textarea>
       </div>
     </section>
@@ -184,14 +189,20 @@
       <div class="lab-pane__head">
         <span id="lab-out-title">控制台输出（stdout）</span>
         <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" id="lab-back-code" class="sh-btn lab-back-btn">← 返回改代码</button>
+          <button type="button" id="lab-back-code" class="sh-btn lab-back-btn">返回编辑</button>
           <div id="lab-out-tools" class="lab-out-tools"></div>
         </div>
       </div>
-      <div id="lab-out-body" class="lab-out-body"></div>
+      <div id="lab-out-body" class="lab-out-body" tabindex="0" role="region" aria-labelledby="lab-out-title"></div>
       <div id="lab-status" class="lab-status" role="status" aria-live="polite">就绪</div>
     </section>
   </div>
+  <p class="lab-notice" id="lab-notice" role="status" hidden></p>
+  <details class="lab-guide">
+    <summary>运行说明与快捷键</summary>
+    <p id="lab-lang-hint">示例在浏览器本地执行。</p>
+    <p>按 Ctrl 或 ⌘ 加回车运行。编辑时按 Tab 缩进，按 Esc 后再按 Tab 可移出编辑器。</p>
+  </details>
 </main>
 <footer class="site-footer"><div class="site-footer__inner"><span>辽宁专升本 · 计算机类学习站 · 在线实操台</span></div></footer>
 <script type="module" src="../assets/js/lab/lab-ui.js"></script>

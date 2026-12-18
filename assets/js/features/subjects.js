@@ -13,6 +13,23 @@ const TABS = [
   ["notes", "个人笔记"]
 ];
 
+// 专项练习独立于旧的七科讲义记录，这里只提供入口，不混算进度。
+function databaseLinks() {
+  const links = [
+    ["数据库课程", "course/database"],
+    ["分组筛选讲义", "lesson/group"],
+    ["分组查询实操", "task/group"],
+    ["表连接实操", "task/join"]
+  ];
+  return h("section", { class: "panel glass stack" }, [
+    h("h2", {}, "数据库专项"),
+    h("p", { class:"muted" }, "先看样表，再写 SQL。错题换一个条件重练。"),
+    h("div", { class:"topic-list" }, links.map(([title, route]) =>
+      h("a", {class:"topic-item",href:siteUrl("study/exam.html#/" + route)}, [
+        h("strong", {}, title), h("span", {"aria-hidden":"true"}, "›")
+      ])))
+  ]);
+}
 function statusBadge(subject) {
   const label = SUBJECT_STATUS[subject.status] || subject.status;
   return h("span", { class: `badge badge-${subject.status}` }, label);
@@ -39,22 +56,23 @@ function subjectCard(catalog, learning, subject) {
   const { done, total } = progressCount(catalog, learning, subject.id);
   const pct = total ? Math.round(done / total * 100) : 0;
   const ready = subject.status === "live" && Boolean(subject.homeUrl);
+  const sql = subject.id === "database" && !ready;
   return h("a", {
     class: "subject-card content-card",
-    href: `#/subject/${subject.id}`,
+    href: sql ? siteUrl("study/exam.html#/course/database") : `#/subject/${subject.id}`,
     style: `--subject-color:${visual.color};--subject-tint:${visual.tint}`
   }, [
     h("div", { class: "content-card__body" }, [
       h("div", { class: "subject-top" }, [
         h("div", { class: "subject-icon" }, visual.ico),
-        ready ? null : h("span", { class: "badge badge--warning" }, "即将开放")
+        ready || sql ? null : h("span", { class: "badge badge--warning" }, "即将开放")
       ]),
       h("h3", { class: "content-card__title" }, subject.name),
-      subject.summary && !subject.summary.includes("即将开放") ? h("p", { class: "content-card__text" }, subject.summary) : null,
+      sql ? h("p", { class:"content-card__text" }, "SQL 筛选、分组、连接与子查询") : subject.summary && !subject.summary.includes("即将开放") ? h("p", { class: "content-card__text" }, subject.summary) : null,
       h("div", { class: "content-card__footer" }, [
-        h("span", {}, `${topics.length} 个知识点`)
+        h("span", {}, sql ? "互动讲义与实操 ›" : `${topics.length} 个知识点`)
       ]),
-      h("div", { class: "progress-track" }, [h("span", { class: "progress-track__fill", style: `width:${pct}%` })])
+      sql ? null : h("div", { class: "progress-track" }, [h("span", { class: "progress-track__fill", style: `width:${pct}%` })])
     ])
   ]);
 }
@@ -76,6 +94,7 @@ export function renderSubjectIndex(ctx) {
       h("span", {}, `七科 · ${fixed.length}`)
     ]),
     renderCatalogGrid(catalog, ctx.learning, optionalOn),
+    h("a", { class: "topic-item", href:siteUrl("study/exam.html#/course/office") }, "办公技能实操 ›"),
     extra.length ? h("section", { class: "stack" }, [
       h("h2", {}, "可选扩展"),
       h("p", { class: "muted" }, "这一科不计入上面的七科数量。"),
@@ -112,7 +131,8 @@ export function renderSubjectDetail(ctx) {
   }
   const visual = visualFor(subject.id);
   const tab = TABS.some(([id]) => id === ctx.tab) ? ctx.tab : "topics";
-  const legacy = subject.homeUrl
+  const sql = subject.id === "database" && !subject.homeUrl;
+  const legacy = sql ? h("a", { class: "btn small", href: siteUrl("study/exam.html#/course/database") }, "进入数据库课程") : subject.homeUrl
     ? h("a", { class: "btn small", href: siteUrl(subject.homeUrl) }, "打开原科目页 ↗")
     : h("p", { class: "notice" }, "暂无科目页");
   return h("div", { class: "stack" }, [
@@ -121,11 +141,11 @@ export function renderSubjectDetail(ctx) {
       h("div", { class: "detail-icon", style: `background:${visual.tint};color:${visual.color}` }, visual.ico),
       h("div", { class: "detail-copy" }, [
         h("h1", { id: "detailTitle" }, subject.name),
-        subject.summary ? h("p", { id: "detailDesc" }, subject.summary) : null
+        sql ? null : subject.summary ? h("p", { id: "detailDesc" }, subject.summary) : null
       ]),
       h("div", { class: "detail-actions" }, [
         legacy,
-        statusBadge(subject)
+        sql ? null : statusBadge(subject)
       ])
     ]),
     h("div", { class: "tabs" }, TABS.map(([id, label]) => h("a", {
@@ -137,6 +157,7 @@ export function renderSubjectDetail(ctx) {
 }
 
 function renderTab(ctx, subject, tab) {
+  if (subject.id === "database" && !subject.homeUrl && tab !== "notes") return databaseLinks();
   if (tab === "videos") return renderVideos(ctx, subject);
   if (tab === "mindmap") return renderMindmap(ctx, subject);
   if (tab === "notes") return renderSubjectNotes(ctx, subject);

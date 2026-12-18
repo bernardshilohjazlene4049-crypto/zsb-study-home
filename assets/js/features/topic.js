@@ -78,6 +78,15 @@ export function renderTopic(ctx) {
     panelWrap.append(panel);
   }
 
+  tabBar.addEventListener("keydown", event => {
+    const tabs = [...tabBar.children], i = tabs.indexOf(event.target);
+    if (i < 0 || !["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+    event.preventDefault();
+    const dest = event.key === "Home" ? 0 : event.key === "End" ? tabs.length-1 :
+      (i+(event.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;
+    tabs[dest].click();
+    tabs[dest].focus();
+  });
   const article = h("article", { class: "stack wb-topic__main" }, [
     h("div", { class: "lx-bar wb-topic__bar" }),
     h("header", { class: "wb-topic__head" }, [
@@ -111,12 +120,20 @@ export function renderTopic(ctx) {
 // 左栏目录、右栏学习路径 / 学习状态与讲义页共用外壳组件（异步载入，不影响主体渲染）。
 async function mountShellParts({ topic, toc, side, bar }) {
   try {
-    const [{ loadModel }, lecture, ui] = await Promise.all([import("../shell/model.js"), import("../shell/lecture.js"), import("../shell/ui.js")]);
+    const [{ loadModel, resetLearningCache }, lecture, ui] = await Promise.all([import("../shell/model.js"), import("../shell/lecture.js"), import("../shell/ui.js")]);
+    resetLearningCache();
     const model = await loadModel();
+    if (!toc.isConnected) return;
     const chapter = model.topLevel(topic.chapter_id);
     const backdrop = h("div", { class: "lx-backdrop", hidden: true });
-    document.body.append(backdrop);
-    const closeToc = () => { toc.classList.remove("is-open"); backdrop.hidden = true; document.documentElement.classList.remove("lx-lock"); };
+    // 与本次路由的目录一起卸载，避免切换考点后残留遮罩。
+    toc.after(backdrop);
+    const closeToc = () => {
+      toc.classList.remove("is-open");
+      backdrop.hidden = true;
+      document.documentElement.classList.remove("lx-lock");
+      tocBtn.setAttribute("aria-expanded","false");
+    };
     const { close } = lecture.renderToc(model, { toc, subjectId: topic.subject_id, chapterIds: chapter ? [chapter.id] : [], rel: "study/index.html", base: "../", current: topic.id, onPick: closeToc });
     close.addEventListener("click", closeToc);
     backdrop.addEventListener("click", closeToc);
@@ -125,7 +142,11 @@ async function mountShellParts({ topic, toc, side, bar }) {
     for (const a of path.querySelectorAll(".sh-chip[data-topic]")) a.setAttribute("href", `#/topic/${a.dataset.topic}`);
     side.replaceChildren(path, lecture.statusCard(model, topic.id, "../"));
     const tocBtn = h("button", { type: "button", class: "sh-btn lx-bar__toc", "aria-controls": "lx-toc" }, [ui.icon("list", 16), h("span", {}, "本章目录")]);
-    tocBtn.addEventListener("click", () => { toc.classList.add("is-open"); backdrop.hidden = false; document.documentElement.classList.add("lx-lock"); toc.querySelector(".lx-toc__close")?.focus(); });
+    tocBtn.setAttribute("aria-expanded","false");
+    toc.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !backdrop.hidden) {closeToc();tocBtn.focus();}
+    });
+    tocBtn.addEventListener("click", () => { tocBtn.setAttribute("aria-expanded","true"); toc.classList.add("is-open"); backdrop.hidden = false; document.documentElement.classList.add("lx-lock"); toc.querySelector(".lx-toc__close")?.focus(); });
     const crumbs = lecture.crumbs(model, topic, "../", topic.subject_id);
     bar.replaceChildren(h("div", { class: "lx-bar__crumbs" }, [crumbs]), h("div", { class: "lx-bar__actions" }, [tocBtn]));
   } catch (error) {
@@ -134,7 +155,11 @@ async function mountShellParts({ topic, toc, side, bar }) {
 }
 
 function renderNotes(ctx, topic, note) {
-  const status = h("p", { class: "muted" }, note ? `上次保存 ${note.updated_at}` : "还没有笔记。");
+  const savedAt = stamp => {
+    const d = new Date(stamp);
+    return Number.isNaN(+d) ? "已保存" : "上次保存 " + d.toLocaleString("zh-CN", { dateStyle:"short", timeStyle:"short" });
+  };
+  const status = h("p", { class: "muted", role:"status" }, note ? savedAt(note.updated_at) : "还没有笔记。");
   return h("section", { class: "panel stack" }, [
     h("h2", {}, "笔记"),
     status,
@@ -146,14 +171,24 @@ function renderNotes(ctx, topic, note) {
           status.textContent = ctx.dbMessage || "现在不能保存。";
           return;
         }
-        const data = new FormData(event.currentTarget);
-        await saveNote({
-          topicId: topic.id,
-          title: String(data.get("title") || topic.title),
-          body: String(data.get("body") || "")
-        });
-        await ctx.reload();
-        ctx.render();
+        const form = event.currentTarget;
+        const data = new FormData(form);
+        const save = form.querySelector("[type=submit]");
+        save.disabled = true;
+        status.textContent = "正在保存…";
+        try {
+          await saveNote({
+            topicId: topic.id,
+            title: String(data.get("title") || topic.title),
+            body: String(data.get("body") || "")
+          });
+          status.textContent = savedAt(Date.now());
+          await ctx.reload();
+        } catch {
+          status.textContent = "未能确认保存，正文已保留在此页。请复制笔记后再试。";
+        } finally {
+          save.disabled = false;
+        }
       }
     }, [
       h("label", { class: "stack" }, ["标题", h("input", { name: "title", value: note?.title || topic.title })]),

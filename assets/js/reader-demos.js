@@ -1,4 +1,6 @@
 import {esc} from "./room.js";
+import {groupRows} from "./room-preview.js";
+import {sqlSpec} from "./practical-sql.js";
 import {icon,btn,tool,pressed,segments,line,tip,face,textResult,badge,SQLlines} from "./reader-widgets.js";
 
 const preview=(title,hint,body,topic)=>({title,hint,body,topic});
@@ -87,13 +89,30 @@ function sumView(x){
  return preview('算金额还是笔数？','选中一类支出，切换统计函数。',metric+formula,'条件统计');
 }
 
+function grouping(x){
+  const before=x.before===1;
+  const groups=groupRows(sqlSpec("group",0).tables[0].rows,before?0:1,0);
+  const retained=groups.filter(g=>g.kept).map(g=>g.cls).join("、");
+  const graph=face("group-note",segments("before",["HAVING","WHERE"],x.before,"筛选时机")+
+    SQLlines(before?["WHERE score >= 80","GROUP BY cls"]:["GROUP BY cls","HAVING AVG(score) >= 80"],before?0:1)+
+    `<div class="chart" style="--ref:80%" role="img" aria-label="${groups.map(g=>g.cls+" 班 "+g.avg).join("，")}">
+      <div class="scale"><i>80</i><i>40</i><i>0</i></div>
+      <div class="plot"><span class="axis"></span><span class="threshold"></span>
+      ${groups.map(g=>`<div class="colButton"><span class="pillar ${g.kept?"":"discard"}" style="height:${g.avg}%"><b>${g.avg}</b></span><span class="xlabel">${g.cls} 班</span></div>`).join("")}</div></div>
+      <div class="group-kept">保留 ${retained} 班</div>`);
+  const note=face("group-why",line(before?"WHERE 先筛每条成绩":"HAVING 筛选每个分组")+
+    `<p>${before?"B 班的 55 分先被剔除，只剩 85 分。分组后 B 班也在结果里。":"B 班两人的分数是 55 和 85，均分为 70。先求全班均分再与 80 比较，B 班被排除。"}</p>`+
+    textResult("B 班均分",before?"85 ÷ 1 = 85":"(55 + 85) ÷ 2 = 70"));
+  return preview("先筛人，还是先分组？","同样是 80 分，先筛学生和先算全班均分，结果有什么不同？",graph+note,"分组与筛选");
+}
+
 function pointerView(x){
- const nums=[7,12,5,9],step=x.size?2:4;
+ const nums=[2,3,5,7],step=x.size?2:4;
  const arr=face('memoryCard',line('连续内存',badge('每个元素 '+step+' 字节'))+
  `<div class="memory">${nums.map((n,i)=>btn(`set:pos:${i}`,`<span class="ptr">p + ${i}${icon('down',15)}</span><b>${n}</b> <small>${1000+step*i}</small>`,'','',pressed(i===x.pos)+` aria-description="第 ${i+1} 个元素，地址 ${1000+step*i}"`)).join('')}</div>`+
  segments('size',['int · 4 字节','short · 2 字节'],x.size,'示例类型大小'));
- const trace=face('traces',SQLlines([`<em>${x.size?'short':'int'}</em> a[] = {7, 12, 5, 9};`,`<em>${x.size?'short':'int'}</em> *p = a;`,`<b>printf</b>("%d", *(p + ${x.pos}));`],2)+textResult('输出结果',`<b>${nums[x.pos]}</b>`)+tip(`地址为 1000 + ${x.pos} × ${step} = ${1000+x.pos*step}。`,'aim'));
- return preview('指针走了多远？','首地址为 1000，点选数组元素。',arr+trace,'数组与指针');
+ const trace=face('traces',SQLlines([`<em>${x.size?'short':'int'}</em> a[] = {2, 3, 5, 7};`,`<em>${x.size?'short':'int'}</em> *p = a;`,`<b>printf</b>("%d", *(p + ${x.pos}));`],2)+textResult('移动距离',`<b>${x.pos*step} 字节</b>`)+textResult('*(p + '+x.pos+')',`<b>${nums[x.pos]}</b>`)+tip(`地址为 1000 + ${x.pos} × ${step} = ${1000+x.pos*step}。`,'aim'));
+ return preview('指针加 2，移动多远？','首地址为 1000。本例 int 占 4 字节，short 占 2 字节。点选元素改变偏移量。',arr+trace,'数组与指针');
 }
 
 function subnet(x){
@@ -102,10 +121,11 @@ function subnet(x){
  `<div class="ipOctet">${[...('01000110')].map((b,i)=>`<span class="${i<x.bits?'netbit':'hostbit'}">${b}</span>`).join('')}</div>
  <div class="bitKey"><span class="act">网络位 ${p}</span><span class="lav">主机位 ${8-x.bits}</span></div>
  <div class="ranger"><span>/24</span>${slider('bits',x.bits,0,6,'网络前缀长度，24 加滑块值')}<span>/30</span></div>`);
- const range=face('netRange',line('可用主机地址',`<span class="giant">${n-2}<small> 个</small></span>`)+`<div class="addressRange"><div>192.168.1.<b>${start+1}</b></div><span>${icon('arrow',17)}</span><div>192.168.1.<b>${start+n-2}</b></div></div>`+
+ const dots=n<=64?`<div class="v9-hosts" style="--per:${Math.min(16,n)}" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i class="${i===0||i===n-1?"reserved":""}"></i>`).join("")}</div><div class="v9-legend"><span>可用主机</span><span>网络与广播地址</span></div>`:"";
+ const range=face('netRange',line('可用主机地址',`<span class="giant">${n-2}<small> 个</small></span>`)+dots+`<div class="addressRange"><div>192.168.1.<b>${start+1}</b></div><span>${icon('arrow',17)}</span><div>192.168.1.<b>${start+n-2}</b></div></div>`+
  `<div class="netStats"><span>网络地址<b>.${start}</b></span><span>广播地址<b>.${start+n-1}</b></span></div>`+
  tip(`主机位共 ${8-x.bits} 位，2<sup>${8-x.bits}</sup> − 2 = ${n-2}。`,'info'));
- return preview('同一网段有多大？','拖动前缀长度，观察地址范围。',row+range,'IPv4 子网');
+ return preview('一个子网能放几台主机？','拖动前缀长度，观察地址范围和可用主机数。',row+range,'IPv4 子网');
 }
 
 function layoutView(x){
@@ -157,6 +177,7 @@ function slopeView(x){
 
 
 export const readerDemos={
+  group:{view:grouping,initial:{before:0}},
   wave:{view:mathView,initial:{limit:6,absolute:0}},
   outercount:{view:dbNote,initial:{focus:2,inner:0,star:1}},
   cost:{view:sumView,initial:{kind:0,fn:0}},

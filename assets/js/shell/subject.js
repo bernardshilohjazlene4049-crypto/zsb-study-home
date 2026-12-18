@@ -1,6 +1,6 @@
 // 科目首页：真实章节目录、学习地图和本章概览；讲义原文保留在学习资料中。
 import { continueLocation, inlineTopicId, loadModel, topicHref } from "./model.js";
-import { el, icon, bar, SUBJECT_ICON, shortSubjectName, statusDot } from "./ui.js";
+import { el, icon, bar, shortSubjectName, statusDot } from "./ui.js";
 import { hydrateIcons } from "./common.js";
 import { saveRecentTopic } from "../features/recent-learning.js";
 
@@ -76,21 +76,25 @@ export async function mount(shell) {
   if (!subjectId || !main) return;
   const base = shell.base;
   const courseEntry = main.querySelector(":scope > .course-entry");
-  const materialsHost = main.querySelector(":scope > .site-container") || main.firstElementChild;
+  const materialsHost = main.querySelector(":scope > .site-container");
   const fallbackMap = materialsHost?.querySelector("[data-subject-map-fallback]");
   const mapTitle = fallbackMap?.querySelector("h2")?.textContent || "学习地图";
   document.body.classList.add("shell-page", "shell-subject");
   const hero = main.querySelector(".page-hero");
-  if (hero) hero.classList.add("subj-old-hero");
+  if (hero) {
+    hero.classList.add("subj-old-hero");
+    hero.querySelector("#page-title")?.removeAttribute("id");
+  }
 
   const model = await loadModel();
   const subject = model.subjectById.get(subjectId);
-  const name = shortSubjectName(subject);
+  const name = { web_design:"网页设计与制作", computer_basics:"计算机应用基础", c_language:"C 语言" }[subjectId] || shortSubjectName(subject);
+  const art = { math:"math", english:"english", web_design:"web", computer_basics:"basic", network:"network", c_language:"code" }[subjectId];
+  const group = ["math","english","computer_basics"].includes(subjectId) ? "公共课" : subjectId === "web_design" ? "技能考核" : "专业综合课";
   const nodes = model.chaptersOf(subjectId);
   const progress = model.subjectProgress(subjectId);
   const continued = model.continueItem();
   const { chapter: current, topic: currentTopic } = selectCurrentTopic(nodes, subjectId, continued, model.topicStatus);
-  const mobile = matchMedia("(max-width: 760px)");
   const resume = currentTopic && continued?.topic.id === currentTopic.id ? continueLocation(continued, base) : null;
   const currentHref = resume?.href || (currentTopic && topicHref(currentTopic, base)) || (current && firstHref(current, base));
   const allTopics = nodes.flatMap((node) => node.topics);
@@ -120,29 +124,16 @@ export async function mount(shell) {
   remember(topicForCurrentHash());
   addEventListener("hashchange", () => remember(topicForCurrentHash()));
 
-  function subjectCard(compact = false) {
-    const heading = compact ? "strong" : courseEntry ? "h2" : "h1";
-    const headingText = courseEntry && !compact ? "当前学习" : name;
-    const nextLink = !compact && currentHref ? el("a", {
-      class: "sh-btn sh-btn--primary subj-head__resume", href: currentHref,
-      onclick: (event) => remember(currentTopic, event.currentTarget, resume?.label)
-    }, [resume || progress.hasRecords ? "继续学习" : "开始学习", icon("chevron", 16)]) : null;
-    return el(compact ? "div" : "header", { class: `subj-head${compact ? " subj-head--compact" : " sh-card"}` }, [
-      el("span", { class: "subj-head__icon" }, [icon(SUBJECT_ICON[subjectId] || "book", 24)]),
-      el("div", { class: "subj-head__title" }, [el(heading, { text: headingText })]),
-      progress.hasRecords
-        ? el("div", { class: "subj-head__progress" }, [
-            el("div", { class: "subj-head__row" }, [el("strong", { text: `${progress.pct}%` }), el("span", { text: `${progress.done} / ${progress.total} 个知识点` })]),
-            bar(progress.pct, `${name}学习进度`)
-          ])
-        : el("div", { class: "subj-head__progress subj-head__progress--empty", text: `${progress.total} 个知识点` }),
-      nextLink ? el("div", { class: "subj-head__next" }, [
-        el("div", { class: "subj-head__next-copy" }, [
-          el("strong", { text: currentTopic?.title || current.chapter.title }),
-          currentTopic ? el("span", { text: [current.chapter.title, resume?.label].filter(Boolean).join(" · ") }) : null
-        ]),
-        nextLink
-      ]) : null
+  function subjectCard() {
+    const button = currentHref && el("a", {
+      class:"v9-primary subj-head__resume", href:currentHref,
+      onclick:(event) => remember(currentTopic, event.currentTarget, resume?.label)
+    }, [resume || progress.hasRecords ? "继续学习" : "开始学习", icon("chevron", 16)]);
+    return el("header", {class:"v9-course"}, [
+      el("img", {src:base+"assets/visuals/atlas/"+art+".svg", alt:"", width:130, height:130}),
+      el("small", {text:group}), el("h1", {id:"page-title", text:name}),
+      el("p", {text:currentTopic ? "讲义　"+currentTopic.title.replace(/^\d+(\.\d+)+\s*/, "") : current?.chapter.title || mapTitle}),
+      button
     ]);
   }
 
@@ -171,65 +162,74 @@ export async function mount(shell) {
   function chapterList(prefix, expandCurrent) {
     return el("ol", { class: "subj-chapters" }, nodes.map((node, index) => {
       const panel = topicList(node, `${prefix}-${index}`);
+      const label = splitChapterTitle(node.chapter.title.replace(/^第[一二三四五六七八九十]+(?:板块|模块)\s*/, ""));
       const button = el("button", {
-        type: "button", class: "subj-chapter__toggle", "aria-controls": panel.id,
-        onclick: () => setExpanded(button, panel, panel.hidden)
-      }, [icon("chevron", 16, "subj-chapter__chev"), el("span", { class: "subj-chapter__title", text: node.chapter.title }),
-        el("small", { class: "subj-chapter__count", text: `${node.topics.length} 个知识点` })]);
+        type:"button", class:"ch-line", "aria-controls":panel.id,
+        onclick:()=>setExpanded(button, panel, panel.hidden)
+      }, [
+        el("small",{text:String(index+1).padStart(2,"0")}),
+        el("strong",{text:label.name || node.chapter.title}),
+        icon("chevron",16,"ch-arrow")
+      ]);
       setExpanded(button, panel, expandCurrent && node === current);
       return el("li", { class: `subj-chapter${node === current ? " is-current" : ""}` }, [button, panel]);
     }));
   }
 
-  const tocChapters = el("div", { id: "shell-toc-chapters" }, [chapterList("shell-toc-chapter", false)]);
-  const tocMap = el("ol", { class: "subj-chapters subj-toc__map", id: "shell-toc-map", hidden: true }, nodes.map((node) => {
-    const href = firstHref(node, base);
-    return el("li", {}, [el(href ? "a" : "div", { class: "subj-toc__map-link", href: href || null }, [
-      el("span", { text: node.chapter.title }), icon("chevron", 14)
-    ])]);
-  }));
-  const tabButtons = ["章节速查", "学习地图"].map((label, index) => el("button", {
-    type: "button", class: "subj-toc__tab", "aria-pressed": String(index === 0),
-    "aria-controls": index === 0 ? tocChapters.id : tocMap.id,
-    onclick: () => selectTocTab(index)
-  }, [label]));
-  function selectTocTab(index) {
-    tabButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
-    tocChapters.hidden = index !== 0;
-    tocMap.hidden = index !== 1;
+  const collections = Array.from(materialsHost?.querySelectorAll(":scope > section:not(.page-hero)") || []);
+  const hasMaterials = collections.length > 0;
+  // 目录只列入口。保留各节原节点和事件，旧收藏、搜索结果和浏览器返回能直接打开对应一节。
+  for (const section of collections) {
+    const label = section.querySelector("h2")?.textContent.trim() ||
+      (section.matches(".chapter-entry") ? "从句与句型讲义" : "配套资料");
+    const group = el("details", {class:"v9-material v9-extra"}, [el("summary",{text:label})]);
+    section.before(group);
+    group.append(section);
   }
-  const tocPanel = el("div", { id: "shell-toc-panel", class: "subj-toc__panel" }, [
-    subjectCard(true), el("div", { class: "subj-toc__tabs", "aria-label": "本章目录" }, tabButtons), tocChapters, tocMap
+  function openMaterial() {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const target = id && document.getElementById(id);
+    if (!target || !main.contains(target)) return;
+    const parent = target.closest("details.v9-extra");
+    if (!parent) return;
+    for (let node = parent; node; node = node.parentElement) {
+      if (node.matches("details.v9-extra")) node.open = true;
+    }
+    // 只展开资料外层，不揭开题目答案。
+    if (target.closest("details:not([open])")) return;
+    requestAnimationFrame(() => target.scrollIntoView({block:"start", behavior:"instant"}));
+  }
+  window.addEventListener("hashchange", openMaterial);
+  const route = base + "study/exam.html#/course/" + subjectId;
+  const tabs = el("nav", {class:"v9-menu", "aria-label":name+"内容"}, [
+    el("a", {href:"#shell-map", "aria-current":"page", text:"章节"}),
+    el("a", {href:route+"/read", text:"互动讲义"}),
+    el("a", {href:route+"/drill", text:"专项练习"})
   ]);
-  const tocToggle = el("button", {
-    type: "button", class: "subj-disclosure subj-toc__toggle", "aria-controls": tocPanel.id,
-    onclick: () => setExpanded(tocToggle, tocPanel, tocPanel.hidden)
-  }, [icon("list", 20), el("span", { class: "subj-disclosure__text" }, [
-    el("strong", { text: "本章目录" }), el("small", { text: [current?.chapter.title, currentTopic?.title].filter(Boolean).join(" · ") })
-  ]), icon("chevron", 16, "subj-disclosure__chev")]);
-  const toc = el("aside", { class: "subj-toc sh-card", "aria-label": "本章目录" }, [tocToggle, tocPanel]);
-
-  // 科目页自己没有资料内容时（例如只有目录的科目），不显示空的「学习资料」标题和入口。
-  const hasMaterials = Boolean(materialsHost && [...materialsHost.children].some((c) => c !== fallbackMap && !c.matches(".page-hero") && c.textContent.trim()));
-  const navItems = [
-    ["章节目录", "#shell-map"],
-    ["练习", base + PRACTICE[subjectId]],
-    ["考点讲练", base + "study/exam.html#/course/" + subjectId],
-    ["错题与复习", `${base}study/index.html#/mistakes`],
-    ...(hasMaterials ? [["学习资料", "#shell-materials"]] : [])
-  ];
-  const subnav = el("nav", { class: "subj-nav sh-card", "aria-label": `${name}导航` }, navItems.map(([label, href], i) =>
-    el("a", { class: `subj-nav__link${i === 0 ? " is-active" : ""}`, href }, [label])));
-
-  const mapPanel = el("div", { id: "shell-map-panel" }, [chapterList("shell-map-chapter", !mobile.matches)]);
-  const mapToggle = el("button", {
-    type: "button", class: "subj-disclosure subj-map__toggle", "aria-controls": mapPanel.id,
-    onclick: () => setExpanded(mapToggle, mapPanel, mapPanel.hidden)
-  }, [icon("graph", 20), el("span", { class: "subj-disclosure__text" }, [
-    el("strong", { text: mapTitle }), el("small", { text: `${nodes.length} 章 · ${progress.total} 个知识点` })
-  ]), icon("chevron", 16, "subj-disclosure__chev")]);
-  const map = el("section", { class: "subj-map sh-card", id: "shell-map", "aria-labelledby": "shell-map-title" }, [
-    el("h2", { class: "subj-section-title subj-map__title", id: "shell-map-title", text: mapTitle }), mapToggle, mapPanel
+  const mapPanel = el("div", {id:"shell-map-panel"}, [chapterList("shell-map-chapter", false)]);
+  const quick = el("div", {id:"shell-toc-map", class:"v9-list", hidden:true}, nodes.map((node,index) => {
+    const ref = node.chapter.source_ref;
+    const href = /\.html(#|$)/.test(ref || "") ? base + ref : firstHref(node,base);
+    return el(href?"a":"div", {href:href || null}, [
+      el("span",{class:"v9-name"}, [
+        el("strong",{text:node.chapter.title}),
+        el("small",{text:node.topics.length+" 个知识点"})
+      ]), href ? icon("chevron",16) : null
+    ]);
+  }));
+  function setQuick(on) {
+    mapPanel.hidden = on;
+    quick.hidden = !on;
+    choose.textContent = on ? "展开目录" : "按章直达";
+    choose.setAttribute("aria-pressed",String(on));
+  }
+  const choose = el("button", {type:"button","aria-controls":"shell-map-panel shell-toc-map",onclick:()=>setQuick(quick.hidden)});
+  setQuick(false);
+  const map = el("section", {id:"shell-map","aria-labelledby":"shell-map-title"}, [
+    el("div", {class:"v9-title"}, [
+      el("h2",{id:"shell-map-title",text:"课程目录"}), choose
+    ]), mapPanel, quick
   ]);
 
   let overview = null;
@@ -248,66 +248,49 @@ export async function mount(shell) {
     ]);
   }
 
-  // DOM 顺序与手机阅读、Tab 顺序一致；桌面通过 grid 将目录置于左栏。
-  const top = el("div", { class: "subj-shell subj-grid" }, [subjectCard(), subnav, toc, map, overview]);
-  const materialsHead = el("div", { class: "subj-materials-head", id: "shell-materials" }, [el("h2", { class: "subj-section-title", text: "学习资料" })]);
-  main.insertBefore(top, materialsHost);
-  const banner=top.querySelector("header.subj-head");
-  if (banner) {
-    banner.dataset.subject=subjectId;
-    banner.querySelector(".subj-head__title").prepend(el("small",{class:"subj-brow",text:
-      ["math","english","computer_basics"].includes(subjectId)?"公共课":subjectId==="web_design"?"技能考核":"专业综合课"}));
-    const dock=el("section",{class:"subj-drill","aria-label":"专项训练"});
-    const firstLesson={math:"wave",network:"prefix",web_design:"flex",english:"relative",computer_basics:"unsigned",c_language:"offset"}[subjectId];
-    const links=el("div",{class:"subj-lessons"},[
-      el("a",{href:base+"study/exam.html#/lesson/"+firstLesson,text:"互动讲义"}),
-      el("a",{href:base+"study/exam.html#/library",text:"全部讲义"})
-    ]);
-    banner.append(dock,links);
-    import("../exam-bank.js").then(bank=>{
-      const list=bank.pairs.filter(p=>p.area===subjectId);
-      function update(){
-        let saved={};
-        try {saved=bank.readProgress(localStorage);} catch {}
-        const totals=bank.totals(list,saved);
-        const due=bank.duePairs(saved).filter(p=>p.area===subjectId);
-        const items=[...due,...list.filter(p=>!due.includes(p))];
-        dock.replaceChildren(
-          el("a",{href:base+"study/exam.html#/course/"+subjectId,class:"subj-summary"},[
-            el("strong",{text:"专项练习　›"}),el("span",{text:"已练 "+totals.done+" · 答对 "+totals.passed+" · 待重练 "+totals.pending})]),
-          el("details",{class:"subj-topics"},[
-            el("summary",{text:"按考点练习 · "+items.length}),
-            el("div",{class:"subj-chips"},items.map(p=>el("a",{href:base+"study/exam.html#/"+subjectId+"/"+p.id,text:(due.includes(p)?"重练 · ":"")+p.title})))
-          ])
-        );
-        if(subjectId==="computer_basics")dock.querySelector(".subj-chips").append(el("a",{href:base+"study/exam.html#/course/office",text:"WPS 办公技能 ›"}));
-      }
-      update();window.addEventListener("pageshow",update);window.addEventListener("storage",update);
-    }).catch(()=>{});
+  const side = el("div", {class:"v9-related"});
+  const links = el("div", {class:"v9-list"});
+  const related = (label,href,desc="") => {
+    links.append(el("a",{href},[
+      el("span",{class:"v9-name"},[el("strong",{text:label}),desc ? el("small",{text:desc}) : null]),
+      icon("chevron",16)
+    ]));
+  };
+  if (courseEntry) {
+    const description = courseEntry.querySelector("p")?.textContent;
+    [...courseEntry.querySelectorAll("a")].forEach((a,i) => related(a.textContent, a.getAttribute("href"), i===0 ? description : ""));
+    courseEntry.remove();
   }
-  if (hasMaterials) main.insertBefore(materialsHead, materialsHost);
+  if (subjectId==="c_language") {
+    related("第 1–9 章系统讲义",base+"c/notes.html","27 节 · 54 题");
+    related("全书总览与导图",base+"c/notes.html#overview");
+    related("在线运行 C 代码",base+"study/lab.html?lang=c");
+  }
+  if (subjectId==="computer_basics") related("办公技能实操",base+"study/exam.html#/course/office");
+  if (!courseEntry || subjectId==="web_design") related("随堂练习",base+PRACTICE[subjectId]);
+  if (hasMaterials) related("学习资料","#shell-materials");
+  related("讲义错题与复习",base+"study/index.html#/mistakes");
+  side.append(el("div",{class:"v9-title"},[el("h2",{text:"相关内容"})]),links);
+  const summary = el("div",{class:"v9-study-progress"},[
+    el("span",{text:nodes.length+" 章 · "+progress.total+" 个知识点"}),
+    progress.hasRecords && el("span",{text:"已学 "+progress.done+" / "+progress.total}),
+    progress.hasRecords && bar(progress.pct, name+"学习进度")
+  ]);
+  const top = el("div",{class:"subj-shell v9-syllabus"},[
+    el("div",{class:"v9-brief"},[subjectCard(),side]),
+    el("div",{class:"v9-contents"},[tabs,map,summary,overview])
+  ]);
+  const extras = el("div",{class:"v9-reference"});
+  main.insertBefore(top,materialsHost);
+  top.after(extras);
+  if (hasMaterials) main.insertBefore(el("div",{class:"v9-title",id:"shell-materials"},[
+    el("h2",{text:"学习资料"})
+  ]),materialsHost);
   fallbackMap?.remove();
-  for (const link of main.querySelectorAll('a[href="#shell-map"]')) {
-    link.addEventListener("click", () => setExpanded(mapToggle, mapPanel, true));
-  }
+  openMaterial();
+  for (const link of main.querySelectorAll('a[href="#shell-map"]')) link.addEventListener("click",()=>setQuick(false));
   hydrateIcons(main);
-
-  function syncViewport() {
-    selectTocTab(0);
-    setExpanded(tocToggle, tocPanel, !mobile.matches);
-    setExpanded(mapToggle, mapPanel, true);
-  }
-  syncViewport();
-  mobile.addEventListener("change", syncViewport);
-
-  const links = subnav.querySelectorAll("a[href^='#']");
-  const targets = [...links].map((a) => document.querySelector(a.getAttribute("href")));
-  const io = new IntersectionObserver(() => {
-    let idx = 0;
-    targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top < innerHeight * 0.4) idx = i; });
-    links.forEach((a, i) => a.classList.toggle("is-active", i === idx));
-  }, { threshold: [0, 1] });
-  targets.forEach((t) => t && io.observe(t));
+  if (location.hash==="#shell-map" || location.hash==="#page-title" || location.hash==="#shell-materials") document.getElementById(location.hash.slice(1))?.scrollIntoView();
 
   import("./system-study.js")
     .then((m) => m.enhanceSubjectPage({ shell, model, subjectId }))
@@ -322,6 +305,7 @@ export async function mount(shell) {
         document.getElementById(inlineTopicId(target))?.scrollIntoView({ block: "start" });
       }
     })
+    .then(openMaterial)
     .then(() => import("../features/topic-kit-e2.js"))
     .then((m) => m.mountSubjectTopicKitE2({ doc: document, rel: shell.rel, root: shell.root }))
     .catch(() => {});

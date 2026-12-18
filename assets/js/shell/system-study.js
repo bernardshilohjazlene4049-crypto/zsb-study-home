@@ -14,6 +14,20 @@ const VIEW_KEY = "zsb.system.view.v1";
 const GOAL_KEY = "zsb.daily.goal.v1";
 let cardsPromise = null;
 
+// 课件的双星号代表按题意填写的对象。提要用完整语句，原讲义与演示操作继续保留给定值。
+const readingNotes = {
+  "cb.ch1.11": "计算机能按照预先存储的程序，自动、高速地完成数值计算和信息处理。",
+  "cb.ch1.12": "自动工作、运算速度快、精度高、存储容量大和逻辑判断能力强，都是计算机的特点。",
+  "cb.ch1.13": "计算机系统由硬件和软件组成。先分清运算器、控制器、存储器、输入设备和输出设备各自的作用。",
+  "cb.ch1.14": "CPU 中的运算器负责算术和逻辑运算，控制器负责取出、分析指令并协调执行。",
+  "cb.ppt.51": "在“视图”选项卡的“演示文稿视图”组切换视图。编辑单页用普通视图，调整整组页序用幻灯片浏览视图。",
+  "cb.ppt.52": "先分清操作对象。新建、打开和另存为针对整个演示文稿，插入和删除幻灯片只影响选中的页面。",
+  "cb.ppt.53": "先在左侧选中缩略图，再新建幻灯片。更改现有页的布局时，选择“开始”里的“版式”。",
+  "cb.ppt.54": "只给指定页面更换主题时，先选中这些页，再在“设计”选项卡中右击主题，选择“应用于选定幻灯片”。",
+  "cb.ppt.55": "让同一页里的文字逐项出现，用“动画”。从一页换到下一页时的效果，用“切换”。",
+  "cb.ppt.56": "在“幻灯片放映”中设置放映范围。打印前核对是每页一张幻灯片，还是每页多张的讲义。"
+};
+
 export function loadTopicCards() {
   if (!cardsPromise) {
     cardsPromise = fetch(new URL("data/topic-cards.json", ROOT))
@@ -25,6 +39,12 @@ export function loadTopicCards() {
         const byPage = new Map();
         const byAnchor = new Map();
         for (const card of Object.values(cards)) {
+          if (readingNotes[card.id]) {
+            card.summary = readingNotes[card.id];
+            if (card.id.startsWith("cb.ppt.")) {
+              card.must_know = card.must_know?.map(line => line.replaceAll("**", "题目指定的内容"));
+            }
+          }
           if (card.url) {
             byUrl.set(card.url, card);
             const p = pagePath(card.url);
@@ -178,6 +198,8 @@ export function bindCodeCopyButtons(root = document, base = "../", subjectId = "
   for (const btn of (root || document).querySelectorAll(".c-run-btn")) {
     if (btn.dataset.sysRunBound) continue;
     btn.dataset.sysRunBound = "1";
+    btn.textContent = "在线运行";
+    btn.setAttribute("aria-label", "在线运行这段 C 代码");
     btn.addEventListener("click", () => {
       let code = btn.closest(".c-code-wrap")?.querySelector("code")?.textContent || "";
       if (!code.trim()) return;
@@ -190,7 +212,22 @@ export function bindCodeCopyButtons(root = document, base = "../", subjectId = "
       void launchCodeLabModal({ lang: "c", code, title: secTitle, base });
     });
   }
-  // 给随堂题里的多行 C 代码题干 (.c-stem-code) 补上「▶ 试跑验证」按钮
+  // 只让超出当前栏宽的代码块进入键盘焦点顺序。切换章节和旋转屏幕后重新计算。
+  const snippets = (root || document).querySelectorAll(".c-stem-code, .c-code-wrap pre");
+  if (snippets.length) {
+    const size = new ResizeObserver(entries => {
+      for (const { target } of entries) {
+        if (target.clientWidth && target.scrollWidth > target.clientWidth + 1) target.tabIndex = 0;
+        else target.removeAttribute("tabindex");
+      }
+    });
+    for (const snippet of snippets) {
+      if (snippet.dataset.codeSized || snippet.hasAttribute("tabindex")) continue;
+      snippet.dataset.codeSized = "true";
+      size.observe(snippet);
+    }
+  }
+  // 随堂题里的多行 C 代码可以直接试跑。
   for (const pre of (root || document).querySelectorAll(".c-stem-code")) {
     if (pre.dataset.sysStemRunBound) continue;
     pre.dataset.sysStemRunBound = "1";
@@ -2169,8 +2206,9 @@ function renderSubjectArchitecture({ subjectId, model, base }) {
 }
 
 export async function enhanceSubjectPage({ shell, model, subjectId }) {
-  const cardsDoc = await loadTopicCards();
   const base = shell.base;
+  const compactDevice = window.matchMedia?.("(max-width: 739px)").matches || navigator.connection?.saveData;
+  const cardsDoc = compactDevice ? { cards: {} } : await loadTopicCards();
   const main = document.querySelector("main.site-main") || document.querySelector("main");
   if (!main) return;
 
@@ -2184,49 +2222,28 @@ export async function enhanceSubjectPage({ shell, model, subjectId }) {
     .sort((a, b) => (a.order || 0) - (b.order || 0));
   const deckPool = reviewCards.length && subjectId === "network" ? [...reviewCards, ...subjectCards] : subjectCards;
 
-  // 为自带完整系统讲义入口的科目（如 C 语言第 1–9 章）在科目首屏头部注入醒目直达按钮
-  if (subjectId === "c_language") {
-    const subjHead = main.querySelector(".subj-head:not(.subj-head--compact)");
-    if (subjHead && !subjHead.querySelector(".sys-subj-cta")) {
-      subjHead.append(el("div", { class: "sys-subj-cta" }, [
-        el("a", {
-          class: "sh-btn sh-btn--primary sys-subj-cta__main",
-          href: `${base}c/notes.html`,
-          text: "📖 进入第 1–9 章系统讲义（27 节 + 54 题）→"
-        }),
-        el("a", {
-          class: "sh-btn sys-subj-cta__sub",
-          href: `${base}c/notes.html#overview`,
-          text: "🗺️ 全书总览与 3 张导图"
-        }),
-        el("a", {
-          class: "sh-btn sys-subj-cta__sub",
-          href: `${base}study/lab.html?lang=c`,
-          text: "💻 在线运行 C 代码"
-        })
-      ]));
-    }
-  }
-
+  // 科目课程首屏和直达链接由 subject.js 统一呈现。
   // 顶部系统学习知识架构图 + 动态原理图解实验室 + 掌握度热力图
   const archBoard = renderSubjectArchitecture({ subjectId, model, base });
   const heatmap = renderMasteryHeatmap({ model, cardsDoc, base, subjectId });
-  const subjShell = main.querySelector(".subj-shell");
-  if (subjShell) {
-    if (archBoard) {
-      subjShell.after(archBoard, heatmap);
-    } else {
-      subjShell.after(heatmap);
+  const reference = main.querySelector(".v9-reference");
+  const addSection = (title,child) => {
+    if (!child) return;
+    if (!reference) { main.prepend(child); return; }
+    const entry = el("details", {class:"v9-extra"}, [el("summary",{text:title}), child]);
+    reference.append(entry);
+    if (location.hash && child.contains(document.getElementById(location.hash.slice(1)))) {
+      entry.open = true;
+      document.getElementById(location.hash.slice(1)).scrollIntoView();
     }
-  } else {
-    if (archBoard) main.prepend(archBoard, heatmap);
-    else main.prepend(heatmap);
-  }
+  };
+  addSection("知识结构与先修关系",archBoard);
+  addSection("知识点掌握情况",heatmap);
   if (["math", "web_design", "network", "c_language"].includes(subjectId) && !main.querySelector(".sys-motion-studio")) {
     import("../motion/interactive-studio.js")
       .then((m) => {
         if (!main.querySelector(".sys-motion-studio")) {
-          heatmap.before(m.renderMotionStudio({ base, subjectId }));
+          addSection("交互动图与演示",m.renderMotionStudio({ base, subjectId }));
         }
       })
       .catch(() => {});
@@ -2266,25 +2283,25 @@ export async function enhanceSubjectPage({ shell, model, subjectId }) {
   if (inlineTopics.length && !main.querySelector(".sys-inline-cards")) {
     const inlineHost = el("section", { class: "sys-inline-cards", "aria-label": `${shortSubjectName(subject)}系统学习知识卡` }, [
       el("div", { class: "sys-inline-cards__head" }, [
-        el("h2", { class: "subj-section-title", text: `${shortSubjectName(subject)} · 逐节系统学习卡（结论 / 必背 / 视频 / 自测）` }),
+        el("h2", { class: "subj-section-title", text: "知识卡" }),
         el("div", { class: "sys-inline-cards__actions" }, [
           el("button", {
             type: "button",
             class: "sh-btn sh-btn--primary",
             onclick: () => openSlideDeckModal({ cards: deckPool, model, cardsDoc, base, title: `${shortSubjectName(subject)} · 滑卡速刷` }),
-            text: "🗂️ 滑卡速刷全部考点"
+            text: "速记"
           }),
           el("button", {
             type: "button",
             class: "sh-btn",
             onclick: () => openQuizChallengeModal({ cards: deckPool, model, cardsDoc, base, title: `${shortSubjectName(subject)} · 随堂闯关` }),
-            text: "🎯 随堂闯关测验"
+            text: "自测"
           }),
           el("button", {
             type: "button",
             class: "sh-btn",
             onclick: () => openMindmapModal({ card: cardsDoc.cards[inlineTopics[0].id], subjectId, model, cardsDoc, base }),
-            text: "🗺️ 打开本科知识导图"
+            text: "导图"
           })
         ])
       ]),
@@ -2304,11 +2321,14 @@ export async function enhanceSubjectPage({ shell, model, subjectId }) {
           total: inlineTopics.length,
           deckCards: deckPool
         });
-        if (cardEl) wrap.append(cardEl);
-        return wrap;
+        if (!cardEl) return null;
+        wrap.append(cardEl);
+        return el("details", {class:"v9-extra v9-index-card"}, [
+          el("summary",{},[el("span", {text:t.title})]), wrap
+        ]);
       })
     ]);
-    heatmap.after(inlineHost);
+    (reference || heatmap).after(inlineHost);
   }
 }
 
@@ -2638,8 +2658,9 @@ export function enhancePagePracticeCards({ root, cardsDoc, model, pageUrl }) {
 
 // 7. 讲义 / 知识点详情页增强（挂载当前知识点的统一学习卡，随分节 Tab 切换实时同步）
 export async function enhanceLecturePage({ shell, sk, model, subjectId, order, getCurrent, isMultiTab = false }) {
-  const cardsDoc = await loadTopicCards();
   const base = shell.base;
+  const compactDevice = window.matchMedia?.("(max-width: 739px)").matches || navigator.connection?.saveData;
+  const cardsDoc = compactDevice ? { cards: {} } : await loadTopicCards();
   const rel = shell.rel;
 
   fixResponsiveAndMedia({ base, cardsDoc, model, subjectId });
@@ -2705,7 +2726,7 @@ export async function enhanceLecturePage({ shell, sk, model, subjectId, order, g
               type: "button",
               class: "sh-btn",
               onclick: () => openQuizChallengeModal({ cards: deckCards, model, cardsDoc, base, title: `${scopeLabel} · 随堂闯关` }),
-              text: "🎯 随堂闯关测验"
+              text: "自测"
             }),
             el("button", {
               type: "button",
@@ -2750,7 +2771,22 @@ export async function enhanceLecturePage({ shell, sk, model, subjectId, order, g
     });
     const activePanelEl = sk.body.querySelector(".lx-point-panel:not([hidden])") || sk.body;
     const viewFilter = renderLectureViewFilter(activePanelEl);
-    hostSlot.replaceChildren(cardNode || "", viewFilter);
+    if (!cardNode) { hostSlot.replaceChildren(viewFilter); return; }
+    // 打开详情才显示完整知识卡，不再让整张卡片挡在原讲义和例题之前。
+    const open = hostSlot.querySelector(".v9-memory")?.open || document.body.dataset.sysLectureView==="card-only";
+    const memory = el("details",{class:"v9-disclosure v9-memory",open},[
+      el("summary",{text:"笔记与自测"}), cardNode, viewFilter
+    ]);
+    hostSlot.replaceChildren(memory);
+    const key = card.summary?.trim();
+    if (isMultiTab && key) {
+      const first=el("p",{class:"v9-key-sentence", text:key});
+      const lead=el("div",{class:"v9-key"},[
+        el("small",{text:card.chapter_title||"本节要点"}),
+        el("h1",{text:card.title}), first
+      ]);
+      hostSlot.prepend(lead);
+    }
   }
 
   mountCurrentCard();
@@ -2890,11 +2926,12 @@ export async function enhanceReviewPage({ shell }) {
 
 // 9. 首页与学习总览页的实操、图解与掌握度热力图
 export async function enhanceHomeAndOverview({ shell, model }) {
-  const cardsDoc = await loadTopicCards();
   const base = shell.base;
+  const compactDevice = window.matchMedia?.("(max-width: 739px)").matches || navigator.connection?.saveData;
+  const cardsDoc = compactDevice ? { cards: {} } : await loadTopicCards();
 
   if (shell.rel === "index.html") {
-    const mapSec = document.getElementById("subjects");
+    const mapSec = document.getElementById("v9-addons") || document.getElementById("subjects");
     if (mapSec && !document.querySelector(".sys-home-lab")) {
       const labBanner = el("section", { class: "sh-card sys-home-lab", "aria-labelledby": "home-lab-title" }, [
         el("div", { class: "sys-home-lab__copy" }, [
@@ -2910,7 +2947,7 @@ export async function enhanceHomeAndOverview({ shell, model }) {
       mapSec.after(labBanner);
     }
     const lab = document.querySelector(".sys-home-lab");
-    if (mapSec && !document.querySelector(".sys-motion-studio")) {
+    if (mapSec && !compactDevice && !document.querySelector(".sys-motion-studio")) {
       import("../motion/interactive-studio.js")
         .then((m) => {
           if (!document.querySelector(".sys-motion-studio")) {
@@ -2928,7 +2965,9 @@ export async function enhanceHomeAndOverview({ shell, model }) {
   } else if (shell.rel === "study/overview.html") {
     const grid = document.querySelector(".ov-grid");
     if (grid && !document.querySelector(".sys-heatmap")) {
-      grid.after(renderMasteryHeatmap({ model, cardsDoc, base }));
+      const area = document.querySelector(".ov-mastery");
+      const chart = renderMasteryHeatmap({ model, cardsDoc, base });
+      if (area) area.append(chart); else grid.after(chart);
     }
   }
 }

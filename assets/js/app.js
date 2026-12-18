@@ -106,14 +106,15 @@ function mountShell() {
   app.replaceChildren(
     h("a", { class: "skip", href: "#main" }, "跳到内容"),
     h("div", { class: "dashboard-layout" }, [
-      h("aside", { class: "dashboard-sidebar sidebar glass-panel" }, [
+      h("details", { class: "dashboard-sidebar sidebar glass-panel" }, [
+        h("summary", { class:"v9-tools-nav" }, [icon("layers"), "学习工具", h("span", {id:"tool-location"})]),
         h("nav", { class: "nav-list", "aria-label": "学习导航" }, [
           navLink("home", "#/home", "工作台首页", "home"),
           navLink("overview", "./overview.html", "学习总览", "plan"),
-          navLink("subject", "#/subjects", "七科知识目录", "layers"),
+          navLink("subject", "#/subjects", "知识目录", "layers"),
           navLink("practice", "#/practice", "在线练习", "pencil"),
           navLink("mistakes", "#/mistakes", "错题与复习 ", "notebook", mistakeCount),
-          navLink("settings", "#/settings", "设置与数据", "settings")
+          navLink("settings", "#/settings", "备份与设置", "settings")
         ])
       ]),
       h("div", { class: "dashboard-main" }, [
@@ -139,13 +140,6 @@ function mountShell() {
           h("div", { class: "subject-progress", id: "rightProgress" })
         ])
       ])
-    ]),
-    h("nav", { class: "mobile-nav bottom-nav", "aria-label": "学习导航" }, [
-      h("a", { href: "#/home", "data-nav": "home" }, [icon("home"), "首页"]),
-      h("a", { href: "#/subjects", "data-nav": "subject" }, [icon("layers"), "七科"]),
-      h("a", { href: "#/practice", "data-nav": "practice" }, [icon("pencil"), "练习"]),
-      h("a", { href: "#/mistakes", "data-nav": "mistakes" }, [icon("notebook"), "错题"]),
-      h("a", { href: "#/settings", "data-nav": "settings" }, [icon("settings"), "设置"])
     ])
   );
 }
@@ -178,6 +172,15 @@ function bindSearch() {
 function renderChrome(route) {
   const key = navKey(route);
   const layout = document.querySelector(".dashboard-layout");
+  const panel = layout.querySelector(".dashboard-sidebar");
+  const mobile = matchMedia("(max-width: 1000px)");
+  panel.open = !mobile.matches;
+  layout.dataset.route = route.name;
+  layout.querySelector("#tool-location").textContent = panel.querySelector('[data-nav="'+key+'"]')?.firstChild?.nextSibling?.textContent.trim() || "";
+  const find = layout.querySelector(".search-wrap");
+  find.hidden = !["home","subjects","subject","notes"].includes(route.name);
+  const heading = document.querySelector(".v9-caption");
+  if (heading) heading.textContent = route.name === "settings" ? "学习记录" : "学习工具";
   if (layout) layout.classList.toggle("is-wide", route.name === "topic" || route.name === "mistakes");
   for (const link of document.querySelectorAll("[data-nav]")) {
     const on = link.dataset.nav === key;
@@ -288,7 +291,7 @@ function renderHome() {
   const diagnosis = renderDiagnosis();
   const continued = renderContinue();
   return h("div", {}, [
-    pageHead("", "工作台", "", [h("a", { class: "btn", href: "./overview.html" }, "学习总览")]),
+    pageHead("", "学习工具", "", [h("a", { class: "btn", href: "./overview.html" }, "学习总览")]),
     state.dbMessage ? h("p", { class: "notice" }, state.dbMessage) : null,
     h("div", { class: "metrics stat-grid" }, [
       metric("累计练习", attempts.length, "", "target"),
@@ -303,10 +306,11 @@ function renderHome() {
     renderCatalogGrid(state.catalog, state.learning, optionalOn()),
     h("div", { class: "section-head" }, [h("h3", {}, "学习工具")]),
     h("div", { class: "tools-grid" }, [
-      toolCard("#/ocr", "camera", "拍照识题", "即将开放"),
-      toolCard("#/exam", "exam", "模拟考试", "即将开放"),
-      toolCard("#/labs", "lab", "代码实验室", "即将开放"),
-      toolCard("#/plan", "plan", "学习计划", "即将开放")
+      toolCard("exam.html#/mixed", "exam", "八项诊断", "每科先做一道"),
+      toolCard("exam.html#/course/office", "notebook", "办公技能", "表格、文字和演示"),
+      toolCard("lab.html", "lab", "代码实验室", "C、HTML、SQL"),
+      toolCard("#/notes", "notebook", "我的笔记", "查看与编辑"),
+      toolCard("./overview.html#due", "plan", "复习安排", "查看本周")
     ]),
     diagnosis ? h("div", { class: "dashboard-extra" }, [
       h("div", { class: "panel glass" }, [
@@ -438,6 +442,7 @@ function footer() {
 }
 
 async function render() {
+  document.documentElement.classList.remove("lx-lock");
   const route = parseRoute();
   renderChrome(route);
   const main = document.querySelector("#main");
@@ -485,7 +490,14 @@ async function boot() {
     state.dbOk = false;
     state.dbMessage = error.message || "本机数据库不可用。";
   }
-  window.addEventListener("hashchange", () => { void render(); });
+  window.addEventListener("hashchange", () => {
+    void render();
+    window.scrollTo({top:0,behavior:"instant"});
+  });
+  const wide = matchMedia("(min-width: 1001px)");
+  wide.addEventListener("change", () => {
+    document.querySelector(".dashboard-sidebar").open=wide.matches;
+  });
   await render();
 }
 

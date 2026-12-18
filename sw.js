@@ -6,7 +6,7 @@
  */
 const VERSION = "dev";
 const PRECACHE = [];
-const CACHE = "zsb-" + VERSION;
+const CACHE = "zsb-study-shell-" + VERSION;
 const FRESH = /\.(html?|js|mjs|css|json|vtt|webmanifest|pf_[a-z]+)$|\/$/i;
 const MEDIA = /\.(mp4|webm|m4v|mov|mp3|m4a)$/i;
 
@@ -18,10 +18,26 @@ self.addEventListener("install", (event) => {
   })());
 });
 
+// 接管时仅保存这一页使用过、且不在固定清单内的本地静态资源。
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "cache-view" || !Array.isArray(event.data.resources)) return;
+  const root = new URL("assets/", self.registration.scope).href;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const files = new Set(event.data.resources.filter((s) =>
+      typeof s === "string" && s.startsWith(root) && /^[a-z0-9_./-]+\.(css|js|json|svg)$/i.test(s.slice(root.length)) &&
+      !s.includes("..") && !PRECACHE.includes(s.slice(self.registration.scope.length))
+    ).slice(0,60));
+    await Promise.allSettled([...files].map(async url => {
+      if (!await cache.match(url)) await cache.add(new Request(url, {cache:"force-cache"}));
+    }));
+  })());
+});
+
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key.startsWith("zsb-") && key !== CACHE).map((key) => caches.delete(key)));
+    await Promise.all(keys.filter((key) => key.startsWith("zsb-study-shell-") && key !== CACHE).map((key) => caches.delete(key)));
     await self.clients.claim();
   })());
 });

@@ -3,6 +3,7 @@ import { continueLocation, loadModel, topicHref } from "./model.js";
 import { localDay } from "../features/page-attempts.js";
 import { el, icon, bar, SUBJECT_ICON, shortSubjectName } from "./ui.js";
 import { hydrateIcons } from "./common.js";
+import { createWeek } from "./home.js";
 
 const RANGES = [["week", "本周"], ["month", "本月"], ["all", "全部"]];
 const RANGE_KEY = "zsb.ui.overviewRange";
@@ -55,7 +56,46 @@ function rhythm(model, range) {
 export async function mount(shell) {
   hydrateIcons();
   const base = shell.base;
+  for (const entry of document.querySelectorAll("[data-glyph]")) {
+    entry.insertAdjacentHTML("afterbegin",shell.svg(entry.dataset.glyph,23));
+  }
+  async function refreshPractice(){
+    const note = slot("notice");
+    const target = slot("retry");
+    const fail = () => {
+      note.hidden=false;
+      note.textContent="本机专项记录暂时无法读取，原有数据会保留。";
+    };
+    note.hidden=true;
+    target.hidden=true;
+    try {
+      const { readTasks, readProgress, trainingSummary, duePairs, pendingTasks } = await import("../exam-bank.js");
+      const practice = readTasks(localStorage,fail);
+      const progress = readProgress(localStorage,fail);
+      const summary = trainingSummary(progress, practice);
+      if(!note.hidden) return;
+      shell.setCount(summary.pending);
+      document.querySelectorAll("#ov-counts [data-count]").forEach(el=>{
+        el.textContent = summary[el.dataset.count];
+      });
+      const tasks = [
+        ...pendingTasks(practice).map(t=>({ url:"task/"+t.id, label:practice[t.id].retry?t.other:t.title })),
+        ...duePairs(progress).map(p=>({ url:p.area+"/"+p.id,label:p.title }))
+      ];
+      if (!tasks.length) return;
+      target.hidden=false;
+      const task=tasks[0];
+      target.replaceChildren(el("a", {href:"exam.html#/"+task.url}, [
+        el("span",{class:"v9-name"},[el("small",{text:"下一项重练"}),el("strong",{text:task.label})]),
+        icon("chevron",16)
+      ]));
+    } catch { fail(); }
+  }
+  refreshPractice();
+  addEventListener("pageshow",e=>{ if(e.persisted) refreshPractice(); });
+  addEventListener("storage",e=>{ if(!e.key || e.key.startsWith("zsb.exam.")) refreshPractice(); });
   const model = await loadModel();
+  createWeek(base)(model);
   let range = "week";
   try { range = localStorage.getItem(RANGE_KEY) || "week"; } catch { /* ignore */ }
   if (!RANGES.some((r) => r[0] === range)) range = "week";
@@ -108,7 +148,7 @@ export async function mount(shell) {
   const due = model.dueTopics();
   if (due.length) {
     slot("due-count").textContent = `${due.length} 个知识点`;
-    slot("due").replaceChildren(el("ul", { class: "ov-list" }, due.slice(0, 6).map((row) => topicRow(row, base, `${row.count} 题`))));
+    slot("due-list").replaceChildren(el("ul", { class: "ov-list" }, due.map((row) => topicRow(row, base, `${row.count} 题`))));
   }
   const weak = model.weakTopics();
   if (weak.length) slot("weak").replaceChildren(el("ul", { class: "ov-list" }, weak.slice(0, 5).map((row) => topicRow(row, base, `错题 ${row.count}`))));

@@ -1,4 +1,5 @@
 import { siteUrl } from "../core/paths.js";
+import { resolveTopicId } from "./topic-merges.js";
 import { mergePrereqIds, topicIdsForQuestionId, isExcludedQuestionId } from "./topic-index.js";
 
 async function readJson(path) {
@@ -52,6 +53,7 @@ function indexBy(list, key, warnings, label) {
 }
 
 export function createCatalog(raw, importedQuestions = []) {
+  const canon = id => resolveTopicId(id, raw.topicsDoc?.merged_topics);
   const warnings = [];
   const subjects = [...(raw.subjectsDoc?.subjects || [])].sort((a, b) => a.order - b.order);
   const chapters = [...(raw.topicsDoc?.chapters || [])].sort((a, b) => a.order - b.order);
@@ -101,7 +103,7 @@ export function createCatalog(raw, importedQuestions = []) {
     questions,
     subject: (id) => subjectMap.get(id) || null,
     chapter: (id) => chapterMap.get(id) || null,
-    topic: (id) => topicMap.get(id) || null,
+    topic: (id) => topicMap.get(canon(id)) || null,
     resource: (id) => resourceMap.get(id) || null,
     question: (id) => questionMap.get(id) || null,
     visibleSubjects(optionalOn) {
@@ -114,30 +116,30 @@ export function createCatalog(raw, importedQuestions = []) {
       return topics.filter((topic) => topic.chapter_id === chapterId);
     },
     resourcesForTopic(topicId) {
-      return resources.filter((resource) => (resource.topic_ids || []).includes(topicId));
+      return resources.filter((resource) => (resource.topic_ids || []).some(id => canon(id) === canon(topicId)));
     },
     videosForTopic(topicId) {
       return this.resourcesForTopic(topicId).filter((resource) => resource.kind === "video" && resource.url);
     },
     anchorsForTopic(topicId) {
-      return anchors.filter((anchor) => anchor.topic_id === topicId);
+      return anchors.filter((anchor) => canon(anchor.topic_id) === canon(topicId));
     },
     questionsForTopic(topicId) {
-      return questions.filter((question) => (question.topic_ids || []).includes(topicId) && !isExcludedQuestionId(question.id));
+      return questions.filter((question) => (question.topic_ids || []).some(id => canon(id) === canon(topicId)) && !isExcludedQuestionId(question.id));
     },
     prereqIds(topicId) {
-      return prereqMap.get(topicId) || [];
+      return prereqMap.get(canon(topicId)) || [];
     },
     prerequisites(topicId) {
       return this.prereqIds(topicId).map((id) => topicMap.get(id)).filter(Boolean);
     },
     dependents(topicId) {
-      return topics.filter((item) => this.prereqIds(item.id).includes(topicId));
+      return topics.filter((item) => this.prereqIds(item.id).includes(canon(topicId)));
     },
     topicIdsForQuestion(questionId) {
       const known = questionMap.get(questionId);
-      if (known?.topic_ids?.length) return [...known.topic_ids];
-      return topicIdsForQuestionId(questionId);
+      const ids = known?.topic_ids?.length ? known.topic_ids : topicIdsForQuestionId(questionId);
+      return [...new Set(ids.map(canon))];
     },
     primaryVideo(topicId) {
       const videos = this.videosForTopic(topicId);

@@ -84,13 +84,22 @@ export async function mount(shell) {
   // 左栏：本章目录，点知识点切换关系图。
   const backdrop = el("div", { class: "lx-backdrop", hidden: true });
   document.body.append(backdrop);
-  const closeToc = () => { toc.classList.remove("is-open"); backdrop.hidden = true; document.documentElement.classList.remove("lx-lock"); };
+  const closeToc = () => {
+    toc.classList.remove("is-open");
+    backdrop.hidden = true;
+    document.documentElement.classList.remove("lx-lock");
+    tocBtn.setAttribute("aria-expanded","false");
+    tocBtn.focus({ preventScroll:true });
+  };
   const { close } = renderToc(model, { toc, subjectId: topic.subject_id, chapterIds: chapter ? [chapter.id] : [], rel: shell.rel, base, current: topic.id, onPick: closeToc });
   close.addEventListener("click", closeToc);
   backdrop.addEventListener("click", closeToc);
   for (const a of toc.querySelectorAll("#lx-panel-toc .lx-toc__item[data-topic]")) a.setAttribute("href", `?topic=${encodeURIComponent(a.dataset.topic)}`);
   const tocBtn = el("button", { type: "button", class: "sh-btn lx-bar__toc", "aria-controls": "lx-toc" }, [icon("list", 16), el("span", { text: "本章目录" })]);
-  tocBtn.addEventListener("click", () => { toc.classList.add("is-open"); backdrop.hidden = false; document.documentElement.classList.add("lx-lock"); toc.querySelector(".lx-toc__close")?.focus(); });
+  tocBtn.setAttribute("aria-expanded","false");
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && !backdrop.hidden) closeToc(); });
+  matchMedia("(max-width:820px)").addEventListener("change", e => { if (!e.matches && !backdrop.hidden) closeToc(); });
+  tocBtn.addEventListener("click", () => { tocBtn.setAttribute("aria-expanded","true"); toc.classList.add("is-open"); backdrop.hidden = false; document.documentElement.classList.add("lx-lock"); toc.querySelector(".lx-toc__close")?.focus(); });
   const cr = crumbs(model, topic, base, topic.subject_id);
   cr.append(icon("chevron", 13, "lx-crumbs__sep"), el("span", { class: "lx-crumbs__current", text: "知识点关系图" }));
   cr.querySelector(".lx-crumbs__current")?.removeAttribute("aria-current");
@@ -104,8 +113,8 @@ export async function mount(shell) {
   // 工具：着色开关、交互白板、图例、全屏。
   let wbMode = false;
   let konvaHandle = null;
-  const sw = el("button", { type: "button", class: "g-switch", role: "switch", "aria-checked": String(colored) }, [el("span", { class: "g-switch__track", "aria-hidden": "true" }, [el("i")]), el("span", { text: "按学习状态着色" })]);
-  const wbBtn = el("button", { type: "button", class: "sh-btn g-tool", "aria-pressed": "false" }, [el("span", { text: "🎨 交互白板画布" })]);
+  const sw = el("button", { type: "button", class: "g-switch", role: "switch", "aria-label":"按学习状态着色", "aria-checked": String(colored) }, [el("span", { class: "g-switch__track", "aria-hidden": "true" }, [el("i")]), el("span", { text: "状态着色" })]);
+  const wbBtn = el("button", { type: "button", class: "sh-btn g-tool", "aria-label":"交互白板画布", "aria-pressed": "false" }, [el("span", { text: "白板" })]);
   const legendBtn = el("button", { type: "button", class: "sh-btn g-tool", "aria-expanded": "true", "aria-controls": "g-legend" }, [icon("legend", 16), el("span", { text: "图例" })]);
   const fullBtn = el("button", { type: "button", class: "sh-btn g-tool g-tool--icon", "aria-label": "全屏查看" }, [icon("expand", 16)]);
   tools.replaceChildren(sw, wbBtn, legendBtn, fullBtn);
@@ -171,12 +180,15 @@ export async function mount(shell) {
     const canvas = stage.querySelector(".g-canvas");
     if (canvas) requestAnimationFrame(() => drawEdges(canvas, svg));
   });
-  fullBtn.addEventListener("click", () => {
-    const card = document.querySelector(".graph-card");
-    if (document.fullscreenElement) document.exitFullscreen?.();
-    else card?.requestFullscreen?.().catch(() => {});
+  if (!document.fullscreenEnabled) fullBtn.hidden = true;
+  fullBtn.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.querySelector(".graph-card").requestFullscreen();
+    } catch { fullBtn.hidden = true; }
   });
-  if (matchMedia("(max-width: 820px)").matches) legendBtn.setAttribute("aria-expanded", "false");
+  document.addEventListener("fullscreenchange", () => fullBtn.setAttribute("aria-label", document.fullscreenElement ? "退出全屏" : "全屏查看"));
+  legendBtn.setAttribute("aria-expanded", "false");
   paint();
   const ro = new ResizeObserver(() => { const canvas = stage.querySelector(".g-canvas"); if (canvas) drawEdges(canvas, svg); });
   ro.observe(stage);

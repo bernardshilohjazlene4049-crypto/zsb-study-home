@@ -2,8 +2,9 @@ import {tasks,taskLink,pendingTasks,practiceKey,readTasks} from "./practical-dat
 import {sqlSpec} from "./practical-sql.js";
 import {officeSpec,gradeOffice} from "./practical-office.js";
 import {pairs,updatePair} from "./exam-bank.js";
+import {workshopState,calcOrder} from "./workshop-office.js";
 import {esc,icon,action,openSheet,dataTable,roomHeader,bindRoom,seeRoom,keepVisible,courseURL} from "./room.js";
-import {sqlEditor,bindCode,queryFeedback,sqlMistake} from "./room-sql.js";
+import {sqlEditor,bindCode,queryFeedback} from "./room-sql.js";
 import {officeEditor,bindOffice,officeFeedback} from "./room-office.js";
 import {bindPreview,queryChoices} from "./room-preview.js";
 import {bindInput,bindHistory,keyEdit} from "./room-input.js";
@@ -20,7 +21,7 @@ function warn(){
   msg.textContent="实操记录暂时无法保存，已保留原数据。本次实操只在当前页面有效。";
   msg.hidden=false;
 }
-function records(){
+export function records(){
   if(volatile)return memory;
   try {
     const data=readTasks(localStorage,warn);
@@ -36,7 +37,7 @@ function save(task,row){
   try{localStorage.setItem(practiceKey,JSON.stringify({...all,[task.id]:row}));}
   catch{warn();}
 }
-const skills={
+export const skills={
   group:["分组筛选","切换 WHERE 和 HAVING，观察哪些分数参加了平均值计算。再试一次临界值，比较有无等号的结果。"],
   absent:["空值与子查询","看 Work.id 里的空值。尝试不同的条件，核对没有匹配记录时的筛选结果。"],
   join:["左连接","选择没有借阅记录的学号，比较整行和非空字段的计数，再检查需要保留哪些学号。"],
@@ -131,7 +132,8 @@ function phrase(id,v,spec){
   if(id==="join")return v?"按学号左连接，<br>只返回<b>从未借书的学号</b>。":"按学号列出每人的借阅次数，<br>没借过书的也要<b>显示 0</b>。";
   if(id==="above")return "用<b>子查询</b>求全表均分，<br>按顺序返回"+(v?"低于":"高于")+"均分的学号、分数。";
   if(id==="update"&&v)return "只给库存<b>不足 5 本</b>的书加 3 本。<br>正好 5 本的书保持不变。";
-  if(id==="group")return v?"先排除低于 <b>60 分</b>的成绩，再求各班均分。":"保留平均分至少为 <b>80 分</b>的班级。";
+  if(id==="group")return v?"先排除低于 <b>60 分</b>的记录，再求各班均分。":"按班级求平均分，保留均分<b>至少 80 分</b>的班级。";
+  if(id==="matrix"&&!v)return "金额 = 单价 × 件数。将 <b>B2</b> 的公式填充到 <b>D3</b>。";
   if(id==="absent")return v?"列出已交作业的学号，每人只列一次。":"列出未交作业的学号，忽略空学号。";
   if(id==="cards")return v?"制作 3 张座位卡，上方学号，下方姓名。":"制作 3 张借阅证，上方姓名，下方学号。";
   if(id==="fill")return v?"用 A1 的含税系数计算含税价。<br>从 A3 <b>向右填充</b>到 C3。":"用 C1 的折扣系数计算折后价。<br>从 B2 <b>向下填充</b>到 B4。";
@@ -149,12 +151,16 @@ function controls(t,spec,v,goal,help,sub){
     <div class="input-pin">${icon("pin",17)}<div>${hint.replace("<br>","")}</div></div>
     <div class="pk-stage">
       <div class="pk-content">${sql?sqlEditor(t.id,v,spec):officeEditor(t.id,v,spec)}</div>
+      <div class="v9-task-tools">
+        <button type="button" data-hint aria-haspopup="dialog" aria-label="看提示与检查范围">${icon("bulb",17)}看提示</button>
+        ${sql||spec.cell?`<button type="button" data-type>${icon("keyboard",18)}手动输入</button>`:""}
+      </div>
       <div class="pk-notice" role="status" tabindex="-1" hidden></div>
       <div class="pk-feedback" tabindex="-1" hidden></div>
     </div>
     </div>
     <div class="ex-reader-actions">
-      <a class="pk-guide" href="${help}">${action("看讲义","book")}</a>
+      <a class="pk-guide" href="${help}">${action("讲义","book")}</a>
       <button type="button" class="exit-input"></button><span class="input-status" role="status"></span>
       <button type="button" class="primary" data-check>${action(label,sql?"play":"ok")}</button>
     </div>
@@ -164,7 +170,7 @@ function feedbackView(t,v,spec,state,result,updated,help,wasDue){
   const ok=result.ok;
   const status=!ok?"还需要重练":due(updated)?"原题已改对，继续练变式":wasDue?"已从重练清单移出":"检查通过";
   const sql=t.area==="database";
-  const content=sql?queryFeedback(t.id,v,spec,state.text,result):officeFeedback(t.id,v,spec,state,result);
+  const content=sql?queryFeedback(t.id,v,spec,state.text,result):spec.workshop?workshopFeedback(t,v,spec,state,result):officeFeedback(t.id,v,spec,state,result);
   const recap=spec.answer?`<details class="answer-sample"><summary>参考写法</summary><code>${esc(spec.answer)}</code></details>`:"";
   const badge=ok?`<div class="result-status"><span>${icon("ok",26,2.6)}</span><div><strong>${status}</strong><small>本组通过 ${updated.solved.length} / 2${sql&&t.id!=="create"?"　·　两组数据都已通过":""}</small></div></div>`:"";
   return `${badge}${content}
@@ -173,29 +179,26 @@ function feedbackView(t,v,spec,state,result,updated,help,wasDue){
     ${due(updated)?`<small>${icon("bookmark",15)} 通过“${updated.retry?t.other:t.title}”后，才会移出重练清单。</small>`:""}
     ${recap}`;
 }
-function resultPanel(room,{t,v,spec,submitted,result,updated,wasDue,help,target,next},again){
-  const {ok}=result;
-  const sql=t.area==="database";
-  const issue=sql?sqlMistake(t.id,v,submitted.text,result):null;
-  const title=ok?(due(updated)?"原题已改对，继续练变式":wasDue?"已从重练清单移出":"检查通过"):
-    result.title||issue?.headline||(result.secondFailed?"换一组数据再检查":"再检查一下");
-  const message=ok?spec.why:issue?.reason||result.message;
-  const output=sql&&result.data?`<details><summary>查看我的运行结果</summary>${dataTable(result.data)}</details>`:"";
-  const retry=target===v?"再试这道题":"练变式 · "+(target?t.other:t.title);
-  const completed=ok&&!due(updated)&&next;
-  const go=completed?`<a class="sheet-go" href="${taskLink(next)}">下一组 · ${esc(next.title)} ${icon("arrow",18)}</a>`:
-    `<button type="button" class="sheet-go" data-continue>${esc(retry)} ${icon("arrow",18)}</button>`;
-  const sub=due(updated)?`已保留在重练清单，答对「${esc(updated.retry?t.other:t.title)}」后移出。`:
-    `本组通过 ${updated.solved.length} / 2${sql?" · 两组数据都已通过":""}`;
-  const sheet=openSheet(room,title,`<div class="work-result">
-    <div class="sheet-explain${ok?" good":""}">${icon(ok?"ok":"bulb",20)}<span>${esc(message)}</span></div>
-    ${output}<p>${sub}</p>${go}
-    <div class="sheet-options"><a href="${help}">看相关讲义</a>${ok?`<a href="${courseURL(t.area)}">返回课程</a>`:'<button type="button" data-close>返回修改</button>'}</div>
-    ${completed?'<button type="button" data-continue>再练这组</button>':""}
-    </div>`);
-  sheet.querySelector("[data-continue]")?.addEventListener("click",()=>{
-    sheet.close();again(target);
-  });
+function workshopFeedback(t,v,spec,state,result){
+  const x=workshopState(t.id,v,state.values);
+  let content="";
+  if(t.id==="matrix"&&!v){
+    const order=calcOrder(x);
+    const point=order.wrong[0]||order.active;
+    const dest="ABCD"[point.c]+(point.r+1);
+    content=`<div class="v9-formula-case">
+      <strong>${dest}　=${point.left}*${point.right}</strong>
+      <span>${point.lf} × ${point.rt} = ${point.num}</span>
+      ${point.expected!=null?`<b>正确金额　${point.expected}</b>`:""}</div>`;
+  }else if(t.id==="matrix"){
+    content=`<div class="v9-formula-case"><strong>D3　=${x.left}*${x.right}</strong>
+        <span>${x.dest?"C4":"E5"}　=${x.newLeft}*${x.newRight}</span></div>`;
+  }else{
+    content=`<div class="v9-check-rows">${spec.fields.map(([key,...choices],i)=>`<div><span>${esc(key)}</span><b>${esc(choices[state.values[i]])}</b></div>`).join("")}</div>`;
+  }
+  return `<section class="room-card"><h2>${esc(result.ok?"操作核对":result.title||"再看一下条件")}</h2>
+    <p class="${result.ok?"room-explain":"room-issue"}">${esc(result.message)}</p>${content}</section>
+    ${result.ok?"":`<details class="room-card"><summary>看推导</summary><p>${esc(spec.why)}</p></details>`}`;
 }
 
 function handleKey(b,spec,ctx){
@@ -213,7 +216,10 @@ export function renderPractical(root,t,nav,forced){
   const list=tasks.filter(x=>x.area===t.area);
   const idx=list.indexOf(t);
   const sql=t.area==="database",spec=sql?sqlSpec(t.id,v):officeSpec(t.id,v);
-  if(["group","absent"].includes(t.id))spec.initialSQL=queryChoices(t.id,v,spec)[v?1:0].text;
+  if(t.id==="group"){
+    spec.blank=spec.start+(v?"":"GROUP BY cls\n");
+    spec.initialSQL=spec.blank;
+  }else if(t.id==="absent")spec.initialSQL=queryChoices(t.id,v,spec)[v?1:0].text;
   const key=answerKey(t.id,v);
   let state=draft(spec,key),locked=false;
   const goal=v?t.other:t.title,help="#/lesson/"+t.topic+"/"+t.id;
@@ -221,6 +227,7 @@ export function renderPractical(root,t,nav,forced){
   nav(t.area);
   root.innerHTML=controls(t,spec,v,goal,help,sub);
   const room=root.querySelector(".pk-work"),get=q=>room.querySelector(q);
+  document.title=goal+" · 辽宁专升本";
   const signal=bindRoom(room,{area:t.area,id:t.id,task:true});
   get("[data-hint]").onclick=()=>openSheet(room,"提示与检查范围",`<div class="practice-help">
     <h3>${esc(goal)}</h3><p>${esc(spec.goal)}</p>
@@ -266,6 +273,8 @@ export function renderPractical(root,t,nav,forced){
   const preview=sql?bindPreview(room,t.id,v,spec,ctx):null;
   const sqlView=sql?bindCode(room,spec,input,preview.sample):null;
   const office=sql?null:bindOffice(room,t.id,v,spec,ctx);
+  const typeButton=get("[data-type]");
+  if(typeButton)typeButton.onclick=()=>input?.focus();
   function reset(){
     if(input){
       input.value=state.text;
@@ -304,7 +313,7 @@ export function renderPractical(root,t,nav,forced){
     disable(false);
     ctx.draw();ctx.store();
     const first=input||fields.find(el=>!el.closest("[hidden]"));
-    first?.focus({preventScroll:true});
+    if(first && matchMedia("(min-width:931px)").matches)first.focus({preventScroll:true});
     if(!room.classList.contains("input-active"))first?.scrollIntoView({block:"center"});
   }
   room.onpointerdown=e=>{
@@ -330,6 +339,9 @@ export function renderPractical(root,t,nav,forced){
     if(input&&(!state.text.trim()||state.text.trim()==="=")){
       ctx.notice("请先输入内容。");input.focus();return;
     }
+    if(t.id==="group"&&state.text.trim()===spec.blank.trim()){
+      ctx.notice("先选择 WHERE 或 HAVING，或在编辑器中补充筛选条件。");return;
+    }
     if(t.id==="fill"&&!state.filled){
       ctx.exitInput();ctx.notice("先拖动填充柄到最后一格，或点填充按钮。");return;
     }
@@ -351,19 +363,7 @@ export function renderPractical(root,t,nav,forced){
     save(t,updated);nav(t.area);
     try{sessionStorage.removeItem(key);sessionStorage.removeItem("zsb.editing."+t.id);}catch{}
     const target=due(updated)?updated.retry:1-v;
-    if(spec.workshop||["group","absent","page"].includes(t.id)){
-      disable(false);check.innerHTML=submitLabel;
-      if(!result.ok)office?.showMistake?.();
-      const rest=list.slice(idx+1).concat(list.slice(0,idx));
-      const after=records();
-      const next=due(previous)||updated.solved.length===2?
-        rest.find(other=>due(after[other.id]))||rest.find(other=>(after[other.id]?.solved.length||0)<2):null;
-      resultPanel(room,{t,v,spec,submitted,result,updated,wasDue:due(previous),help,target,next},variant=>{
-        renderPractical(root,t,nav,variant);
-        seeRoom(root.querySelector(".pk-work"));
-      });
-      return;
-    }
+    if(!result.ok)office?.showMistake?.();
     form.hidden=true;notice.hidden=true;heading.hidden=true;
     room.classList.add("has-result");
     subtitle.textContent=(due(updated)?"待重练":"已通过")+" · "+goal;
@@ -372,7 +372,11 @@ export function renderPractical(root,t,nav,forced){
     feedback.hidden=false;
     check.disabled=false;
     check.dataset.another=String(target);
-    check.innerHTML=action(target===v?"再试本题":due(updated)?"换条件重练":"换个条件练","arrow");
+    check.innerHTML=action(target===v?"再试本题":"换个条件再练","arrow");
+    if(!result.ok){
+      guide.innerHTML=action("改原题","undo");
+      guide.onclick=event=>{event.preventDefault();guide.onclick=null;guide.innerHTML=action("讲义","book");edit();};
+    }
     if(result.ok){
       guide.href=courseURL(t.area);guide.innerHTML=action("返回课程","back");
       if(due(previous)&&!due(updated)||updated.solved.length===2){

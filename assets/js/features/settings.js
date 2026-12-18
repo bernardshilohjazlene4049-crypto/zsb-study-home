@@ -18,23 +18,35 @@ export function renderSettings(ctx) {
     try { localStorage.setItem(UI_KEYS.optionalSubject, optional.checked ? "1" : "0"); } catch { /* ignore */ }
     ctx.render();
   });
-  return h("div", { class: "stack" }, [
+  const appearance = h("div", {class:"v9-menu",role:"group","aria-label":"外观"}, [
+    ...[["auto","跟随系统"],["light","浅色"],["dark","深色"]].map(([value,label]) =>
+      h("button", {type:"button","data-look":value,
+        "aria-pressed":String(value===(document.documentElement.dataset.preference || "auto")),
+        onclick:()=>{
+          window.ZSBShell?.setAppearance(value);
+          for (const button of appearance.children) button.setAttribute("aria-pressed",String(button.dataset.look===value));
+        }
+      },label))
+  ]);
+  return h("div", { class: "stack v9-settings" }, [
     h("header", { class: "page-head" }, [
-      h("h1", {}, "资料与设置")
+      h("h1", {}, "记录与备份")
     ]),
     report,
     h("section", { class: "panel stack" }, [
-      h("h2", {}, "可选科目"),
+      h("h2", {}, "学习偏好"),
+      appearance,
+      h("p", {class:"muted"},"外观在当前标签页生效。"),
       h("label", { class: "choice" }, [optional, h("span", {}, "显示数字电子技术（不计入七科）")])
     ]),
     h("section", { class: "panel stack" }, [
       h("h2", {}, "保存方式"),
-      h("p", { class: "sh-note", role: "note" }, "学习记录、错题和笔记只保存在当前浏览器。GitHub 登录不会自动同步本站数据；更换浏览器、清理网站数据或换设备前，请先导出备份。"),
+      h("p", { class: "sh-note", role: "note" }, "记录仅保存在当前浏览器。换设备或清理网页数据前，请先导出备份。"),
       h("p", { class: "muted" }, `备份状态：${lastExportLabel}`)
     ]),
     h("section", { class: "panel stack" }, [
       h("h2", {}, "导出与恢复"),
-      h("p", { class: "muted" }, "备份文件包含作答、错题、复习、笔记和题目；可在新浏览器中导入恢复。"),
+      h("p", { class: "muted" }, "可恢复讲义作答、错题、复习、笔记、自建题目、专项练习、实操和收藏。导出后可在另一站点或设备导入，原记录会合并，不会覆盖较新的本机记录。"),
       h("div", { class: "row" }, [
         h("button", { class: "btn btn-primary", type: "button", onclick: () => downloadBackup(ctx, report) }, "导出备份"),
         h("label", { class: "btn" }, ["导入学习备份", h("input", { class: "file-input", type: "file", accept: "application/json", onchange: (event) => importLearning(ctx, event, report) })])
@@ -46,6 +58,7 @@ export function renderSettings(ctx) {
     ]),
     h("section", { class: "panel stack" }, [
       h("h2", {}, "清空本机学习记录"),
+      h("p",{class:"muted"},"仅清空本机学习记录和导入题目。导出备份不会被删除，清空前请先保存文件。"),
       h("button", {
         class: "btn",
         type: "button",

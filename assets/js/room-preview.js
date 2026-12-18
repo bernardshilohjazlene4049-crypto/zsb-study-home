@@ -40,7 +40,7 @@ export function queryChoices(id,v,spec){
 const normalized=text=>text.trim().replace(/;$/,"").replace(/\s+/g," ").replace(/\s*([.=*><+(),])\s*/g,"$1").toUpperCase();
 export function matchChoice(options,spec,text){
   const k=normalized(text);
-  if(!k||k===normalized(spec.start))return -1;
+  if(!k||k===normalized(spec.start)||(spec.blank&&k===normalized(spec.blank)))return -1;
   const index=options.findIndex(option=>normalized(option.text)===k);
   return index<0?-2:index;
 }
@@ -139,6 +139,7 @@ function definition(spec,choice){
   return dataTable({columns:["字段","类型","主键"],rows:spec.fields.map((name,i)=>[name,"INT",choice<0?"待选择":choice===i?"是":"—"])},undefined,undefined,"表结构预览");
 }
 function gradeChart(rows,choice,v){
+  if(choice===-1&&!v)choice=1;
   if(choice<0||rows.length>6)return grouped(rows,choice,v).html;
   const {before,strict,threshold:t}=groupOptions(v)[choice];
   const groups=groupRows(rows,choice,v);
@@ -167,13 +168,13 @@ function groupKeys(){
   return `<div class="reader-ui"><div class="sqlKeys">${pair("before",["HAVING","WHERE"])}${pair("strict",["≥","&gt;"])}</div></div><small class="query-tip"></small>`;
 }
 
-const titles={absent:"作业提交记录",join:"左连接",above:"成绩分布",group:"均分预览",update:"库存预览",create:"表结构",view:"视图筛选"};
+const titles={absent:"作业提交记录",join:"左连接",above:"成绩分布",group:"班级均分",update:"库存预览",create:"表结构",view:"视图筛选"};
 export function previewShell(id,v,spec){
-  const sample=spec.tables.length?actionButton("data-view-all","查看原始样表","expand"):"";
+  const sample=spec.tables.length?(id==="group"?`<button type="button" data-view-all>${icon("table",16)}<span>原始数据</span></button>`:actionButton("data-view-all","查看原始样表","expand")):"";
   const toggle=id==="join"?'<button type="button" data-next-person>换个学号 '+icon("rotate",16)+'</button>':
     (["group","above","view"].includes(id)||v&&id==="update")?'<button type="button" data-edge aria-pressed="false">试试临界值</button>':"";
   return `<section class="room-card query-preview" aria-label="条件图解">
-    ${cardTitle(titles[id],'<span class="room-tools">'+toggle+sample+'</span>',id==="join"?"link":"table")}
+    ${cardTitle(titles[id],'<span class="room-tools">'+toggle+sample+'</span>',id==="join"?"link":id==="group"?"":"table")}
     <div class="query-scene${["group","absent"].includes(id)?" reader-ui":""}"></div>
     </section>`;
 }
@@ -204,7 +205,7 @@ export function bindPreview(room,id,v,spec,ctx){
       b.setAttribute("aria-pressed",String(choice===Number(b.dataset.query)));
       b.disabled=!linked;
     }
-    get(".query-tip").textContent=!linked?"手写模式 · 图中是原始样例。运行后按你的语句检查。":choice===-1?"点选条件写入示例，也可以直接编辑。":
+    get(".query-tip").textContent=!linked?"手写模式 · 图中是原始样例。运行后按你的语句检查。":choice===-1?(id==="group"?"选择筛选时机和比较符，也可以手动输入。":"点选条件写入示例，也可以直接编辑。"):
       edge?"临界示例仅供比较，运行仍会核对两组数据。":"已写入编辑器，运行后检查。";
     const focus=wrapper.querySelector("[data-person]:focus")?.dataset.person;
     if(id==="join")wrapper.innerHTML=connection(students,student,choice,v);
@@ -214,8 +215,11 @@ export function bindPreview(room,id,v,spec,ctx){
       toggle.setAttribute("aria-pressed",String(edge));
       const zoom=get(".query-preview [data-view-all]");
       const label=edge?"查看临界值样表":"查看原始样表";
-      zoom.setAttribute("aria-label",label);
+      zoom.removeAttribute("aria-label");
       zoom.title=label;
+      const text=zoom.querySelector("span");
+      if(text)text.textContent=id==="group"?(edge?"临界数据":"原始数据"):label;
+      else zoom.setAttribute("aria-label", label);
     }
     if(id==="group")wrapper.innerHTML=gradeChart(sample().tables[0].rows,choice,v);
     if(["above","view"].includes(id))wrapper.innerHTML=scorePreview(id,v,sample().tables[0].rows,choice).html;

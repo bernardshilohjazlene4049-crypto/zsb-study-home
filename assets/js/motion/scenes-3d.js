@@ -149,7 +149,7 @@ export async function mountTower3D({ glassHost, floors, getSelected, onSelect })
   if (stageEl && !stageEl.querySelector(".tw-3d-badge")) {
     const badge = document.createElement("span");
     badge.className = "tw-3d-badge";
-    badge.textContent = "🧊 Three.js 立体水晶空间 · 点击或上下方向键切换楼层";
+    badge.textContent = "点选楼层，或用上下方向键切换";
     const h2 = stageEl.querySelector("h2");
     if (h2) h2.after(badge);
   }

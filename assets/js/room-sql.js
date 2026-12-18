@@ -74,6 +74,9 @@ export function bindCode(room,spec,input,sample=()=>spec){
   room.addEventListener("click",onAction);
   return {fit,draw(){
     paint.innerHTML=sqlListing(input.value);
+    if(spec.blank && input.value===spec.blank && paint.lastElementChild){
+      paint.lastElementChild.innerHTML='<span class="sql-placeholder">'+(spec.blank.includes("GROUP BY")?"补充分组筛选条件":"补充筛选条件和分组")+"</span>";
+    }
     fit();
   }};
 }
@@ -106,7 +109,7 @@ export function sqlMistake(id,v,text,result){
   }
   if(id==="group"&&v)return find(/\bscore\s*(>)\s*60\b/i,"及格包含恰好 60 分的同学。换一组有 60 分的数据，> 会漏掉他们。","检查及格线")||
     find(/\b(HAVING)\b/i,"先用 WHERE 排除不及格的成绩，再求均分。HAVING 筛选的是一整组。","先筛每条成绩");
-  if(id==="group"&&!v)return find(/\b(WHERE)\s+(?:\w+\.)?score\s*[<>]/i,"要比较整个班的平均分，先按个人成绩筛选会改变分母。请检查 GROUP BY 后的 HAVING。","这里要筛选班级");
+  if(id==="group"&&!v)return find(/\b(WHERE)\s+(?:\w+\.)?score\s*[<>]/i,"要比较整个班的平均分，先按个人成绩筛选会改变分母。请检查 GROUP BY 后的 HAVING。","筛选条件放早了");
   if(id==="join"&&!v){
     const left=find(/\bCOUNT\s*\(\s*(s\.sid)\s*\)/i,"COUNT(s.sid) 统计学生学号。学号 3 虽然没有借书，学号本身并非 NULL。请观察右表的借阅号。","计数对象选在了左表");
     if(left)return left;
@@ -171,6 +174,17 @@ export function queryFeedback(id,v,spec,sql,result){
   if(result.ok)return (id==="group"?passedGroups(spec,v,data,sample):actual)+`<section class="room-card sql-recap">${cardTitle("为什么这样写")}<p>${esc(spec.why)}</p>
     ${id==="group"?'<div class="room-separate"><strong>WHERE</strong> 分组前筛行　<strong>HAVING</strong> 分组后筛组</div>':""}
     <details><summary>我的语句</summary>${yourCode}</details></section>`;
+  const wrongStage=id==="group"&&!v&&issue?.headline==="筛选条件放早了";
+  if(wrongStage)return `<section class="v9-correction">
+    <small>已加入待重练</small><h2>筛选条件放早了</h2>
+    <p>WHERE 先筛掉了不达标的学生。题目要比较的是<b>全班均分</b>。</p>
+    <section class="room-card">${cardTitle("看 B 班的两条记录",sample)}
+      <div class="v9-marks"><b>55 分</b><b>85 分</b></div>
+      <div class="v9-why"><span>先筛学生<strong>只剩 85 分</strong></span><span>先算均分<strong>(55 + 85) ÷ 2 = 70</strong></span></div>
+      <p>70 低于 80，所以结果里不应出现 B 班。</p>
+    </section><section class="room-card">${cardTitle("改到分组后筛选")}
+    <div class="sql-review">${sqlListing(spec.start+"GROUP BY cls\nHAVING AVG(score) >= 80")}</div>
+    <details><summary>对照我的语句</summary>${yourCode}</details></section></section>${comparison}`;
   return `<section class="room-card sql-recap">${cardTitle(esc(title),issue?`<span class="room-wrong">第 ${issue.line+1} 行</span>`:"","code")}
     ${yourCode}${note}<p class="room-issue">${esc(issue?.reason||result.message)}</p></section>${comparison}${actual}
     ${!issue?`<p class="room-explain">${esc(spec.why)}</p>`:""}`;

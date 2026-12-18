@@ -18,7 +18,7 @@ function orderView(x){
  }).join('')}</tr>`).join('');
  const table=face('orderCard',`<div class="fxRow ${focusError?'badFx':''}"><strong>${cellName(v.r,v.c)}</strong><i>fx</i>${fx(v)}${btn('undoFill',icon('undo',19),'tool','撤销上一次填充',x.canUndo?'':'disabled')}</div>
    <table class="orderSheet" aria-label="数量在第 1 行，单价在 A 列，点选填充终点"><thead><tr><th aria-label="行号"></th>${['A','B','C','D'].map((s,i)=>`<th class="${i===x.col?'sel':''}" scope="col">${s}</th>`).join('')}</tr></thead><tbody>${content}</tbody></table>
-   <div class="rangeHelp"><span>${icon('grid',15)}${dest==='B2'?'B2':'B2:'+dest}</span>${focusError?`<span class="bad">首个错格 ${cellName(v.r,v.c)}</span>`:dest==='D3'?'<span class="act">拖动绿点或点选终点</span>':btn('dest:2:3','填到 D3'+icon('arrow',15),'link')}</div>`);
+   <div class="rangeHelp"><span>${dest==='B2'?'B2 → D3':'B2:'+dest}</span>${focusError?`<span class="bad">首个错格 ${cellName(v.r,v.c)}</span>`:dest==='D3'?'<span class="act">拖动绿点或点选终点</span>':btn('dest:2:3','预览填充'+icon('arrow',15),'link')}</div>`);
  const tog=(k,name,id,recolor)=>btn('toggle:'+k,`<span>${icon(x[k]?'lock':'unlock',17)}${name}</span> <code>${id}</code>`,'lockBtn '+recolor+' '+(x[k]?'isLocked':''),'',pressed(x[k])+` aria-description="${x[k]?'解锁':'锁定'}${name}"`);
  const controls=face('locks',line('锁定引用',btn('reset',icon('reset',18),'tool','重置公式'))+
  `<div class="lockKeys">${tog('colLock','A 列',x.colLock?'$A2':'A2','ocean')}${tog('rowLock','第 1 行',x.rowLock?'B$1':'B1','grape')}</div>`+

@@ -1,11 +1,28 @@
 import { loadModel, topicHref } from "./shell/model.js";
 import { el, icon, bar } from "./shell/ui.js";
 import { buildTowerStats } from "./tower-stats.js";
+import { tasks, totals, readTasks } from "./exam-bank.js";
 
 const get = (id) => document.getElementById(id);
 const base = "../";
 const mistakesHref = "../study/index.html#/mistakes";
-const mobile = matchMedia("(max-width: 760px)");
+const sqlTasks = tasks.filter(task => task.area === "database");
+let sql = {};
+function readSql() {
+  let ok = true;
+  try {
+    const records = readTasks(localStorage, () => { ok = false; });
+    if (ok) return totals(sqlTasks, records);
+  } catch { /* 无法读取时保留未知状态。 */ }
+  return {done:"—",passed:"—",pending:"—"};
+}
+const dedicated = floor => floor.no === "03F" && !floor.open;
+const state = floor => dedicated(floor) ? (sql.done ? "已练 " + sql.done + " 题" : "专项实操") : floor.state;
+const directLinks = [
+  ["数据库", "db", "study/exam.html#/course/database"],
+  ["办公技能", "monitor", "study/exam.html#/course/office"],
+  ["练习中心", "pencil", "study/exam.html#/practice"]
+];
 let floors = [];
 let selected = "07F";
 let tower3d = null;
@@ -18,14 +35,14 @@ function floorButton(floor, className, children) {
   return el("button", {
     type: "button", class: className, "data-floor": floor.no,
     "aria-pressed": String(floor.no === selected), "aria-controls": "detailPanel", tabindex: floor.no === selected ? "0" : "-1",
-    onclick: () => selectFloor(floor.no)
+    onclick: () => showFloor(floor.no)
   }, children);
 }
 
 function drawList() {
   get("floorList").replaceChildren(...floors.map((floor) => floorButton(floor, "tw-floor", [
-    badge(floor), el("span", { class: "tw-floor__name", text: floor.name }),
-    !floor.open ? el("small", { class: "tw-floor__soon", text: "即将开放" }) : icon("chevron", 14, "tw-floor__arrow")
+    el("span", { class:"tw-slab", "aria-hidden":"true" }), badge(floor), el("span", { class: "tw-floor__name", text: floor.name }),
+    !floor.open && !dedicated(floor) ? el("small", { class: "tw-floor__soon", text: "即将开放" }) : icon("chevron", 14, "tw-floor__arrow")
   ])));
 }
 
@@ -48,7 +65,7 @@ function drawGlass() {
   </g>`).reverse().join("")}`;
   svg.addEventListener("click", (event) => {
     const floor = event.target.closest("[data-glass-floor]");
-    if (floor) selectFloor(floor.dataset.glassFloor);
+    if (floor) showFloor(floor.dataset.glassFloor);
   });
   const buttons = el("div", { class: "tw-decks", role: "group", "aria-label": "七层学习空间" }, floors.map((floor) =>
     floorButton(floor, "tw-deck", [el("span", { class: "tw-deck__label" }, [badge(floor), el("span", { text: floor.name })])])
@@ -64,13 +81,15 @@ function progress(floor) {
 }
 
 function emptyState(floor) {
-  if (floor?.no === "03F") {
-    return el("div", { class: "tw-empty" }, [
-      icon("folder", 30),
-      el("span", { text: "专题讲义建设中 · SQL 教务四表实操已开放" }),
-      el("a", { class: "tw-enter", href: "../study/lab.html?lang=sql" }, [
-        el("span", { text: "💻 进入 SQL Server 在线实操" }),
-        icon("arrowRight", 16)
+  if (floor && dedicated(floor)) {
+    return el("div", { class: "tw-sql" }, [
+      el("p", { text: "从筛选、分组到多表查询，先读表，再写 SQL 验证结果。" }),
+      el("dl", { class: "tw-stat-grid" }, [["已练", sql.done], ["答对", sql.passed], ["待重练", sql.pending]].map(([label, value]) =>
+        el("div", {}, [el("dt", { text: label }), el("dd", { text: value })]))),
+      el("div", { class: "tw-actions" }, [
+        el("a", { class: "tw-enter", href: base + directLinks[0][2], text: "进入数据库课程" }),
+        el("a", { class: "sh-btn", href: "../study/exam.html#/task/group", text: "练习分组查询" }),
+        el("a", { class: "sh-btn", href: "../study/lab.html?lang=sql", text: "打开 SQL 实验室" })
       ])
     ]);
   }
@@ -106,8 +125,9 @@ function drawDetail() {
         ...actions.map((action) => el("a", {
           class: "tw-enter", href: base + action.homeUrl, "aria-label": `进入该科目 ${action.name}`
         }, [actions.length > 1 ? el("span", { class: "tw-enter__subject", text: action.name }) : null, el("span", { text: "进入该科目" }), icon("arrowRight", 17)])),
-        floor.no === "04F" ? el("a", { class: "sh-btn", href: "../study/lab.html?lang=c", text: "💻 打开 C 语言在线实操台" }) : null,
-        floor.no === "02F" ? el("a", { class: "sh-btn", href: "../study/lab.html?lang=html", text: "💻 打开 HTML + CSS 实操台" }) : null
+        floor.no === "05F" ? el("a", { class: "sh-btn", href: base + directLinks[1][2], text: "办公技能实操" }) : null,
+        floor.no === "04F" ? el("a", { class: "sh-btn", href: "../study/lab.html?lang=c", text: "打开 C 语言实验室" }) : null,
+        floor.no === "02F" ? el("a", { class: "sh-btn", href: "../study/lab.html?lang=html", text: "打开 HTML + CSS 实验室" }) : null
       ])
     ])
   );
@@ -120,12 +140,24 @@ function cardRow(label, value) {
 function drawCards() {
   get("subjectCards").replaceChildren(...floors.map((floor) => floorButton(floor, "tw-subject-card", [
     el("span", { class: "tw-subject-card__head" }, [el("span", { class: "tw-subject-icon" }, [icon(floor.icon, 22)]),
-      el("span", { class: "tw-subject-card__title" }, [el("strong", { text: floor.name }), el("span", { class: `tw-status${floor.open ? "" : " tw-status--closed"}`, text: floor.state })])]),
-    ...(!floor.open ? [emptyState()] : [el("span", { class: "tw-card-rows" }, [
+      el("span", { class: "tw-subject-card__title" }, [el("strong", { text: floor.name }), el("span", { class: `tw-status${floor.open ? "" : " tw-status--closed"}`, text: state(floor) })])]),
+    ...(dedicated(floor) ? [el("span", { class: "tw-card-rows" }, [
+      cardRow("实操题", sqlTasks.length * 2 + " 道"), cardRow("已练", sql.done), cardRow("答对", sql.passed), cardRow("待重练", sql.pending)
+    ])] : !floor.open ? [emptyState()] : [el("span", { class: "tw-card-rows" }, [
       cardRow("掌握情况", pct(floor)), cardRow("今日到期复习", count(floor, "due")),
       cardRow("错题数量", count(floor, "mistakes", "道")), cardRow("下一步学习", floor.next?.title || "无学习记录")
     ])])
   ])));
+}
+
+function showFloor(no) {
+  selectFloor(no);
+  const detail = get("detailPanel");
+  const box = detail.getBoundingClientRect();
+  if (box.top < 56 || box.top > innerHeight * .55) {
+    detail.scrollIntoView({ block: "start", behavior: "instant" });
+    detail.focus({ preventScroll: true });
+  }
 }
 
 function selectFloor(no) {
@@ -148,10 +180,10 @@ function bindKeyboard() {
     group.addEventListener("keydown", (event) => {
       const button = event.target.closest("button[data-floor]");
       if (!button) return;
-      const horizontal = group.id === "subjectCards" || (group.id === "floorList" && mobile.matches);
+      const horizontal = group.id === "subjectCards";
       const keys = horizontal ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
       let direction = keys.indexOf(event.key);
-      if (group.id === "subjectCards" && direction < 0) direction = ["ArrowUp", "ArrowDown"].indexOf(event.key);
+      if (direction < 0) direction = (horizontal ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"]).indexOf(event.key);
       if (direction < 0 && event.key !== "Home" && event.key !== "End") return;
       event.preventDefault();
       const buttons = [...group.querySelectorAll("button[data-floor]")];
@@ -160,7 +192,7 @@ function bindKeyboard() {
       const next = buttons[index];
       selectFloor(next.dataset.floor);
       next.focus({ preventScroll: true });
-      if (horizontal) next.scrollIntoView({ block: "nearest", inline: "nearest" });
+      next.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
   }
 }
@@ -168,20 +200,24 @@ function bindKeyboard() {
 async function init() {
   get("towerIcon").append(icon("layers", 27));
   try {
+    sql = readSql();
     const model = await loadModel();
     const stats = buildTowerStats(model);
     floors = stats.floors;
+    const tracked = floors.filter(f => !f.overview && f.open).length;
     get("floorProgress").replaceChildren(
-      el("div", { class: "tw-progress__row" }, [el("span", { text: "学习进度" }), el("span", { text: `${stats.activeFloors} / ${stats.floorCount}` })]),
-      bar(stats.activeFloors / stats.floorCount * 100, "学习进度")
+      el("div", { class: "tw-progress__row" }, [el("span", { text: "已开始的讲义楼层" }), el("span", { text: `${stats.activeFloors} / ${tracked}` })]),
+      bar(tracked ? stats.activeFloors / tracked * 100 : 0, "已开始的讲义楼层")
     );
+    get("towerPractice").replaceChildren(...directLinks.map(([title, ico, link]) =>
+      el("a", { href: base + link }, [icon(ico, 21), el("span", { text: title })])));
     drawList();
     drawGlass();
     drawCards();
     selectFloor(selected);
     bindKeyboard();
     import("./motion/scenes-3d.js")
-      .then((m) => m.mountTower3D({ glassHost: get("glassTower"), floors, getSelected: () => selected, onSelect: selectFloor }))
+      .then((m) => m.mountTower3D({ glassHost: get("glassTower"), floors, getSelected: () => selected, onSelect: showFloor }))
       .then((h) => { tower3d = h; })
       .catch(() => {});
   } catch (error) {
@@ -191,4 +227,10 @@ async function init() {
   }
 }
 
+addEventListener("pageshow", e => {
+  if (!e.persisted || !floors.length) return;
+  sql = readSql();
+  drawCards();
+  drawDetail();
+});
 init();

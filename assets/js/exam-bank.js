@@ -1,5 +1,5 @@
 // 每组用两道题辨析容易混淆的条件。全部为站内原创，历史卷只作为设问方式参考。
-export {pendingTasks,readTasks,practicalMatches,taskLink} from "./practical-data.js";
+export {tasks,pendingTasks,readTasks,practicalMatches,taskLink} from "./practical-data.js";
 import {tasks,taskLink,pendingTasks} from "./practical-data.js";
 import {readerTopics} from "./reader-topics.js";
 import { extensions } from "./exam-extra.js";
@@ -179,7 +179,7 @@ export function updatePair(previous, variant, ok) {
   else solved.delete(variant);
   const retry = [0,1].includes(old.retry) ? old.retry : null;
   const pending = ok ? (retry === variant ? null : retry) : (retry ?? 1 - variant);
-  return {...old, solved:[...solved], retry:pending, tried:[...new Set([...attempted(old),variant])],
+  return {...old, ...(ok && retry===variant?{reviewed:true}:{}), solved:[...solved], retry:pending, tried:[...new Set([...attempted(old),variant])],
     tries:(Number(old.tries)||0)+1, last:variant};
 }
 export function attempted(row) {

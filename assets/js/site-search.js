@@ -10,6 +10,7 @@ const form = document.querySelector("#zsb-search-form");
 const status = document.querySelector("#zsb-search-status");
 const list = document.querySelector("#zsb-search-results");
 const tabs = document.querySelector("#srch-tabs");
+const kinds = document.getElementById("search-kinds");
 const filters = document.querySelector("#srch-filters");
 const filterBtn = document.querySelector("#srch-filter-btn");
 const mobileFilters = matchMedia("(max-width: 820px)");
@@ -60,11 +61,11 @@ function renderDiscoveryHub() {
     ["计算机网络", ["CIDR", "子网划分", "IP 分片", "RIP", "以太网", "IPv6"]]
   ];
   list.replaceChildren(
-    el("section", { class: "sh-card srch-hub", "aria-label": "高频考点速搜与工具直达" }, [
+    el("section", { class: "sh-card srch-hub", "aria-label": "常用考点与工具" }, [
       el("div", { class: "srch-hub__head" }, [
         el("div", {}, [
           el("h2", { class: "srch-hub__title", text: "常搜考点" }),
-          el("p", { class: "srch-hub__hint", text: "支持拼音、缩写和符号，按 / 聚焦搜索框。" })
+          el("p", { class: "srch-hub__hint", text: "可输入拼音、缩写或符号。" })
         ]),
         el("div", { class: "srch-hub__tools" }, [
           el("a", { class: "sh-btn", href: "./study/lab.html" }, [icon("code", 18), "代码实操"]),
@@ -327,9 +328,33 @@ function matchesSubject(it) {
   return !state.subject || it.subject === (state.subject === OTHER_SUBJECT ? "" : state.subject);
 }
 
+const quickKinds = [["", "全部"], ["read", "讲义"], ["work", "实操"], ["quiz", "练习"], ["files", "资料"]];
+const resultKind = (item) => {
+  if (item.href.includes("exam.html#/task/")) return "work";
+  if (item.type === "example") return "quiz";
+  if (item.type === "source" || item.href.includes("notes/sources.html")) return "files";
+  return "read";
+};
+function renderKinds() {
+  const focused = kinds.contains(document.activeElement);
+  kinds.hidden = !state.items.length;
+  kinds.replaceChildren(...quickKinds.map(([key, label]) =>
+    el("button", {
+      type:"button", text:label, "aria-pressed":String((state.kind || "") === key),
+      onclick:() => {
+        state.kind = key;
+        state.expanded.clear();
+        paint();
+      }
+    })
+  ));
+  if(focused) kinds.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+}
+
 function visible() {
   return state.items.filter((it) => state.types.has(it.type)
     && matchesSubject(it)
+    && (!state.kind || resultKind(it) === state.kind)
     && (!state.subjects.size || state.subjects.has(it.subject)));
 }
 
@@ -368,6 +393,7 @@ function checkbox(id, label, n, checked, onChange) {
 }
 
 function resetFilters() {
+  state.kind = "";
   state.types = new Set(TYPES.map(([id]) => id));
   state.subjects.clear();
   state.subject = "";
@@ -399,6 +425,7 @@ function syncFilterPanel() {
   if (open) {
     filters.setAttribute("role", "dialog");
     filters.setAttribute("aria-modal", "true");
+    filters.scrollTop=0;
   } else {
     filters.removeAttribute("role");
     filters.removeAttribute("aria-modal");
@@ -420,6 +447,15 @@ function closeFilters() {
 }
 
 filterBtn.addEventListener("click", openFilters);
+tabs.addEventListener("keydown", (event) => {
+  const buttons = Array.from(tabs.querySelectorAll("button"));
+  const i = buttons.indexOf(document.activeElement);
+  if (i < 0 || !["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+  event.preventDefault();
+  const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length-1 :
+    (i + (event.key === "ArrowLeft" ? -1 : 1) + buttons.length) % buttons.length;
+  buttons[next].click();
+});
 mobileFilters.addEventListener("change", () => { filters.classList.remove("is-open"); syncFilterPanel(); });
 filters.addEventListener("keydown", (event) => {
   if (event.key !== "Tab" || !filters.classList.contains("is-open")) return;
@@ -434,13 +470,13 @@ filters.addEventListener("keydown", (event) => {
 syncFilterPanel();
 
 function itemNode(it, best = false) {
-  const ico = it.type === "topic" || it.type === "example" ? "list" : it.type === "chapter" ? "book" : "file";
+  const ico = resultKind(it) === "work" ? (it.subject === "database" ? "layers" : "pencil") : it.type === "topic" || it.type === "example" ? "list" : it.type === "chapter" ? "book" : "file";
   return el("a", { class: best ? "srch-item srch-item--best" : "srch-item", href: it.href }, [
     el("span", { class: "srch-item__icon" }, [icon(ico, 16)]),
     el("span", { class: "srch-item__body" }, [
       el("strong", { text: it.title }),
-      el("small", { text: [TYPES.find((t) => t[0] === it.type)[1], it.meta].filter(Boolean).join(" · ") }),
-      it.excerpt ? el("span", { class: "srch-item__excerpt", text: it.excerpt }) : null
+      el("small", { text: [resultKind(it) === "work" ? "原创" : TYPES.find((t) => t[0] === it.type)[1], it.meta].filter(Boolean).join(" · ") }),
+      it.excerpt && resultKind(it) !== "work" ? el("span", { class: "srch-item__excerpt", text: it.excerpt }) : null
     ]),
     icon("chevron", 16, "srch-item__chev")
   ]);
@@ -457,6 +493,7 @@ function paint() {
   }
   const focusedHref = document.activeElement?.closest(".srch-item")?.getAttribute("href");
   renderTabs();
+  renderKinds();
   renderFilters();
   const items = visible();
   const moreDocs = state.moreDocs;
@@ -489,10 +526,13 @@ function paint() {
     list.replaceChildren(el("div", { class: "sh-card sh-empty" }, [clear, more]));
     return;
   }
+  const practical = items.filter(it => resultKind(it) === "work");
   const groups = new Map();
-  for (const it of items) (groups.get(it.subject) || groups.set(it.subject, []).get(it.subject)).push(it);
+  for (const it of items.filter(it => resultKind(it) !== "work")) (groups.get(it.subject) || groups.set(it.subject, []).get(it.subject)).push(it);
   const best = items.find((item) => item.type === "topic");
-  const sections = [...groups].map(([id, rows]) => {
+  const directSubjects = new Set(practical.map(it=>it.subject));
+  // 让实操下方紧跟同科讲义和练习。其余科目维持原有相关度顺序。
+  const sections = [...groups].sort(([a],[b]) => Number(directSubjects.has(b))-Number(directSubjects.has(a))).map(([id, rows]) => {
     const open = state.expanded.has(id);
     const shown = open ? rows : rows.slice(0, 5);
     const more = rows.length > 5 ? el("button", { type: "button", class: "srch-more", text: open ? "收起" : `查看全部 ${rows.length} 条` }) : null;
@@ -503,7 +543,25 @@ function paint() {
       more
     ]);
   });
-  if (more) sections.push(more);
+  if (practical.length) {
+    const key = "quick-tasks";
+    const all = state.expanded.has(key) || state.kind === "work";
+    const shown = all ? practical : practical.slice(0, 3);
+    const button = practical.length > 3 && state.kind !== "work" && el("button", {
+      type:"button", class:"srch-more", text:all ? "收起实操" : `查看全部 ${practical.length} 项实操`,
+      onclick:() => {
+        if(all) state.expanded.delete(key); else state.expanded.add(key);
+        paint();
+        list.querySelector(".v9-practice-results .srch-more")?.focus({preventScroll:true});
+      }
+    });
+    sections.unshift(el("section", {class:"srch-group sh-card v9-practice-results", "aria-label":"直接实操"}, [
+      el("h2", {class:"srch-group__title",text:"直接实操"}),
+      el("div", {class:"srch-group__items"}, shown.map(item => itemNode(item))),
+      button
+    ]));
+  }
+  if (more && (!state.kind || state.kind === "read")) sections.push(more);
   list.replaceChildren(...sections);
   if (focusedHref) [...list.querySelectorAll(".srch-item")].find((link) => link.getAttribute("href") === focusedHref)?.focus({ preventScroll: true });
   if (state.items.length || more) status.textContent = `共 ${items.length} 条结果`;
@@ -523,7 +581,7 @@ async function search(q, subject = q.trim() && state.subject !== OTHER_SUBJECT ?
   state.items = []; state.expanded.clear(); state.moreDocs = null;
   list.replaceChildren();
   closeFilters();
-  tabs.hidden = true; filters.hidden = true; filterBtn.hidden = true;
+  kinds.hidden = true; tabs.hidden = true; filters.hidden = true; filterBtn.hidden = true;
   const matcher = createSearchMatcher(query);
   if (!matcher) { status.textContent = ""; renderDiscoveryHub(); return; }
   status.textContent = "搜索中…";
@@ -608,7 +666,7 @@ async function search(q, subject = q.trim() && state.subject !== OTHER_SUBJECT ?
       el("div", { class: "sh-empty" }, [
         icon("search", 22),
         el("p", { class: "sh-empty__title", text: docError ? "全文搜索暂不可用" : "没有找到相关内容" }),
-        el("p", { class: "sh-empty__hint", text: "可以换一个更短的关键词，或试试下面的高频主题。" }),
+        el("p", { class: "sh-empty__hint", text: "可以换一个更短的关键词，或试试下面的主题。" }),
         suggestions
       ])
     ]));
