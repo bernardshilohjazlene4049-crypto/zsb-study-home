@@ -223,3 +223,29 @@ test("manifest 的启动地址、作用域和全部图标均在站内，尺寸�
     assert.equal(icon.sizes, `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`);
   }
 });
+
+test("按科目拆分的题卡可无损重组，重复构建保留原科目与题库", (t) => {
+  const { dir } = fixture(t);
+  const full = JSON.parse(read("data/topic-cards.json")).cards;
+  const subjects = JSON.parse(read("data/subjects.json")).subjects;
+  const target = join(dir, "data/subjects.json");
+  const manifest = readFileSync(target, "utf8");
+  const merged = {};
+  const next = JSON.parse(manifest).subjects;
+  assert.deepEqual(next.map(({card_file, ...item}) => item), subjects);
+  for (const subject of next) {
+    if (!subject.card_file) continue;
+    assert.equal(subject.card_file, `data/topic-cards-${subject.id}.json`);
+    const text = readFileSync(join(dir, subject.card_file), "utf8");
+    assert.ok(Buffer.byteLength(text) < Buffer.byteLength(JSON.stringify(full)));
+    for (const [id, card] of Object.entries(JSON.parse(text).cards)) {
+      assert.equal(card.subject_id, subject.id);
+      assert.ok(!Object.hasOwn(merged, id), id);
+      merged[id] = card;
+    }
+  }
+  assert.deepEqual(merged, full);
+  writeSearchIndex(dir);
+  assert.equal(readFileSync(target, "utf8"), manifest);
+  assert.equal(readFileSync(join(dir, "data/topic-cards.json"), "utf8"), read("data/topic-cards.json"));
+});

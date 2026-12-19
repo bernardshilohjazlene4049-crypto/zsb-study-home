@@ -4,6 +4,9 @@ import path from "node:path";
 import test from "node:test";
 import {
   resolveCanonicalTopicId,
+  isStudyQuestion,
+  studyRound,
+  loadTopicCards,
   openQuizChallengeModal,
   enhancePagePracticeCards,
   stemLead,
@@ -299,4 +302,51 @@ test("lecture.js 在 system-study 控制器就绪后动态挂载 E2-A，失败�
   assert.doesNotMatch(source, /root: base/u);
   assert.match(source, /void import\("\.\.\/features\/topic-kit-e2\.js"\)/u);
   assert.match(source, /\.catch\(\(\) => \{\}\);/u);
+});
+
+test("每门课都可开始自测，第一轮覆盖所有科目并区分选择题与回忆自评", () => {
+  const cards = Object.values(readJson("data/topic-cards.json").cards);
+  const items = cards.flatMap(card => {
+    const valid = card.quizzes.filter(isStudyQuestion);
+    assert.ok(valid.length, card.id);
+    return valid.map(quiz => ({card, quiz}));
+  });
+  const subjects = new Set(cards.map(c => c.subject_id));
+  const round = studyRound(items);
+  assert.equal(round.length, 12);
+  assert.equal(new Set(round).size, round.length);
+  assert.deepEqual(new Set(round.slice(0, subjects.size).map(x => x.card.subject_id)), subjects);
+  assert.ok(round.some(x => x.quiz.type === "self_check"));
+  assert.ok(round.some(x => x.quiz.type === "single_choice"));
+  assert.deepEqual(studyRound([]), []);
+  assert.equal(studyRound(items, 1).length, 1);
+  const q = {id:"sample", stem:"回忆", type:"self_check", answer:"要点"};
+  assert.ok(isStudyQuestion(q));
+  assert.equal(isStudyQuestion({...q, answer:""}), false);
+  assert.equal(isStudyQuestion({...q, type:"single_choice", options:"AB"}), false);
+  assert.equal(isStudyQuestion({...q, type:"single_choice", options:[{id:"A"}, {id:"B"}]}), false);
+});
+
+test("分科和旧题卡都不可用时保留空索引，恢复后重新请求同科资料并合并并发读取", async (t) => {
+  const first = Object.values(readJson("data/topic-cards.json").cards).find(card => card.url.includes("#"));
+  const subject = {card_file:`data/topic-cards-${first.subject_id}.json`};
+  const requests = [];
+  let available = false;
+  t.mock.method(globalThis, "fetch", async url => {
+    requests.push(url.pathname.split("/").at(-1));
+    if (!available) return new Response("", {status:503});
+    return Response.json({cards:{[first.id]:first}});
+  });
+  const empty = await loadTopicCards(subject);
+  assert.equal(empty.byPage.size, 0);
+  assert.equal(empty.byAnchor.size, 0);
+  assert.equal(empty.byUrl.size, 0);
+  assert.deepEqual(requests, [subject.card_file.split("/").at(-1), "topic-cards.json"]);
+  available = true;
+  const [a,b] = await Promise.all([loadTopicCards(subject), loadTopicCards(subject)]);
+  assert.equal(a, b);
+  assert.equal(requests.length, 3);
+  assert.equal(a.byUrl.get(first.url)?.id, first.id);
+  assert.equal(a.byPage.get(first.url.split("#")[0])?.[0]?.id, first.id);
+  assert.equal(a.byAnchor.get(first.url)?.id, first.id);
 });

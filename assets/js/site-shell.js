@@ -312,7 +312,8 @@
       // 旧讲义保留原文件。同步头脚本加载的布局样式也应参与首次绘制。
       if (name.indexOf("atlas") === 0) link.setAttribute("blocking","render");
     }
-    d.head.appendChild(link);
+    // 考纲页已按最终层叠顺序声明样式。不要重复搬动 link 造成 WebKit/Chrome 短暂丢失布局。
+    if (rel !== "study/exam.html" || !link.isConnected) d.head.appendChild(link);
   }
 
   function mountTheme() {
@@ -327,6 +328,9 @@
       appendStudyStyle(KIND === "home" ? "atlas-today" :
         KIND === "subject" || KIND === "lecture" ? "atlas-reader" :
         KIND === "materials" ? "atlas-materials" : "atlas-tools");
+    }
+    if (["home", "subject", "lecture", "overview"].includes(KIND) || /^notes\/(network|web)-review\.html$/.test(rel)) {
+      appendStudyStyle("atlas-study");
     }
     appendStudyStyle("atlas-night");
   }

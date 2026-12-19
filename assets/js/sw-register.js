@@ -18,11 +18,16 @@
         warmedBy = controller;
         const entries = performance.getEntriesByType("resource");
         const pending = new Set();
+        // 首次直达讲义时，导航和题卡常常早于 Service Worker 接管。
+        if (location.pathname.startsWith(root.pathname) && /\.html$/.test(location.pathname)) {
+          pending.add(new URL(location.pathname, root).href);
+        }
         for (const item of entries) {
           const url = new URL(item.name);
           if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname) ||
               url.search || !/\.(?:css|js|svg|json)$/.test(url.pathname) ||
-              !url.pathname.startsWith(root.pathname+"assets/") || url.pathname.endsWith("/sw-register.js")) continue;
+              !/^(assets|data|notes\/data)\//.test(url.pathname.slice(root.pathname.length)) ||
+              url.pathname.endsWith("/sw-register.js")) continue;
           pending.add(item.name);
         }
         controller.postMessage({ type:"cache-view", resources:Array.from(pending) });

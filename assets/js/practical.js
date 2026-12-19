@@ -161,10 +161,53 @@ function controls(t,spec,v,goal,help,sub){
     </div>
     <div class="ex-reader-actions">
       <a class="pk-guide" href="${help}">${action("讲义","book")}</a>
+      <button type="button" data-jump-panel hidden>${action("操作","down")}</button>
       <button type="button" class="exit-input"></button><span class="input-status" role="status"></span>
       <button type="button" class="primary" data-check>${action(label,sql?"play":"ok")}</button>
     </div>
   </article>`;
+}
+// 只在小屏且控件折到首屏以下时提供跳转。预览会整块重绘，不能缓存其中的节点。
+function bindPanelJump(room,signal){
+  const page=room.querySelector(".room-page"),jump=room.querySelector("[data-jump-panel]");
+  const narrow=matchMedia("(max-width:930px)");
+  const stage=room.querySelector(".pk-stage");
+  let offset=0,frame=0;
+  function sync(){
+    frame=0;
+    const target=stage.querySelector(".sql-editor,.office-workshop>.paper+.paper,.expense-controls,.fx-trail,.room-settings");
+    if(!narrow.matches||!target||room.matches(".input-active,.has-result")||!target.offsetHeight){
+      jump.hidden=true;
+      return;
+    }
+    const rect=target.getBoundingClientRect();
+    const y=rect.top-page.getBoundingClientRect().top+page.scrollTop;
+    const limit=page.scrollHeight-page.clientHeight;
+    const bottom=room.dataset.task==="fill"
+      ?stage.querySelector(".fill-actions").getBoundingClientRect().bottom-rect.top:rect.height;
+    jump.hidden=limit<8||y+bottom<=page.clientHeight+2;
+    if(jump.hidden)return;
+    offset=Math.min(limit,Math.max(0,y-12));
+    const back=page.scrollTop>=offset-4||page.scrollTop>24&&y+bottom-page.scrollTop<=page.clientHeight;
+    if(jump.hasAttribute("data-back")!==back||!jump.hasAttribute("aria-label")){
+      jump.toggleAttribute("data-back",back);
+      jump.querySelector("span").textContent=back?"题目":"操作";
+      jump.setAttribute("aria-label",back?"回到题目和预览":"跳到操作区");
+    }
+  }
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(sync);};
+  page.addEventListener("scroll",schedule,{passive:true,signal});
+  narrow.addEventListener("change",schedule,{signal});
+  const resize=typeof ResizeObserver==="undefined"?null:new ResizeObserver(schedule);
+  for(const el of [page,stage,room.querySelector(".room-heading")])resize?.observe(el);
+  if(!resize)window.addEventListener("resize",schedule,{signal});
+  signal.addEventListener("abort",()=>{resize?.disconnect();cancelAnimationFrame(frame);},{once:true});
+  jump.onclick=()=>{
+    page.scrollTo({top:jump.hasAttribute("data-back")?0:offset,behavior:"instant"});
+    schedule();
+  };
+  // route 会在本轮渲染末尾启用专注布局，等到首帧再测量可用高度。
+  schedule();
 }
 function feedbackView(t,v,spec,state,result,updated,help,wasDue){
   const ok=result.ok;
@@ -284,6 +327,7 @@ export function renderPractical(root,t,nav,forced){
     ctx.draw();
   }
   reset();
+  bindPanelJump(room,signal);
   if(input){
     bindHistory(room,ctx);
     bindInput(room,ctx,sqlView);
@@ -316,12 +360,13 @@ export function renderPractical(root,t,nav,forced){
     if(first && matchMedia("(min-width:931px)").matches)first.focus({preventScroll:true});
     if(!room.classList.contains("input-active"))first?.scrollIntoView({block:"center"});
   }
-  room.onpointerdown=e=>{
-    if(input&&document.activeElement===input&&e.target.closest("button:not([data-grip]),[data-address]"))e.preventDefault();
+  // 只在点快捷键时保持光标。拦截触屏 pointerdown 会让 WebKit 丢失后续的 click。
+  room.onmousedown=e=>{
+    if(input&&document.activeElement===input&&e.target.closest(".pk-content button:not([data-grip]),[data-address]"))e.preventDefault();
   };
   room.onclick=async e=>{
     const b=e.target.closest("button");
-    if(!b||b.disabled||locked||b.closest(".room-dialog")||b.closest(".room-bar"))return;
+    if(!b||b.disabled||locked||b.closest(".room-dialog")||b.closest(".room-bar")||b.hasAttribute("data-jump-panel"))return;
     if(b.hasAttribute("data-another")){
       renderPractical(root,t,nav,Number(b.dataset.another));
       seeRoom(root.querySelector(".pk-work"));return;

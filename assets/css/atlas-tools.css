@@ -685,3 +685,15 @@ html[data-version][data-shell] .notes-main :is(h2>a,.cross-course-links>a,.note-
 }
 html[data-version] .graph-host .lx-crumbs a{min-width:38px;min-height:44px}
 
+/* 学习工具里的行内链接也需要真实的点击高度。 */
+html[data-version] #app .question-card .crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+html[data-version] #app .question-card .crumbs a,
+html[data-version] #app .wb-topic__bar .lx-crumbs a{
+  display:inline-flex;align-items:center;min-height:44px;min-width:44px;justify-content:center;
+  color:var(--action);font-weight:560
+}
+html[data-version] #app .wb-topic__bar .lx-crumbs{align-items:center;row-gap:4px}
+html[data-version] #app .wb-topic__bar .lx-crumbs .lx-crumbs__home:not(:first-child){display:none}
+@media(max-width:740px){
+  html[data-version] #app .wb-topic__bar .lx-crumbs a.lx-crumbs__home{display:none}
+}

@@ -6,7 +6,12 @@
   <meta name="theme-color" content="#f5f6f9">
   <meta name="description" content="当前离线，辽宁专升本学习站暂时无法连接网络，可继续访问已缓存的页面与离线实操。">
   <title>当前离线 · 辽宁专升本</title>
-  <base href="/zsb-study-home/">
+  <base href="./">
+  <script>
+    // 离线响应可能显示在任意深度的讲义网址下，导航必须回到当前站点。
+    const worker = navigator.serviceWorker?.controller;
+    if (worker) document.querySelector("base").href = new URL("./", worker.scriptURL).href;
+  </script>
   <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}

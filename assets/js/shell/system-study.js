@@ -12,7 +12,7 @@ const ROOT = new URL("../../../", import.meta.url);
 const MODE_KEY = "zsb.system.mode.v1";
 const VIEW_KEY = "zsb.system.view.v1";
 const GOAL_KEY = "zsb.daily.goal.v1";
-let cardsPromise = null;
+const cardRequests = new Map();
 
 // 课件的双星号代表按题意填写的对象。提要用完整语句，原讲义与演示操作继续保留给定值。
 const readingNotes = {
@@ -28,39 +28,53 @@ const readingNotes = {
   "cb.ppt.56": "在“幻灯片放映”中设置放映范围。打印前核对是每页一张幻灯片，还是每页多张的讲义。"
 };
 
-export function loadTopicCards() {
-  if (!cardsPromise) {
-    cardsPromise = fetch(new URL("data/topic-cards.json", ROOT))
-      .then((res) => (res.ok ? res.json() : { cards: {} }))
-      .catch(() => ({ cards: {} }))
-      .then((doc) => {
-        const cards = doc.cards || {};
-        const byUrl = new Map();
-        const byPage = new Map();
-        const byAnchor = new Map();
-        for (const card of Object.values(cards)) {
-          if (readingNotes[card.id]) {
-            card.summary = readingNotes[card.id];
-            if (card.id.startsWith("cb.ppt.")) {
-              card.must_know = card.must_know?.map(line => line.replaceAll("**", "题目指定的内容"));
-            }
-          }
-          if (card.url) {
-            byUrl.set(card.url, card);
-            const p = pagePath(card.url);
-            const a = anchorOf(card.url);
-            if (!byPage.has(p)) byPage.set(p, []);
-            byPage.get(p).push(card);
-            if (a) byAnchor.set(`${p}#${a}`, card);
-          }
-          if (card.anchor) {
-            byAnchor.set(card.anchor, card);
-          }
-        }
-        return { cards, byUrl, byPage, byAnchor };
-      });
+function indexCards(doc) {
+  const cards = doc.cards || {};
+  const byUrl = new Map();
+  const byPage = new Map();
+  const byAnchor = new Map();
+  for (const card of Object.values(cards)) {
+    if (readingNotes[card.id]) {
+      card.summary = readingNotes[card.id];
+      if (card.id.startsWith("cb.ppt.")) {
+        card.must_know = card.must_know?.map(line => line.replaceAll("**", "题目指定的内容"));
+      }
+    }
+    if (card.url) {
+      byUrl.set(card.url, card);
+      const p = pagePath(card.url);
+      const a = anchorOf(card.url);
+      if (!byPage.has(p)) byPage.set(p, []);
+      byPage.get(p).push(card);
+      if (a) byAnchor.set(`${p}#${a}`, card);
+    }
+    if (card.anchor) {
+      byAnchor.set(card.anchor, card);
+    }
   }
-  return cardsPromise;
+  return { cards, byUrl, byPage, byAnchor };
+}
+
+// 单科讲义只请求该科题卡，失败则兼容旧整包。空结果不留在请求缓存，联网后可重试。
+export function loadTopicCards(subject) {
+  const file = subject?.card_file;
+  const split = file && /^data\/topic-cards-[a-z0-9_]+\.json$/.test(file);
+  const path = split ? file : "data/topic-cards.json";
+  if (!cardRequests.has(path)) {
+    const request = fetch(new URL(path, ROOT))
+      .then(async (response) => {
+        if (!response.ok) throw new Error("题卡暂不可用");
+        const data = await response.json();
+        if (!data.cards || !Object.keys(data.cards).length) throw new Error("题卡为空");
+        return indexCards(data);
+      })
+      .catch(() => {
+        cardRequests.delete(path);
+        return split ? loadTopicCards() : indexCards({});
+      });
+    cardRequests.set(path, request);
+  }
+  return cardRequests.get(path);
 }
 
 export function readStudyMode() {
@@ -341,9 +355,7 @@ export function setPageClozeMode(root, clozeOn) {
   for (const toggle of document.querySelectorAll("[data-sys-cloze-toggle]")) {
     toggle.classList.toggle("is-on", clozeOn);
     toggle.setAttribute("aria-pressed", String(clozeOn));
-    toggle.textContent = toggle.dataset.sysClozeShort
-      ? (clozeOn ? "🔒 遮挡：开" : "🔓 遮挡背诵")
-      : (clozeOn ? "🔒 遮挡背诵：开" : "🔓 遮挡背诵");
+    toggle.textContent = clozeOn ? "取消遮挡" : "遮挡背诵";
   }
   notifyClozeChanged();
 }
@@ -401,7 +413,7 @@ export function resolveCanonicalTopicId(card, model) {
 
 function ensureDialog(id, cls, ariaLabel) {
   let dlg = document.getElementById(id);
-  if (dlg) return dlg;
+  if (dlg) { dlg.setAttribute("aria-label", ariaLabel); return dlg; }
   dlg = el("dialog", { id, class: `sys-dialog ${cls}`, "aria-label": ariaLabel });
   dlg.addEventListener("click", (e) => {
     if (e.target !== dlg) return;
@@ -820,10 +832,11 @@ export function openSlideDeckModal({ cards, model, cardsDoc, base, startIndex = 
   let list = [...cards];
   let idx = Math.max(0, Math.min(list.length - 1, startIndex));
   let clozeOn = true;
+  let committing = false;
   let filterMode = "all"; // all | unmastered | due
 
   const progressText = el("span", { class: "sys-deck__count" });
-  const stage = el("div", { class: "sys-deck__stage", tabindex: "0" });
+  const stage = el("div", { class: "sys-deck__stage", tabindex: "0", "aria-label": "学习卡片" });
   const feedback = el("p", { class: "sys-deck__feedback", role: "status", "aria-live": "polite" });
 
   const filterBtns = [
@@ -847,8 +860,8 @@ export function openSlideDeckModal({ cards, model, cardsDoc, base, startIndex = 
       if (key === "all") list = [...cards];
       else if (key === "unmastered") list = cards.filter((c) => model.topicStatus(resolveCanonicalTopicId(c, model)) !== "mastered");
       else list = cards.filter((c) => model.topicStatus(resolveCanonicalTopicId(c, model)) === "due");
-      if (!list.length) list = [...cards];
       idx = 0;
+      feedback.textContent = list.length ? "左右滑动切卡，轻点遮挡处看答案" : "";
       paintCard();
     });
     return b;
@@ -858,12 +871,12 @@ export function openSlideDeckModal({ cards, model, cardsDoc, base, startIndex = 
     type: "button",
     class: "sh-btn sys-deck__cloze-btn",
     "aria-pressed": String(clozeOn),
-    text: clozeOn ? "🔒 遮挡开启" : "🔓 全部显示"
+    text: clozeOn ? "显示答案" : "遮挡答案"
   });
   clozeBtn.addEventListener("click", () => {
     clozeOn = !clozeOn;
     clozeBtn.setAttribute("aria-pressed", String(clozeOn));
-    clozeBtn.textContent = clozeOn ? "🔒 遮挡开启" : "🔓 全部显示";
+    clozeBtn.textContent = clozeOn ? "显示答案" : "遮挡答案";
     setPageClozeMode(stage, clozeOn);
   });
 
@@ -876,39 +889,52 @@ export function openSlideDeckModal({ cards, model, cardsDoc, base, startIndex = 
   function step(delta) {
     if (!list.length) return;
     idx = (idx + delta + list.length) % list.length;
-    feedback.textContent = "左右滑动或按 ← / → 切卡，按 Space 揭晓遮挡，按 1 / 2 / 3 打卡掌握度。";
+    feedback.textContent = "左右滑动切卡，轻点遮挡处看答案";
     paintCard();
   }
 
   async function rateCurrent(rating, label) {
     const card = list[idx];
-    if (!card) return;
-    feedback.textContent = "正在记录掌握度与复习计划…";
+    if (!card || committing) return;
+    committing = true;
+    feedback.textContent = "正在记录本次自评…";
     try {
       await saveCardAttempt({ card, model, rating, pageUrl: pagePath(card.url) });
       const freshModel = await loadModel();
       Object.assign(model, freshModel);
       onUpdated?.(freshModel);
-      feedback.textContent = `已标记「${label}」· 自动切至下一张`;
-      setTimeout(() => {
+      if (card === list[idx] && dlg.open && stage.isConnected) {
         if (idx < list.length - 1) step(1);
         else paintCard();
-      }, 280);
+        feedback.textContent = `已记录 · ${label}`;
+      }
     } catch {
       feedback.textContent = "保存失败，请检查浏览器存储权限。";
+    } finally {
+      committing = false;
     }
   }
 
   function paintCard() {
     const card = list[idx];
-    if (!card) return;
+    stage.scrollTop = 0;
+    prevBtn.disabled = nextBtn.disabled = list.length < 2;
+    btnAgain.disabled = btnFuzzy.disabled = btnGood.disabled = !card;
+    if (!card) {
+      progressText.textContent = "0 张";
+      stage.replaceChildren(el("p", {
+        class: "sys-deck-empty",
+        text: filterMode === "due" ? "暂时没有到期卡片，可切换到「全部」继续学习。" : "本组卡片都已掌握，可切换到「全部」温习。"
+      }));
+      return;
+    }
     const tid = resolveCanonicalTopicId(card, model);
     const st = model.topicStatus(tid);
     progressText.textContent = `${idx + 1} / ${list.length}`;
 
     const answerBox = el("details", { class: "sys-deck__back" }, [
       el("summary", { class: "sys-deck__flip" }, [
-        el("span", { text: "🔄 点击翻转背面：查看直观讲解、易错点与自测解析（或按 Enter）" })
+        el("span", { text: "查看讲解与易错点" })
       ]),
       el("div", { class: "sys-deck__back-body" }, [
         card.explain?.intuition ? el("div", { class: "sys-deck__sec" }, [
@@ -1001,20 +1027,20 @@ export function openSlideDeckModal({ cards, model, cardsDoc, base, startIndex = 
     el("span", { text: "下一张" }), icon("chevron", 16)
   ]);
   const btnAgain = el("button", { type: "button", class: "sh-btn sys-rate-btn sys-rate-btn--again", onclick: () => rateCurrent("again", "不会 · 明天复习") }, [
-    el("strong", { text: "不会" }), el("small", { text: "明天复习(1)" })
+    el("strong", { text: "不会" }), el("small", { text: "明天复习" })
   ]);
   const btnFuzzy = el("button", { type: "button", class: "sh-btn sys-rate-btn sys-rate-btn--fuzzy", onclick: () => rateCurrent("fuzzy", "模糊 · 2天后复习") }, [
-    el("strong", { text: "模糊" }), el("small", { text: "2天后复习(2)" })
+    el("strong", { text: "模糊" }), el("small", { text: "2 天后复习" })
   ]);
   const btnGood = el("button", { type: "button", class: "sh-btn sys-rate-btn sys-rate-btn--good", onclick: () => rateCurrent("good", "会了 · 独立掌握") }, [
-    el("strong", { text: "会了" }), el("small", { text: "已掌握(3)" })
+    el("strong", { text: "会了" }), el("small", { text: "延长间隔" })
   ]);
 
   dlg.onkeydown = (e) => {
     if (e.target.matches("input, textarea, select")) return;
     if (e.key === "ArrowLeft" || e.key === "k" || e.key === "K") { e.preventDefault(); step(-1); }
     else if (e.key === "ArrowRight" || e.key === "j" || e.key === "J") { e.preventDefault(); step(1); }
-    else if (e.key === " ") {
+    else if (e.key === " " && !e.target.closest("button,a,summary")) {
       const nextMask = stage.querySelector(".sys-cloze.is-masked");
       if (nextMask) { e.preventDefault(); nextMask.click(); }
     } else if (e.key === "1") { e.preventDefault(); btnAgain.click(); }
@@ -1022,16 +1048,17 @@ export function openSlideDeckModal({ cards, model, cardsDoc, base, startIndex = 
     else if (e.key === "3") { e.preventDefault(); btnGood.click(); }
   };
 
-  feedback.textContent = "左右滑动或按 ← / → 切卡，点击黄色遮挡块揭晓答案，底部三键记入间隔重复复习。";
+  feedback.textContent = "左右滑动切卡，轻点遮挡处看答案";
   paintCard();
 
   dlg.replaceChildren(
     el("div", { class: "sys-dialog__head sys-deck__head" }, [
       el("div", { class: "sys-deck__title-wrap" }, [
         el("strong", { class: "sys-dialog__title", text: title }),
-        progressText
+        progressText,
+        closeBtn
       ]),
-      el("div", { class: "sys-deck__tools" }, [...filterBtns, clozeBtn, closeBtn])
+      el("div", { class: "sys-deck__tools" }, [...filterBtns, clozeBtn])
     ]),
     stage,
     feedback,
@@ -1119,7 +1146,30 @@ export function openChapterSummaryModal({ cards, title = "本章必背清单", m
   showModalSafe(dlg);
 }
 
-// 3.8 随堂闯关测验弹窗（对标 Quizlet / LeetCode：连对计分、第一眼破题提示、即时判分入库、错题重闯）
+// 选择题由程序判分，主动回忆只记录自评。两种练习在结果里分开列出。
+export function isStudyQuestion(q) {
+  return !!q?.id && !!q.stem && (q.type === "self_check" ? !!q.answer :
+    q.type === "single_choice" && Array.isArray(q.options) && q.options.length >= 2 &&
+    !!q.answer && q.options.some((o) => o?.id === q.answer));
+}
+
+export function studyRound(items, limit = 12) {
+  const bySubject = new Map();
+  for (const item of items) {
+    const id = item.card.subject_id;
+    if (!bySubject.has(id)) bySubject.set(id, []);
+    bySubject.get(id).push(item);
+  }
+  const round = [];
+  for (let i = 0; round.length < Math.min(items.length, limit); i++) {
+    for (const list of bySubject.values()) {
+      if (list[i] && round.length < limit) round.push(list[i]);
+    }
+  }
+  return round;
+}
+
+
 export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "随堂闯关测验", onUpdated }) {
   const poolCards = (cards && cards.length ? cards : Object.values(cardsDoc?.cards || [])).filter(Boolean);
   const items = [];
@@ -1127,7 +1177,7 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
   const collectFrom = (list) => {
     for (const c of list) {
       for (const q of c.quizzes || []) {
-        if (q.type === "single_choice" && q.options?.length >= 2 && !seenQ.has(q.id)) {
+        if (isStudyQuestion(q) && !seenQ.has(q.id)) {
           seenQ.add(q.id);
           items.push({ card: c, quiz: q });
         }
@@ -1143,21 +1193,32 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
   if (!items.length) return;
 
   const dlg = ensureDialog("sys-quiz-dialog", "sys-quiz-dialog", title);
-  let activeItems = items.slice(0, 12);
+  let activeItems = studyRound(items);
   let qIndex = 0;
   let score = 0;
-  let streak = 0;
+  let checked = 0;
+  let recalled = 0;
   let answeredCurrent = false;
   const wrongItems = [];
 
   const counterEl = el("span", { class: "sys-deck__count" });
   const scoreEl = el("span", { class: "sys-chip sys-chip--accent" });
-  const stage = el("div", { class: "sys-challenge__stage" });
+  const stage = el("div", { class: "sys-challenge__stage", tabindex: "0", "aria-label": "自测题目" });
   const closeBtn = el("button", { type: "button", class: "sh-btn sys-dialog__close", "aria-label": "关闭测验", onclick: () => dlg.close() }, [
     icon("close", 16), el("span", { text: "退出测验" })
   ]);
 
+  function progressText() {
+    const selfCount = activeItems.filter(({ quiz }) => quiz.type === "self_check").length;
+    return [
+      selfCount < activeItems.length ? `答对 ${score} / ${checked}` : "",
+      selfCount ? `自评会做 ${recalled}` : ""
+    ].filter(Boolean).join(" · ");
+  }
+
   function renderQuestion() {
+    stage.scrollTop = 0;
+    if (stage.isConnected) stage.focus({ preventScroll: true });
     if (qIndex >= activeItems.length) {
       renderSummary();
       return;
@@ -1165,15 +1226,15 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
     answeredCurrent = false;
     const { card, quiz } = activeItems[qIndex];
     counterEl.textContent = `第 ${qIndex + 1} / ${activeItems.length} 题`;
-    scoreEl.textContent = `答对 ${score} 题 · 连对 🔥 ${streak}`;
+    scoreEl.textContent = progressText();
 
     const hintText = quiz.hint || card.explain?.steps?.[0] || card.summary || "";
-    const hintBox = el("p", { class: "sys-challenge__hint", hidden: true, text: `💡 破题提示：${hintText}` });
+    const hintBox = el("p", { class: "sys-challenge__hint", hidden: true, text: `提示：${hintText}` });
     const hintBtn = hintText ? el("button", {
       type: "button",
       class: "sh-btn sys-tool-btn",
       onclick: () => { hintBox.hidden = !hintBox.hidden; },
-      text: "💡 查看第一眼破题提示"
+      text: "查看提示"
     }) : null;
 
     const explainBox = el("div", { class: "sys-challenge__explain", role: "status", "aria-live": "polite", hidden: true });
@@ -1185,8 +1246,68 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
         qIndex += 1;
         renderQuestion();
       },
-      text: qIndex + 1 < activeItems.length ? "下一题 (Enter) →" : "查看闯关成绩单 →"
+      text: qIndex + 1 < activeItems.length ? "下一题" : "查看闯关成绩单 →"
     });
+
+    const top = el("div", { class: "sys-challenge__top" }, [
+      el("span", { class: "sys-chip", text: card.title }), hintBtn
+    ]);
+    const question = el("h3", { class: "sys-challenge__stem", text: stemLead(quiz.stem) });
+    const actions = el("div", { class: "sys-challenge__actions" }, [nextBtn]);
+
+    if (quiz.type === "self_check") {
+      const draft = el("textarea", {
+        class: "sys-recall-draft", rows: 3, "aria-label": "我的回答",
+        placeholder: "可以先口答，也可以写下思路。草稿仅保留在本题。"
+      });
+      const panel = el("div", { class: "sys-recall-key", hidden: true }, [
+        el("strong", { text: "参考答案" }), el("p", { text: quiz.answer })
+      ]);
+      const ratings = el("div", { class: "sys-recall-ratings", hidden: true, role: "group", "aria-label": "对照参考答案自评" });
+      const status = el("p", { class: "sys-recall-status", role: "status", text: "回忆题只记自评，不计入选择题正确率。" });
+      const reveal = el("button", {
+        type: "button", class: "sh-btn sh-btn--primary sys-recall-reveal", text: "核对答案",
+        onclick: () => {
+          draft.readOnly = true;
+          reveal.hidden = true;
+          panel.hidden = ratings.hidden = false;
+          panel.tabIndex = -1;
+          panel.focus({ preventScroll: true });
+          panel.scrollIntoView({ block: "nearest", behavior: "instant" });
+          if (panel.offsetHeight > stage.clientHeight - 24) stage.scrollTop = Math.max(0, stage.scrollTop + panel.getBoundingClientRect().top - stage.getBoundingClientRect().top - 12);
+        }
+      });
+      for (const [rating, label] of [["again", "再练一次"], ["good", "能独立做"]]) {
+        const button = el("button", { type: "button", class: "sh-btn", text: label, "aria-pressed": "false" });
+        button.onclick = async () => {
+          if (answeredCurrent) return;
+          answeredCurrent = true;
+          if (rating === "good") recalled++;
+          else wrongItems.push({ card, quiz, picked: label });
+          scoreEl.textContent = progressText();
+          for (const control of ratings.children) control.disabled = true;
+          button.setAttribute("aria-pressed", "true");
+          status.textContent = "正在保存自评…";
+          try {
+            await saveCardAttempt({ card, model, quizId: quiz.id, stem: quiz.stem, answerText: quiz.answer, rating, pageUrl: pagePath(card.url) });
+            const fresh = await loadModel();
+            Object.assign(model, fresh);
+            onUpdated?.(fresh);
+            status.textContent = rating === "good" ? "已记为自评会做" : "已加入本轮重练";
+          } catch { status.textContent = "本次自评没有保存到本机，仍可继续练习。"; }
+          if (stage.isConnected && dlg.open) {
+            nextBtn.hidden = false;
+            nextBtn.focus({ preventScroll: true });
+            nextBtn.scrollIntoView({ block: "nearest", behavior: "instant" });
+          }
+        };
+        ratings.append(button);
+      }
+      stage.replaceChildren(el("div", { class: "sys-challenge__card" }, [
+        top, hintBox, question, stemCode(quiz.stem), draft, reveal, panel, ratings, status, actions
+      ]));
+      return;
+    }
 
     const optBtns = quiz.options.map((opt, oIdx) => {
       const b = el("button", {
@@ -1202,14 +1323,10 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
         if (answeredCurrent) return;
         answeredCurrent = true;
         const isRight = opt.id === quiz.answer;
-        if (isRight) {
-          score += 1;
-          streak += 1;
-        } else {
-          streak = 0;
-          wrongItems.push({ card, quiz, picked: opt.id });
-        }
-        scoreEl.textContent = `答对 ${score} 题 · 连对 🔥 ${streak}`;
+        checked++;
+        if (isRight) score++;
+        else wrongItems.push({ card, quiz, picked: opt.id });
+        scoreEl.textContent = progressText();
         for (const x of optBtns) {
           x.disabled = true;
           if (x.dataset.opt === quiz.answer) x.classList.add("is-correct");
@@ -1218,11 +1335,14 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
         explainBox.hidden = false;
         explainBox.className = `sys-challenge__explain ${isRight ? "is-ok" : "is-bad"}`;
         explainBox.replaceChildren(
-          el("strong", { text: isRight ? "✓ 回答正确！掌握度已提升" : `✗ 回答错误，正确答案是 ${quiz.answer}（已自动排入明日间隔复习）` }),
+          el("strong", { text: isRight ? "答对了" : `正确答案是 ${quiz.answer}` }),
           el("p", { text: quiz.explanation || card.summary || "" })
         );
         nextBtn.hidden = false;
         nextBtn.focus({ preventScroll: true });
+        const room = stage.clientHeight - nextBtn.offsetHeight - 45;
+        if (explainBox.offsetHeight > room) explainBox.scrollIntoView({ block: "start", behavior: "instant" });
+        else nextBtn.scrollIntoView({ block: "nearest", behavior: "instant" });
         try {
           await saveCardAttempt({
             card,
@@ -1238,7 +1358,7 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
           Object.assign(model, fresh);
           onUpdated?.(fresh);
         } catch {
-          // 忽略存储限制
+          explainBox.append(el("p", { text: "本次记录未保存，仍可继续练习。" }));
         }
       });
       return b;
@@ -1246,24 +1366,21 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
 
     stage.replaceChildren(
       el("div", { class: "sys-challenge__card" }, [
-        el("div", { class: "sys-challenge__top" }, [
-          el("span", { class: "sys-chip", text: `${card.chapter_title || "核心考点"} · ${card.title}` }),
-          hintBtn
-        ]),
-        hintBox,
-        el("h3", { class: "sys-challenge__stem", text: stemLead(quiz.stem) }),
-        stemCode(quiz.stem),
+        top, hintBox, question, stemCode(quiz.stem),
         el("div", { class: "sys-challenge__opts" }, optBtns),
-        explainBox,
-        el("div", { class: "sys-challenge__actions" }, [nextBtn])
+        explainBox, actions
       ])
     );
   }
 
   function renderSummary() {
-    const pct = Math.round((score / Math.max(1, activeItems.length)) * 100);
-    counterEl.textContent = "闯关完成";
-    scoreEl.textContent = `正确率 ${pct}% (${score}/${activeItems.length})`;
+    counterEl.textContent = "已完成";
+    scoreEl.textContent = progressText();
+    const selfCount = activeItems.length - checked;
+    const details = [
+      checked ? `选择题答对 ${score} / ${checked} 题，正确率 ${Math.round(score / checked * 100)}%。` : "",
+      selfCount ? `回忆题共 ${selfCount} 题，自评能独立做 ${recalled} 题。` : ""
+    ].join("");
 
     const retryWrongBtn = wrongItems.length ? el("button", {
       type: "button",
@@ -1272,10 +1389,10 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
         activeItems = wrongItems.splice(0, wrongItems.length).map((w) => ({ card: w.card, quiz: w.quiz }));
         qIndex = 0;
         score = 0;
-        streak = 0;
+        checked = recalled = 0;
         renderQuestion();
       },
-      text: `🔁 仅重闯本次错题 (${wrongItems.length} 题)`
+      text: `重练这 ${wrongItems.length} 题`
     }) : null;
 
     const deckWeakBtn = wrongItems.length ? el("button", {
@@ -1286,43 +1403,45 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
         dlg.close();
         openSlideDeckModal({ cards: weakCards, model, cardsDoc, base, title: "错题关联知识点 · 滑卡强化" });
       },
-      text: "🗂️ 转入滑卡背诵薄弱点"
+      text: "查看关联学习卡"
     }) : null;
 
     const restartBtn = el("button", {
       type: "button",
       class: "sh-btn",
       onclick: () => {
-        activeItems = items.slice(0, 12);
+        activeItems = studyRound(items);
         wrongItems.length = 0;
         qIndex = 0;
         score = 0;
-        streak = 0;
+        checked = recalled = 0;
         renderQuestion();
       },
-      text: "🔄 重新闯关一轮"
+      text: "重新测验"
     });
 
     stage.replaceChildren(
       el("div", { class: "sys-challenge__summary" }, [
-        el("h2", { class: "sys-challenge__score-title", text: pct >= 80 ? `🏆 闯关优秀！正确率 ${pct}%` : `💪 闯关完成！正确率 ${pct}%` }),
-        el("p", { class: "sys-challenge__score-sub", text: `共完成 ${activeItems.length} 道真题/自测题，答对 ${score} 道，答错 ${wrongItems.length} 道（错题已自动写入错题本与明日 FSRS 复习队列）。` }),
+        el("h2", { class: "sys-challenge__score-title", text: `本轮完成 ${activeItems.length} 题` }),
+        el("p", { class: "sys-challenge__score-sub", text: details }),
         wrongItems.length ? el("div", { class: "sys-challenge__wrong-list" }, [
-          el("strong", { text: "本次需强化的薄弱知识点：" }),
-          el("ul", {}, wrongItems.map((w) => el("li", { text: `【${w.card.title}】${w.quiz.stem}（你的选择：${w.picked}，正解：${w.quiz.answer}）` })))
-        ]) : el("p", { class: "sys-challenge__perfect", text: "✨ 全部一次做对！对应知识点均已记为「已掌握」。" }),
+          el("strong", { text: "还需要练习" }),
+          el("ul", {}, wrongItems.map((w) => el("li", {
+            text: w.quiz.type === "self_check" ? `${w.card.title} · 自评再练` : `${w.card.title} · 选了 ${w.picked}，正确答案是 ${w.quiz.answer}`
+          })))
+        ]) : el("p", { class: "sys-challenge__perfect", text: "本轮没有需要重练的题目。" }),
         el("div", { class: "sys-challenge__sum-btns" }, [retryWrongBtn, deckWeakBtn, restartBtn])
       ])
     );
   }
 
   dlg.onkeydown = (e) => {
-    if (e.target.matches("input, textarea, select")) return;
+    if (e.target.matches("input, textarea, select") || e.isComposing) return;
     if (!answeredCurrent && /^[1-4a-dA-D]$/.test(e.key)) {
       const idx = /^[1-4]$/.test(e.key) ? Number(e.key) - 1 : e.key.toUpperCase().charCodeAt(0) - 65;
       const btns = stage.querySelectorAll(".sys-challenge__opt");
       if (btns[idx]) { e.preventDefault(); btns[idx].click(); }
-    } else if (answeredCurrent && (e.key === "Enter" || e.key === " ")) {
+    } else if (answeredCurrent && !e.target.closest("button,a,summary") && (e.key === "Enter" || e.key === " ")) {
       const nextB = stage.querySelector(".sys-challenge__next:not([hidden])");
       if (nextB) { e.preventDefault(); nextB.click(); }
     }
@@ -1332,7 +1451,7 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
   dlg.replaceChildren(
     el("div", { class: "sys-dialog__head sys-deck__head" }, [
       el("div", { class: "sys-deck__title-wrap" }, [
-        el("strong", { class: "sys-dialog__title", text: `🎯 ${title}` }),
+        el("strong", { class: "sys-dialog__title", text: title }),
         counterEl,
         scoreEl
       ]),
@@ -1346,53 +1465,79 @@ export function openQuizChallengeModal({ cards, model, cardsDoc, base, title = "
 // 3.9 知识点随手备忘与易错贴（对标 Notion / Obsidian，自动持久化到本机 IndexedDB note_entries）
 function renderPersonalNoteBox(card, canonicalId) {
   const localKey = `zsb.note.${canonicalId}`;
-  const statusEl = el("span", { class: "sys-note__status", text: "本机自动保存" });
+  const statusEl = el("span", { class: "sys-note__status", role: "status", text: "自动保存到本机" });
   const input = el("textarea", {
     class: "sys-note__input",
-    rows: "2",
-    placeholder: `记录你对「${card.title}」的独家口诀、老师强调重点或自己的易错提醒…`
+    rows: "5",
+    "aria-label": `${card.title}的笔记`,
+    placeholder: "记下容易漏掉的条件，或写出自己的解题步骤…"
   });
-
-  // 异步读取已存笔记
+  // 首次输入优先于迟到的读取结果。切到别的考点、刷新或切到后台时也保留最新草稿。
+  let edited = false;
+  let revision = 0;
+  let timer;
+  let draftSaved = false;
+  let saving = Promise.resolve();
+  const dirtyKey = localKey + ".pending";
   try {
-    const cached = localStorage.getItem(localKey);
-    if (cached) input.value = cached;
-  } catch { /* ignore */ }
+    input.value = localStorage.getItem(localKey) || "";
+    if (localStorage.getItem(dirtyKey) !== null) {
+      edited = true;
+      statusEl.textContent = "本机草稿，点保存可同步到学习档案";
+    }
+  } catch { /* 可以仅使用 IndexedDB */ }
   get("note_entries", `note:${LEARNER_ID}:${canonicalId}`)
     .then((entry) => {
-      if (entry?.body) {
+      if (!edited && !revision && entry && typeof entry.body === "string") {
         input.value = entry.body;
-        statusEl.textContent = "✓ 已载入本机备忘";
+        statusEl.textContent = entry.body ? "已载入本机笔记" : "自动保存到本机";
       }
     })
     .catch(() => {});
 
-  const doSave = async () => {
-    const body = input.value.trim();
-    try { localStorage.setItem(localKey, body); } catch { /* ignore */ }
+  const doSave = () => {
+    clearTimeout(timer);
+    if (!edited) return;
+    const body = input.value;
+    const current = revision;
+    edited = false;
     statusEl.textContent = "正在保存…";
-    try {
-      await saveNote({ topicId: canonicalId, title: card.title, body });
-      statusEl.textContent = body ? "✓ 已保存到本机学习档案" : "已清空备忘";
-    } catch {
-      statusEl.textContent = "✓ 已暂存至本地缓存";
-    }
+    saving = saving.then(async () => {
+      try {
+        await saveNote({ topicId: canonicalId, title: card.title, body });
+        if (revision !== current) return;
+        try {
+          if (localStorage.getItem(localKey) === body) localStorage.removeItem(dirtyKey);
+        } catch { /* 已写入学习档案 */ }
+        statusEl.textContent = body.trim() ? "已保存到本机" : "笔记已清空";
+      } catch {
+        if (revision !== current) return;
+        edited = true;
+        statusEl.textContent = draftSaved ? "草稿已保存在本机，稍后可再保存" : "保存失败，请先复制笔记";
+      }
+    });
   };
-
-  const saveBtn = el("button", {
-    type: "button",
-    class: "sh-btn sys-note__save",
-    onclick: doSave,
-    text: "💾 保存备忘"
+  input.addEventListener("input", () => {
+    edited = true;
+    revision++;
+    draftSaved = false;
+    try {
+      localStorage.setItem(localKey, input.value);
+      localStorage.setItem(dirtyKey, "1");
+      draftSaved = true;
+    } catch { /* 继续尝试学习档案 */ }
+    statusEl.textContent = "正在编辑";
+    clearTimeout(timer);
+    timer = setTimeout(doSave, 450);
   });
   input.addEventListener("blur", doSave);
-
+  const saveBtn = el("button", {
+    type: "button", class: "sh-btn sys-note__save", onclick: doSave, text: "保存笔记"
+  });
   return el("div", { class: "sys-note-box" }, [
-    el("div", { class: "sys-note__head" }, [
-      el("strong", { class: "sys-note__title", text: "✏️ 我的随手备忘与易错贴" }),
-      el("div", { class: "sys-note__actions" }, [statusEl, saveBtn])
-    ]),
-    input
+    el("strong", { class: "sys-note__title", text: card.title }),
+    input,
+    el("div", { class: "sys-note__actions" }, [statusEl, saveBtn])
   ]);
 }
 
@@ -1421,7 +1566,7 @@ function workedExample(card) {
   ]);
 }
 
-export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, index = 0, total = 1, deckCards = [], onUpdated, compactForLecture = false }) {
+export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, index = 0, total = 1, deckCards = [], onUpdated }) {
   if (!card) return null;
   let clozeOn = readStudyMode() === "cloze";
   const canonicalId = resolveCanonicalTopicId(card, model);
@@ -1438,43 +1583,43 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
     "aria-pressed": String(clozeOn),
     "data-sys-cloze-toggle": "1",
     title: "快捷键 C：切换遮挡背诵，Space 揭晓下一个词",
-    text: clozeOn ? "🔒 遮挡背诵：开" : "🔓 遮挡背诵"
+    text: clozeOn ? "取消遮挡" : "遮挡背诵"
   });
   const deckBtn = el("button", {
     type: "button",
     class: "sh-btn sys-tool-btn",
     "data-sys-tool": "deck",
     title: "快捷键 S：打开滑卡速刷",
-    text: "🗂️ 滑卡速刷"
+    text: "滑卡速刷"
   });
   const summaryBtn = el("button", {
     type: "button",
     class: "sh-btn sys-tool-btn",
     "data-sys-tool": "summary",
     title: "快捷键 L：打开本章必背清单（一页速背/打印）",
-    text: "📋 本章必背清单"
+    text: "本章清单"
   });
   const challengeBtn = el("button", {
     type: "button",
     class: "sh-btn sys-tool-btn",
     "data-sys-tool": "challenge",
     title: "快捷键 Q：打开随堂闯关测验（连对计分/错题重练）",
-    text: "🎯 随堂闯关"
+    text: "随堂闯关"
   });
   const mmBtn = el("button", {
     type: "button",
     class: "sh-btn sys-tool-btn",
     "data-sys-tool": "mindmap",
     title: "快捷键 M：打开交互式思维导图",
-    text: "🗺️ 思维导图定位"
+    text: "思维导图"
   });
   const labLabel = card.subject_id === "c_language"
-    ? "💻 本节写代码"
+    ? "本节写代码"
     : card.subject_id === "web_design"
-      ? "💻 实时写网页"
+      ? "实时写网页"
       : (card.subject_id === "network" || card.subject_id === "math" || card.subject_id === "computer_basics")
-        ? "💻 动手验算"
-        : "💻 实操台";
+        ? "动手验算"
+        : "实操台";
   const labBtn = el("button", {
     type: "button",
     class: "sh-btn sys-tool-btn sys-tool-btn--lab",
@@ -1495,11 +1640,11 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
   const illusBtn = card.illus ? el("button", {
     type: "button",
     class: "sh-btn sys-tool-btn",
-    text: "🖼️ 速记图放大"
+    text: "查看速记图"
   }) : null;
 
   const cardRoot = el("section", {
-    class: `sh-card sys-card${compactForLecture ? " sys-card--compact" : ""}`,
+    class: "sh-card sys-card",
     "data-sys-topic-id": card.id,
     "aria-label": `${card.title} 系统学习知识卡`
   });
@@ -1541,7 +1686,7 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
     const rawList = deckCards.length ? deckCards : [card];
     const sameChapter = card.chapter_id ? rawList.filter((c) => c.chapter_id === card.chapter_id) : [];
     const others = card.chapter_id ? rawList.filter((c) => c.chapter_id !== card.chapter_id) : [];
-    const orderedList = sameChapter.length ? [...sameChapter, ...others] : rawList;
+    const orderedList = [card, ...(sameChapter.length ? [...sameChapter, ...others] : rawList).filter((c) => c.id !== card.id)];
     openQuizChallengeModal({
       cards: orderedList,
       model,
@@ -1615,7 +1760,7 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
   // L1 必背要点与速记图
   const l1Block = el("div", { class: "sys-card__section sys-card__l1" }, [
     el("div", { class: "sys-card__sec-head" }, [
-      el("strong", { class: "sys-card__sec-title", text: "① 必背结论与记忆要点" }),
+      el("strong", { class: "sys-card__sec-title", text: "必背要点" }),
       el("small", { class: "sys-card__sec-sub", text: "点击高亮词块可单独遮挡/揭晓" })
     ]),
     el("ul", { class: "sys-must-list" }, (card.must_know || [card.summary]).map((item) =>
@@ -1625,7 +1770,7 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
 
   // L2 直观讲解、步骤与视频秒级直达
   const videoRow = card.video_clips?.length ? el("div", { class: "sys-card__videos" }, [
-    el("span", { class: "sys-card__videos-label", text: "🎬 讲解视频直达：" }),
+    el("span", { class: "sys-card__videos-label", text: "讲解视频" }),
     card.video_section ? el("a", {
       class: "sys-video-chip",
       href: base + card.video_section,
@@ -1653,7 +1798,7 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
 
   const l2Block = el("div", { class: "sys-card__section sys-card__l2" }, [
     el("div", { class: "sys-card__sec-head" }, [
-      el("strong", { class: "sys-card__sec-title", text: "② 直观理解与做题步骤" }),
+      el("strong", { class: "sys-card__sec-title", text: "解题步骤" }),
       videoRow
     ]),
     card.explain?.intuition && card.explain.intuition !== card.summary
@@ -1664,7 +1809,7 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
 
   // L3 易错点与典型例题
   const pitfallBox = card.pitfalls?.length ? el("div", { class: "sys-card__pitfall" }, [
-    el("strong", { class: "sys-card__pitfall-title", text: "⚠️ 考试易错点与辨析" }),
+    el("strong", { class: "sys-card__pitfall-title", text: "容易出错的地方" }),
     el("ul", {}, card.pitfalls.map((p) => el("li", {}, buildClozeNodes(p, clozeOn))))
   ]) : null;
 
@@ -1679,14 +1824,7 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
     "aria-live": "polite",
     text: stats.nextReview
       ? `当前状态：${STATUS_LABEL[st]} · 下次复习 ${formatDay(stats.nextReview)}`
-      : (stats.touched ? `当前状态：${STATUS_LABEL[st]} · 已练 ${stats.answered} 题` : "学完后完成下方自测或自评，自动排入间隔重复复习队列")
-  });
-
-  const statusBannerCompact = el("span", {
-    class: "sys-card__rate-status",
-    role: "status",
-    "aria-live": "polite",
-    text: statusBanner.textContent
+      : (stats.touched ? `当前状态：${STATUS_LABEL[st]} · 已练 ${stats.answered} 题` : "作答或自评后，进度会记在本机。")
   });
 
   const statusBadge = el("span", { class: `sys-status-badge is-${st}` }, [
@@ -1705,19 +1843,18 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
       ? `已记入学习记录（${STATUS_LABEL[nextSt]}）· 下次复习 ${formatDay(nextStats.nextReview)}`
       : `已记入学习记录（${STATUS_LABEL[nextSt]}）`);
     statusBanner.textContent = nextMsg;
-    statusBannerCompact.textContent = nextMsg;
     onUpdated?.(fresh);
   };
 
   const quizNodes = (card.quizzes || []).slice(0, 2).map((q, qIdx) => {
     if (q.type === "single_choice" && q.options?.length) {
       const resultLine = el("p", { class: "sys-quiz__result", role: "status", "aria-live": "polite", hidden: true });
-      const hintLine = q.hint ? el("p", { class: "sys-quiz__hint-line", hidden: true, text: `💡 第一眼破题提示：${q.hint}` }) : null;
+      const hintLine = q.hint ? el("p", { class: "sys-quiz__hint-line", hidden: true, text: `提示：${q.hint}` }) : null;
       const hintToggle = q.hint ? el("button", {
         type: "button",
         class: "sys-quiz__hint-btn",
         onclick: () => { hintLine.hidden = !hintLine.hidden; },
-        text: "💡 破题提示"
+        text: "提示"
       }) : null;
       const optBtns = q.options.map((opt) => {
         const b = el("button", {
@@ -1738,8 +1875,11 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
           resultLine.hidden = false;
           resultLine.className = `sys-quiz__result ${isRight ? "is-ok" : "is-bad"}`;
           resultLine.textContent = isRight
-            ? `✓ 回答正确！${q.explanation || ""}`
-            : `✗ 正确答案是 ${q.answer}（已自动加入错题与间隔复习队列）。${q.explanation || ""}`;
+            ? `答对了。${q.explanation || ""}`
+            : `正确答案是 ${q.answer}。${q.explanation || ""}`;
+          if (resultLine.getBoundingClientRect().bottom > innerHeight - 84) {
+            resultLine.scrollIntoView({ block: "nearest", behavior: "instant" });
+          }
           try {
             await saveCardAttempt({
               card,
@@ -1751,9 +1891,9 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
               correct: q.answer,
               pageUrl
             });
-            await refreshCardState(isRight ? "✓ 自测做对，已更新掌握进度" : "✗ 自测答错，已自动排入明日到期复习");
+            await refreshCardState(isRight ? "已记录本次答对" : "已记录错题，稍后可重练");
           } catch {
-            // 忽略存储异常
+            statusBanner.textContent = "本次作答未能保存，请检查浏览器存储权限。";
           }
         });
         return b;
@@ -1779,7 +1919,7 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
         el("span", { class: "sys-quiz__qa-hint", text: "先在脑中作答，再点击核对 →" })
       ]),
       el("div", { class: "sys-quiz__qa-ans" }, [
-        q.hint ? el("p", { class: "sys-card__example-hint", text: `💡 第一眼破题提示：${q.hint}` }) : null,
+        q.hint ? el("p", { class: "sys-card__example-hint", text: `提示：${q.hint}` }) : null,
         el("p", { text: `参考答案：${q.answer}` })
       ])
     ]);
@@ -1801,6 +1941,8 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
               ? "已标记「模糊」，已排入 2 天后复习队列"
               : "已标记「不会」，已加入错题本并排入明日到期复习"
         );
+      } catch {
+        statusBanner.textContent = "本次自评未能保存，请检查浏览器存储权限。";
       } finally {
         b.disabled = false;
       }
@@ -1810,15 +1952,15 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
 
   const l4Block = el("div", { class: "sys-card__section sys-card__l4" }, [
     el("div", { class: "sys-card__sec-head" }, [
-      el("strong", { class: "sys-card__sec-title", text: "④ 学完即测与间隔重复打卡" }),
+      el("strong", { class: "sys-card__sec-title", text: "随堂自测" }),
       statusBanner
     ]),
     ...quizNodes,
     el("div", { class: "sys-card__rate-bar", role: "group", "aria-label": "本知识点掌握度打卡" }, [
-      el("span", { class: "sys-card__rate-prompt", text: "本节掌握度自评：" }),
-      makeRateBtn("again", "不会 / 答错", "明天复习", "sys-rate-btn--again"),
+      el("span", { class: "sys-card__rate-prompt", text: "学得怎么样" }),
+      makeRateBtn("again", "不会", "明天复习", "sys-rate-btn--again"),
       makeRateBtn("fuzzy", "有点模糊", "2天后复习", "sys-rate-btn--fuzzy"),
-      makeRateBtn("good", "会了 / 掌握", "记为已掌握", "sys-rate-btn--good")
+      makeRateBtn("good", "已掌握", "延长间隔", "sys-rate-btn--good")
     ])
   ]);
 
@@ -1831,36 +1973,42 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
     el("span", { class: "sys-card__kbd", text: "⌨️ 快捷键：C 遮挡背诵 · Space 逐词揭晓 · R 动手实操 · S 滑卡速刷 · L 本章清单 · Q 随堂闯关 · M 思维导图" })
   ]);
 
-  const compactNoteBox = compactForLecture ? renderPersonalNoteBox(card, canonicalId) : null;
-  compactNoteBox?.classList.add("sys-card__compact-note");
-  const compactExtras = compactForLecture ? [
-    card.explain?.intuition && card.explain.intuition !== card.summary
-      ? el("p", { class: "sys-card__intuition sys-card__compact-intuition", text: `💡 直观理解：${card.explain.intuition}` })
-      : null,
-    el("div", { class: "sys-card__compact-foot" }, [
-      el("div", { class: "sys-card__rate-bar", role: "group", "aria-label": "本知识点掌握度打卡" }, [
-        el("span", { class: "sys-card__rate-prompt", text: "掌握打卡：" }),
-        makeRateBtn("again", "不会", "明天复习", "sys-rate-btn--again"),
-        makeRateBtn("fuzzy", "模糊", "2天后", "sys-rate-btn--fuzzy"),
-        makeRateBtn("good", "已掌握", "延长间隔", "sys-rate-btn--good")
-      ]),
-      statusBannerCompact
-    ]),
-    compactNoteBox
-  ] : [];
-
-  const fullDetail = el("div", { class: compactForLecture ? "sys-card__full-detail" : "sys-card__detail-body" }, [
+  // 要点、自测和笔记共用同一张卡，切换只改变显示状态，保留已作答内容与输入焦点。
+  const fullDetail = el("div", { class: "sys-card__detail-body" }, [
     el("div", { class: "sys-card__grid" }, [
-      el("div", { class: "sys-card__left-col" }, [l1Block, noteBox]),
+      el("div", { class: "sys-card__left-col" }, [l1Block]),
       el("div", { class: "sys-card__right-col" }, [l2Block, pitfallBox])
-    ]),
-    l4Block
+    ])
   ]);
+  const choices = [
+    ["key", "要点", el("div", { class: "sys-pane" }, [
+      l0Block, exampleBox, fullDetail,
+      el("details", { class: "sys-relations" }, [el("summary", { text: "先修与后续课程" }), routeBar]),
+      sourcesRow
+    ])],
+    ["quiz", "自测", l4Block],
+    ["note", "笔记", noteBox]
+  ];
+  const nav = el("div", { class: "sys-pane-tabs", role: "group", "aria-label": "切换学习内容" });
+  for (const [value, label, pane] of choices) {
+    pane.dataset.studyPane = value;
+    pane.hidden = value !== "key";
+    const button = el("button", {
+      type: "button", "aria-pressed": String(!pane.hidden), "data-study-tab": value, text: label
+    });
+    button.addEventListener("click", () => {
+      for (const item of nav.children) item.setAttribute("aria-pressed", String(item === button));
+      for (const [, , panel] of choices) panel.hidden = panel !== pane;
+      cardRoot.querySelector(".reading-more").open = false;
+      if (nav.getBoundingClientRect().top < 64) nav.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    nav.append(button);
+  }
 
   cardRoot.replaceChildren(
     el("header", { class: "sys-card__head" }, [
       el("div", { class: "sys-card__head-left" }, [
-        el("span", { class: "sys-card__eyebrow", text: total > 1 ? `系统学习卡 · 第 ${index + 1} / ${total} 节` : "系统学习知识卡" }),
+        el("span", { class: "sys-card__eyebrow", text: total > 1 ? `第 ${index + 1} / ${total} 节` : "本节学习" }),
         statusBadge
       ]),
       el("details",{class:"reading-more"},[
@@ -1868,19 +2016,15 @@ export function renderKnowledgeCard(card, { model, cardsDoc, base, pageUrl, inde
         el("div", { class: "sys-card__tools" }, [clozeToggle, labBtn, deckBtn, summaryBtn, challengeBtn, mmBtn, videoBtn, illusBtn])
       ])
     ]),
-    l0Block,
-    el("details",{class:"sys-relations"},[el("summary",{text:"先修知识与后续课程"}),routeBar]),
-    ...(exampleBox ? [exampleBox] : []),
-    ...compactExtras,
-    fullDetail,
-    sourcesRow
+    nav,
+    ...choices.map(([, , pane]) => pane)
   );
 
   return cardRoot;
 }
 
 // 4.8 每日学习目标与 15 分钟智能通关台（对标 Duolingo / LeetCode）
-function renderDailyGoalBar({ model, cardsDoc, base, allCards, dueCards, subjectId }) {
+function renderDailyGoalBar({ model, allCards, dueCards, subjectId, startSession }) {
   let goalTarget = 5;
   try {
     const saved = Number(localStorage.getItem(GOAL_KEY));
@@ -1952,25 +2096,13 @@ function renderDailyGoalBar({ model, cardsDoc, base, allCards, dueCards, subject
       el("button", {
         type: "button",
         class: "sh-btn sh-btn--primary",
-        onclick: () => openSlideDeckModal({
-          cards: buildSmartQueue(),
-          model,
-          cardsDoc,
-          base,
-          title: `今日练习 · ${goalTarget} 节`
-        }),
+        onclick: (e) => startSession(e, buildSmartQueue(), `今日练习 · ${goalTarget} 节`),
         text: "练习 15 分钟"
       }),
       el("button", {
         type: "button",
         class: "sh-btn",
-        onclick: () => openQuizChallengeModal({
-          cards: allCards,
-          model,
-          cardsDoc,
-          base,
-          title: subjectId ? "本科目随堂闯关测验" : "全科随堂闯关测验"
-        }),
+        onclick: (e) => startSession(e, allCards, subjectId ? "本科目自测" : "全科自测", true),
         text: "随堂测验"
       })
     ])
@@ -1990,12 +2122,52 @@ export function renderMasteryHeatmap({ model, cardsDoc, base, subjectId = "" }) 
     counts[st] = (counts[st] || 0) + 1;
   }
 
-  const previewBox = el("div", { class: "sys-heat-preview", role: "status", "aria-live": "polite" }, [
-    el("span", { text: "点击上方任意知识点色块，可在此预览一句话核心结论并一键跳转或滑卡自测。" })
-  ]);
+  // 卡片选择发生在用户操作之后，保留“到期、学习中、新内容”的顺序。
+  const feedback = el("p", { class: "sys-session-status", role: "status" });
+  const subjectCards = (id) => cardsDoc?.cards && Object.keys(cardsDoc.cards).length
+    ? cardsDoc : loadTopicCards(model.subjectById.get(id));
+  let opening = false;
+  async function startSession(event, topics, title, quiz = false) {
+    if (opening) return;
+    opening = true;
+    const button = event.currentTarget;
+    button.setAttribute("aria-busy", "true");
+    feedback.textContent = "正在准备题卡…";
+    button.after(feedback);
+    try {
+      const ids = [...new Set(topics.map((t) => t.subject_id))];
+      const docs = await Promise.all(ids.map(subjectCards));
+      if (!button.isConnected) return;
+      const deck = docs.length === 1 ? docs[0] : indexCards({ cards: Object.assign({}, ...docs.map((d) => d.cards)) });
+      const cards = topics.map((t) => deck.cards[t.id]).filter(Boolean);
+      if (!cards.length || (quiz && !cards.some((c) => c.quizzes?.some(isStudyQuestion)))) {
+        feedback.textContent = "暂时无法读取题卡，请联网后再试。";
+        return;
+      }
+      const partial = cards.length < topics.length;
+      feedback.textContent = partial ? `已载入 ${cards.length} 张，其他题卡需联网后再试。` : "";
+      if (!partial) feedback.remove();
+      const open = quiz ? openQuizChallengeModal : openSlideDeckModal;
+      open({ cards, model, cardsDoc: deck, base, title: partial ? `可用题卡 · ${cards.length} 张` : title });
+    } finally {
+      button.removeAttribute("aria-busy");
+      opening = false;
+    }
+  }
 
-  function selectTopic(topic) {
-    const card = cardsDoc?.cards?.[topic.id];
+  const previewBox = el("div", { class: "sys-heat-preview", role: "status", hidden: true });
+  let selectedCell;
+  async function selectTopic(topic, cell) {
+    selectedCell?.setAttribute("aria-pressed", "false");
+    selectedCell = cell;
+    cell.setAttribute("aria-pressed", "true");
+    const row = cell.closest(".sys-heat-row");
+    row.after(previewBox);
+    previewBox.hidden = false;
+    previewBox.textContent = `正在读取《${topic.title}》…`;
+    const detail = await subjectCards(topic.subject_id);
+    if (selectedCell !== cell || !cell.isConnected) return;
+    const card = detail.cards[topic.id];
     const st = model.topicStatus(topic.id);
     const stats = model.topicStats(topic.id);
     const href = topicHref(topic, base) || (card?.url ? base + card.url : "");
@@ -2007,24 +2179,27 @@ export function renderMasteryHeatmap({ model, cardsDoc, base, subjectId = "" }) 
           el("span", { class: "sys-chip", text: STATUS_LABEL[st] || "未学" }),
           stats.nextReview ? el("span", { class: "sys-chip", text: `下次复习 ${formatDay(stats.nextReview)}` }) : null
         ]),
-        el("p", { class: "sys-heat-preview__sum", text: card?.summary || topic.blurb || topic.title })
+        el("p", { class: "sys-heat-preview__sum", text: card?.summary || "暂时无法载入题卡，可先打开讲义或联网后重试。" })
       ]),
       el("div", { class: "sys-heat-preview__actions" }, [
-        href ? el("a", { class: "sh-btn sh-btn--primary", href, text: "进入该知识点 →" }) : null,
+        href ? el("a", { class: "sh-btn sh-btn--primary", href, text: "查看讲义" }) : null,
         card ? el("button", {
           type: "button",
           class: "sh-btn",
-          onclick: () => openSlideDeckModal({ cards: [card], model, cardsDoc, base, title: `${topic.title} · 速刷卡` }),
-          text: "🗂️ 滑卡自测"
+          onclick: () => openSlideDeckModal({ cards: [card], model, cardsDoc: detail, base, title: `${topic.title} · 速刷卡` }),
+          text: "滑卡自测"
         }) : null,
         card ? el("button", {
           type: "button",
           class: "sh-btn sys-tool-btn--lab",
           onclick: () => void launchCodeLabModal({ card, title: `${topic.title} · 随堂实操`, base }),
-          text: "💻 动手实操"
+          text: "动手实操"
         }) : null
       ])
     );
+    if (previewBox.getBoundingClientRect().bottom > innerHeight - 84) {
+      previewBox.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
   }
 
   const groups = subjectId
@@ -2057,15 +2232,17 @@ export function renderMasteryHeatmap({ model, cardsDoc, base, subjectId = "" }) 
           "aria-label": `${ordinal} ${t.title}：${STATUS_LABEL[st] || "未学"}`,
           text: ordinal
         });
-        cell.addEventListener("click", () => selectTopic(t));
+        cell.setAttribute("aria-pressed", "false");
+        cell.addEventListener("click", () => selectTopic(t, cell));
         return cell;
       }))
     ]);
   });
 
-  const dueCards = model.dueTopics().map((d) => cardsDoc?.cards?.[d.topic.id]).filter(Boolean);
-  const allCards = allTopics.map((t) => cardsDoc?.cards?.[t.id]).filter(Boolean);
-  const goalBar = renderDailyGoalBar({ model, cardsDoc, base, allCards, dueCards, subjectId });
+  const included = new Set(allTopics.map((t) => t.id));
+  const dueCards = model.dueTopics().map((d) => d.topic).filter((t) => included.has(t.id));
+  const allCards = allTopics;
+  const goalBar = renderDailyGoalBar({ model, allCards, dueCards, subjectId, startSession });
 
   return el("section", { class: "sh-card sys-heatmap", "aria-label": "知识点掌握度热力图" }, [
     goalBar,
@@ -2081,13 +2258,13 @@ export function renderMasteryHeatmap({ model, cardsDoc, base, subjectId = "" }) 
         dueCards.length ? el("button", {
           type: "button",
           class: "sh-btn sh-btn--primary",
-          onclick: () => openSlideDeckModal({ cards: dueCards, model, cardsDoc, base, title: `今日到期复习 (${dueCards.length})` }),
+          onclick: (e) => startSession(e, dueCards, `今日到期复习 (${dueCards.length})`),
           text: `复习到期卡片（${dueCards.length}）`
         }) : null,
         allCards.length ? el("button", {
           type: "button",
           class: "sh-btn",
-          onclick: () => openSlideDeckModal({ cards: allCards, model, cardsDoc, base, title: subjectId ? "本科目全考点滑卡速刷" : "全科知识点滑卡速刷" }),
+          onclick: (e) => startSession(e, allCards, subjectId ? "本科目全考点滑卡速刷" : "全科知识点滑卡速刷"),
           text: "浏览卡片"
         }) : null
       ])
@@ -2207,8 +2384,7 @@ function renderSubjectArchitecture({ subjectId, model, base }) {
 
 export async function enhanceSubjectPage({ shell, model, subjectId }) {
   const base = shell.base;
-  const compactDevice = window.matchMedia?.("(max-width: 739px)").matches || navigator.connection?.saveData;
-  const cardsDoc = compactDevice ? { cards: {} } : await loadTopicCards();
+  const cardsDoc = await loadTopicCards(model.subjectById.get(subjectId));
   const main = document.querySelector("main.site-main") || document.querySelector("main");
   if (!main) return;
 
@@ -2342,13 +2518,18 @@ function renderLectureViewFilter(activePanelEl = null) {
   document.body.setAttribute("data-sys-lecture-view", currentMode);
 
   const modes = [
-    ["all", "📑 全部讲义"],
-    ["board", "📝 仅看课堂板书"],
-    ["core", "🎯 仅看必背与套路"],
-    ["practice", "✍️ 仅刷专项练习"],
-    ["card-only", "⚡ 极简知识卡"]
+    ["all", "全部"],
+    ["board", "板书"],
+    ["core", "要点"],
+    ["practice", "练习"],
+    ["card-only", "知识卡"]
   ];
 
+  const viewLabel = () => {
+    const current = modes.find(([key]) => key === currentMode);
+    return !current || currentMode === "all" ? "阅读设置与遮挡背诵" : "阅读设置 · 只看" + current[1];
+  };
+  const summary = el("summary", { text: viewLabel() });
   const btns = modes.map(([key, label]) => {
     const b = el("button", {
       type: "button",
@@ -2359,6 +2540,7 @@ function renderLectureViewFilter(activePanelEl = null) {
     });
     b.addEventListener("click", () => {
       currentMode = key;
+      summary.textContent = viewLabel();
       try { sessionStorage.setItem(VIEW_KEY, key); } catch { /* ignore */ }
       document.body.setAttribute("data-sys-lecture-view", key);
       for (const x of btns) {
@@ -2379,7 +2561,7 @@ function renderLectureViewFilter(activePanelEl = null) {
     "data-sys-cloze-toggle": "1",
     "data-sys-cloze-short": "1",
     title: "快捷键 C 切换遮挡背诵，Space 逐词揭晓",
-    text: clozeOn ? "🔒 遮挡：开" : "🔓 遮挡背诵"
+    text: clozeOn ? "取消遮挡" : "遮挡背诵"
   });
   quickClozeBtn.addEventListener("click", () => {
     clozeOn = !(readStudyMode() === "cloze");
@@ -2438,13 +2620,17 @@ function renderLectureViewFilter(activePanelEl = null) {
   document.addEventListener("zsb:cloze-changed", syncMeter);
   syncMeter();
 
-  return el("div", { class: "sys-view-filter", role: "toolbar", "aria-label": "讲义专注视图与遮挡背诵控制" }, [
+  const filter = el("div", { class: "sys-view-filter", role: "toolbar", "aria-label": "讲义专注视图与遮挡背诵控制" }, [
     el("div", { class: "sys-view-filter__left" }, [
-      el("span", { class: "sys-view-filter__label", text: "📖 视图：" }),
+      el("span", { class: "sys-view-filter__label", text: "讲义视图" }),
       el("div", { class: "sys-view-filter__tabs" }, btns)
     ]),
     el("div", { class: "sys-view-filter__right" }, [quickClozeBtn, progressPill, resetBtn])
   ]);
+  return el("details", {
+    class: "v9-disclosure sys-reading-options",
+    open: currentMode !== "all" || clozeOn
+  }, [summary, filter]);
 }
 
 const MATH_PRACTICE_RATINGS = {
@@ -2505,6 +2691,49 @@ function renderMathPracticeRating({ label, previous, mistake, save }) {
     el("div", { class: "sys-pcard-rate__choices" }, buttons),
     el("div", { class: "sys-pcard-rate__feedback" }, [status, review])
   ]);
+}
+
+// 旧高数讲义把四个选项和公式排在同一段，C 语言使用单独列表。
+// 仅在四段内容逐字匹配时替换，保留不规范题目的原文，避免把公式展平为纯文本。
+function practiceChoiceLayout(stem, options) {
+  if (!stem || options.map(o => o.id).join("") !== "ABCD") return null;
+  const list = stem.querySelector(":scope > .c-stem-opts");
+  const optionNodes = options.map(() => document.createDocumentFragment());
+  const normalize = text => text.replace(/\s+/g, " ").trim();
+  if (list) {
+    if (list.children.length !== 4 || !options.every((o, i) =>
+      normalize(list.children[i].textContent) === o.id + ". " + o.text)) return null;
+    return { replace: buttons => list.replaceWith(buttons) };
+  }
+  const line = stem.querySelector(":scope > p");
+  if (!line || line.querySelector("a,button,input,img,video,[id]")) return null;
+  const question = document.createDocumentFragment();
+  let part = -1;
+  let dest = question;
+  for (const node of line.childNodes) {
+    if (node.nodeType !== Node.TEXT_NODE) {
+      dest.append(node.cloneNode(true));
+      continue;
+    }
+    let start = 0;
+    for (const match of node.data.matchAll(/([A-D])\.\s*/g)) {
+      if (options[part + 1]?.id !== match[1]) return null;
+      dest.append(node.data.slice(start, match.index).trimEnd());
+      dest = optionNodes[++part];
+      start = match.index + match[0].length;
+    }
+    dest.append(node.data.slice(start));
+  }
+  if (part !== 3 || !normalize(question.textContent) || !optionNodes.every((frag, i) =>
+    normalize(frag.textContent) === options[i].text)) return null;
+  for (const frag of [question, ...optionNodes]) {
+    while (frag.lastChild && (frag.lastChild.nodeName === "BR" ||
+      frag.lastChild.nodeType === Node.TEXT_NODE && !frag.lastChild.data.trim())) frag.lastChild.remove();
+  }
+  return { optionNodes, replace(buttons) {
+    line.replaceChildren(question);
+    line.after(buttons);
+  }};
 }
 
 // 讲义专项练习沿用站内记录与复习调度，保留原题和解答按钮。
@@ -2577,48 +2806,56 @@ export function enhancePagePracticeCards({ root, cardsDoc, model, pageUrl }) {
         const om = part.trim().match(/^([A-D])\.\s*(.+)$/);
         if (om) parsedOpts.push({ id: om[1], text: om[2].trim() });
       }
-      if (parsedOpts.length === 4) {
+      if (parsedOpts.length === 4 && parsedOpts.map(o => o.id).join("") === "ABCD") {
+        const layout = practiceChoiceLayout(stemEl, parsedOpts);
         const resultMsg = el("p", { class: "sys-quiz__result", role: "status", "aria-live": "polite", hidden: true });
-        const optBtns = parsedOpts.map((opt) => {
+        const optBtns = parsedOpts.map((opt, i) => {
           const b = el("button", {
             type: "button",
             class: "sys-quiz__opt sys-pcard-opt",
-            "data-opt": opt.id
+            "data-opt": opt.id,
+            "aria-pressed": "false"
           }, [
-            el("strong", { class: "sys-quiz__opt-id", text: `${opt.id}.` }),
-            el("span", { text: opt.text })
+            el("strong", { class: "sys-quiz__opt-id", text: opt.id }),
+            el("span", {}, [layout?.optionNodes?.[i] || opt.text])
           ]);
           b.addEventListener("click", async () => {
             const isRight = opt.id === correctOpt;
             for (const x of optBtns) {
               x.classList.remove("is-picked", "is-correct", "is-wrong");
+              x.setAttribute("aria-pressed", String(x === b));
               if (x.dataset.opt === correctOpt) x.classList.add("is-correct");
             }
             b.classList.add("is-picked", isRight ? "is-correct" : "is-wrong");
             resultMsg.hidden = false;
             resultMsg.className = `sys-quiz__result ${isRight ? "is-ok" : "is-bad"}`;
             const gradeMessage = isRight ? "答对。" : "答错，正确答案是 " + correctOpt + "。";
-            resultMsg.textContent = math ? gradeMessage + " 正在记录…" : isRight
-              ? "✓ 答对！已记入本考点掌握进度"
-              : `✗ 答错，正确答案是 ${correctOpt}（已自动排入明日 FSRS 复习队列并展开解析）`;
+            resultMsg.textContent = gradeMessage + " 正在记录…";
             if (!isRight) detailsEl.open = true;
+            const attempt = String(Number(resultMsg.dataset.attempt || 0) + 1);
+            resultMsg.dataset.attempt = attempt;
+            if (matchMedia("(max-width:930px)").matches) {
+              resultMsg.scrollIntoView({block:"nearest", behavior:"instant"});
+            }
             try {
               const result = await save({
                 stem: parts[0].trim(),
                 choice: opt.id,
                 correct: correctOpt
               });
-              if (math) {
-                const date = formatDay(result.mistake?.next_review_at);
-                resultMsg.textContent = gradeMessage + (date ? " 已记录，下次复习 " + date + "。" : " 已记录。");
-              }
+              if (resultMsg.dataset.attempt !== attempt) return;
+              const date = formatDay(result.mistake?.next_review_at);
+              resultMsg.textContent = gradeMessage + (date ? " 已记录，下次复习 " + date + "。" : " 已记录。");
             } catch {
-              if (math) resultMsg.textContent = gradeMessage + " 未能保存记录。";
+              if (resultMsg.dataset.attempt === attempt) resultMsg.textContent = gradeMessage + " 未能保存记录。";
             }
           });
           return b;
         });
-        detailsEl.before(el("div", { class: "sys-pcard-opts" }, optBtns), resultMsg);
+        const group = el("div", { class: "sys-pcard-opts", role:"group", "aria-label":`第 ${pidRaw} 题选项` }, optBtns);
+        if (layout) layout.replace(group);
+        else detailsEl.before(group);
+        group.after(resultMsg);
       }
     }
 
@@ -2659,8 +2896,7 @@ export function enhancePagePracticeCards({ root, cardsDoc, model, pageUrl }) {
 // 7. 讲义 / 知识点详情页增强（挂载当前知识点的统一学习卡，随分节 Tab 切换实时同步）
 export async function enhanceLecturePage({ shell, sk, model, subjectId, order, getCurrent, isMultiTab = false }) {
   const base = shell.base;
-  const compactDevice = window.matchMedia?.("(max-width: 739px)").matches || navigator.connection?.saveData;
-  const cardsDoc = compactDevice ? { cards: {} } : await loadTopicCards();
+  const cardsDoc = await loadTopicCards(model.subjectById.get(subjectId));
   const rel = shell.rel;
 
   fixResponsiveAndMedia({ base, cardsDoc, model, subjectId });
@@ -2700,7 +2936,7 @@ export async function enhanceLecturePage({ shell, sk, model, subjectId, order, g
           writeStudyMode(clozeOn ? "cloze" : "study");
           setPageClozeMode(document, clozeOn);
         },
-        text: clozeOn ? "🔒 遮挡背诵：开" : "🔓 遮挡背诵"
+        text: clozeOn ? "取消遮挡" : "遮挡背诵"
       });
       hostSlot.replaceChildren(
         el("div", { class: "sh-card sys-chapter-banner", role: "region", "aria-label": "全局学习工具栏" }, [
@@ -2714,13 +2950,13 @@ export async function enhanceLecturePage({ shell, sk, model, subjectId, order, g
               type: "button",
               class: "sh-btn sh-btn--primary",
               onclick: () => openChapterSummaryModal({ cards: deckCards, title: `${scopeLabel} · 必背清单`, model, cardsDoc, base }),
-              text: chCount > 1 ? "📋 全书必背清单" : "📋 本章必背清单"
+              text: chCount > 1 ? "📋 全书必背清单" : "本章清单"
             }),
             el("button", {
               type: "button",
               class: "sh-btn",
               onclick: () => openSlideDeckModal({ cards: deckCards, model, cardsDoc, base, title: `${scopeLabel} · 滑卡速刷` }),
-              text: chCount > 1 ? "🗂️ 滑卡速刷全书" : "🗂️ 滑卡速刷全章"
+              text: chCount > 1 ? "滑卡速刷全书" : "滑卡速刷全章"
             }),
             el("button", {
               type: "button",
@@ -2758,6 +2994,7 @@ export async function enhanceLecturePage({ shell, sk, model, subjectId, order, g
       hostSlot.replaceChildren();
       return;
     }
+    if (hostSlot.querySelector(".sys-card")?.dataset.sysTopicId === card.id) return;
     const idx = Math.max(0, deckCards.findIndex((c) => c.id === card.id));
     const cardNode = renderKnowledgeCard(card, {
       model,
@@ -2766,14 +3003,13 @@ export async function enhanceLecturePage({ shell, sk, model, subjectId, order, g
       pageUrl: rel,
       index: idx,
       total: deckCards.length || 1,
-      deckCards,
-      compactForLecture: rel === "c/notes.html"
+      deckCards
     });
     const activePanelEl = sk.body.querySelector(".lx-point-panel:not([hidden])") || sk.body;
     const viewFilter = renderLectureViewFilter(activePanelEl);
     if (!cardNode) { hostSlot.replaceChildren(viewFilter); return; }
     // 打开详情才显示完整知识卡，不再让整张卡片挡在原讲义和例题之前。
-    const open = hostSlot.querySelector(".v9-memory")?.open || document.body.dataset.sysLectureView==="card-only";
+    const open = hostSlot.querySelector(".v9-memory")?.open || document.body.dataset.sysLectureView!=="all";
     const memory = el("details",{class:"v9-disclosure v9-memory",open},[
       el("summary",{text:"笔记与自测"}), cardNode, viewFilter
     ]);
@@ -2797,11 +3033,12 @@ export async function enhanceLecturePage({ shell, sk, model, subjectId, order, g
 
 // 8. 课堂总复习长页（notes/network-review.html & notes/web-review.html）增强
 export async function enhanceReviewPage({ shell }) {
-  const [model, cardsDoc] = await Promise.all([loadModel(), loadTopicCards()]);
+  const model = await loadModel();
   const base = shell.base;
   const rel = shell.rel;
   const isNet = rel.includes("network-review");
   const subjectId = isNet ? "network" : "web_design";
+  const cardsDoc = await loadTopicCards(model.subjectById.get(subjectId));
 
   fixResponsiveAndMedia({ base, cardsDoc, model, subjectId });
 
@@ -2850,7 +3087,7 @@ export async function enhanceReviewPage({ shell }) {
               title: isNet ? "计算机网络 22 节滑卡速刷" : "网页制作 14 节滑卡速刷"
             });
           },
-          text: `🗂️ 滑卡速刷 (${reviewCards.length} 节)`
+          text: `滑卡速刷 (${reviewCards.length} 节)`
         }),
         el("button", {
           type: "button",
@@ -2883,33 +3120,47 @@ export async function enhanceReviewPage({ shell }) {
       li.replaceChildren(...buildClozeNodes(txt, clozeInit));
     }
 
-    const statusMsg = el("span", { class: "sys-review-rate__msg", role: "status", "aria-live": "polite", text: "学完本节后打卡：" });
-    const rateTopic = async (rating, label) => {
-      statusMsg.textContent = "正在保存…";
-      try {
-        await saveCardAttempt({ card, model, rating, pageUrl: rel });
-        statusMsg.textContent = `✓ 已记录「${label}」并排入复习队列`;
-      } catch {
-        statusMsg.textContent = "保存失败";
-      }
-    };
+    const statusMsg = el("span", { class: "sys-review-rate__msg", role: "status", "aria-live": "polite", text: "这一节掌握得怎么样？" });
+    const rates = [
+      ["again", "还不会", "明天复习"],
+      ["fuzzy", "有点模糊", "2 天后复习"],
+      ["good", "已掌握", "延长间隔"]
+    ].map(([rating, title, detail]) => {
+      const button = el("button", {
+        type: "button",
+        class: `sh-btn sys-rate-btn sys-rate-btn--${rating}`,
+        "aria-pressed": "false"
+      }, [el("strong", { text: title }), el("small", { text: detail })]);
+      button.addEventListener("click", async () => {
+        rates.forEach(b => { b.disabled = true; });
+        statusMsg.textContent = "正在保存…";
+        try {
+          await saveCardAttempt({ card, model, rating, pageUrl: rel });
+          rates.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+          statusMsg.textContent = `已记录「${title}」 · ${detail}`;
+        } catch {
+          statusMsg.textContent = "自评未保存，请检查浏览器存储权限。";
+        } finally {
+          rates.forEach(b => { b.disabled = false; });
+        }
+      });
+      return button;
+    });
 
     const actionBar = el("div", { class: "sys-review-rate", role: "group", "aria-label": `${card.title} 掌握度打卡` }, [
       statusMsg,
-      el("button", { type: "button", class: "sh-btn sys-rate-btn sys-rate-btn--again", onclick: () => rateTopic("again", "不会 · 明天复习"), text: "不会(明天复习)" }),
-      el("button", { type: "button", class: "sh-btn sys-rate-btn sys-rate-btn--fuzzy", onclick: () => rateTopic("fuzzy", "模糊 · 2天后复习"), text: "模糊(2天后)" }),
-      el("button", { type: "button", class: "sh-btn sys-rate-btn sys-rate-btn--good", onclick: () => rateTopic("good", "会了 · 已掌握"), text: "会了(已掌握)" }),
+      ...rates,
       el("button", {
         type: "button",
         class: "sh-btn",
-        onclick: () => openSlideDeckModal({ cards: reviewCards, model, cardsDoc, base, startIndex: Math.max(0, (card.order || 1) - 1), title: card.chapter_title }),
-        text: "🗂️ 从本节开始滑卡"
+        onclick: () => openSlideDeckModal({ cards: reviewCards, model, cardsDoc, base, startIndex: Math.max(0, reviewCards.findIndex(c => c.id === card.id)), title: card.chapter_title }),
+        text: "从本节开始复习"
       }),
       el("button", {
         type: "button",
         class: "sh-btn sys-tool-btn--lab",
         onclick: () => void launchCodeLabModal({ card, title: `${card.title} · 随堂实操`, base, pageRoot: sec }),
-        text: "💻 本节实操"
+        text: "本节实操"
       })
     ]);
     sec.append(actionBar);
@@ -2928,7 +3179,7 @@ export async function enhanceReviewPage({ shell }) {
 export async function enhanceHomeAndOverview({ shell, model }) {
   const base = shell.base;
   const compactDevice = window.matchMedia?.("(max-width: 739px)").matches || navigator.connection?.saveData;
-  const cardsDoc = compactDevice ? { cards: {} } : await loadTopicCards();
+  // 首页与总览先用科目目录计算进度，点击预览或练习时才请求所需的题卡。
 
   if (shell.rel === "index.html") {
     const mapSec = document.getElementById("v9-addons") || document.getElementById("subjects");
@@ -2958,7 +3209,7 @@ export async function enhanceHomeAndOverview({ shell, model }) {
     }
     if (mapSec) {
       const current = document.querySelector(".sys-heatmap");
-      const heatmap = renderMasteryHeatmap({ model, cardsDoc, base });
+      const heatmap = renderMasteryHeatmap({ model, base });
       if (current) current.replaceWith(heatmap);
       else (lab || mapSec).after(heatmap);
     }
@@ -2966,7 +3217,7 @@ export async function enhanceHomeAndOverview({ shell, model }) {
     const grid = document.querySelector(".ov-grid");
     if (grid && !document.querySelector(".sys-heatmap")) {
       const area = document.querySelector(".ov-mastery");
-      const chart = renderMasteryHeatmap({ model, cardsDoc, base });
+      const chart = renderMasteryHeatmap({ model, base });
       if (area) area.append(chart); else grid.after(chart);
     }
   }
@@ -2996,7 +3247,7 @@ export function fixResponsiveAndMedia({ base, cardsDoc, model, subjectId = "" })
         }
         return;
       }
-      if (e.key === " ") {
+      if (e.key === " " && !e.target.closest?.("button,a,summary")) {
         const nextMask = [...document.querySelectorAll(".sys-cloze.is-masked")]
           .find((el) => !el.closest("[hidden]") && el.offsetParent !== null);
         if (nextMask) {

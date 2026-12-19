@@ -17,11 +17,13 @@ export function roomTheme(area,id){
 export function roomHeader({area,id,title,hint,back,task=false,sub=""}){
   const theme=roomTheme(area,id);
   const [topic,number]=sub.split("　");
+  const label=task&&area==="office"?"办公技能":labels[theme];
+  const shortLabel=theme==="bits"?"计算机基础":theme==="web"?"网页设计":label;
+  const suffix=task?"实操":"讲义";
   return `<div class="room-bar">
     <a class="room-round" href="${back||courseURL(area)}" aria-label="${back==="#/library"?"返回书架":back?"返回实操":"返回科目"}">${icon("back",22,2.3)}</a>
-    <button type="button" class="room-title" data-room-list aria-haspopup="dialog">
-      <span>${task&&area==="office"?"办公技能":labels[theme]}${task?"实操":"讲义"}<i>${icon("down",13,2.3)}</i></span>
-
+    <button type="button" class="room-title" data-room-list aria-haspopup="dialog" aria-label="${label}${suffix}，打开目录">
+      <span>${shortLabel===label?label:`<span class="room-full-label">${label}</span><span class="room-short-label">${shortLabel}</span>`}${suffix}<i>${icon("down",13,2.3)}</i></span>
     </button>
     <div class="room-capsule">
       <button type="button" data-mark aria-label="收藏本页">${icon("bookmark",19)}</button>

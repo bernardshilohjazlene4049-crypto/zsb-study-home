@@ -6,7 +6,12 @@
  */
 const VERSION = "dev";
 const PRECACHE = [];
-const CACHE = "zsb-study-shell-" + VERSION;
+// 两个 Pages 子目录同源，学习记录共享，离线资源的生命周期各自独立。
+const SCOPE = self.registration.scope;
+const SITE = new URL(SCOPE).pathname;
+const PREFIX = SITE === "/zsb-study-home/" ? "zsb-study-shell-"
+  : SITE === "/zsb-study-lite/" ? "zsb-study-lite-shell-" : "zsb-study:" + SITE + ":";
+const CACHE = PREFIX + VERSION;
 const FRESH = /\.(html?|js|mjs|css|json|vtt|webmanifest|pf_[a-z]+)$|\/$/i;
 const MEDIA = /\.(mp4|webm|m4v|mov|mp3|m4a)$/i;
 
@@ -21,13 +26,18 @@ self.addEventListener("install", (event) => {
 // 接管时仅保存这一页使用过、且不在固定清单内的本地静态资源。
 self.addEventListener("message", (event) => {
   if (event.data?.type !== "cache-view" || !Array.isArray(event.data.resources)) return;
-  const root = new URL("assets/", self.registration.scope).href;
+  const sourceURL = event.source?.url;
+  if (!sourceURL?.startsWith(SCOPE)) return;
+  const currentPage = new URL(sourceURL).pathname;
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    const files = new Set(event.data.resources.filter((s) =>
-      typeof s === "string" && s.startsWith(root) && /^[a-z0-9_./-]+\.(css|js|json|svg)$/i.test(s.slice(root.length)) &&
-      !s.includes("..") && !PRECACHE.includes(s.slice(self.registration.scope.length))
-    ).slice(0,60));
+    const files = new Set(event.data.resources.filter((s) => {
+      if (typeof s !== "string" || !s.startsWith(SCOPE) || s.includes("..")) return false;
+      const path = s.slice(SCOPE.length);
+      if (PRECACHE.includes(path)) return false;
+      const page = /^[a-z0-9_./-]+\.html$/i.test(path) && SITE + path === currentPage;
+      return page || /^(?:assets|data|notes\/data)\/[a-z0-9_./-]+\.(?:css|js|json|svg)$/i.test(path);
+    }).slice(0,80));
     await Promise.allSettled([...files].map(async url => {
       if (!await cache.match(url)) await cache.add(new Request(url, {cache:"force-cache"}));
     }));
@@ -36,18 +46,38 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key.startsWith("zsb-study-shell-") && key !== CACHE).map((key) => caches.delete(key)));
+    // 更新时先沿用本机已经打开过的讲义与题卡。新版本的预缓存始终优先。
+    // 只处理本站缓存。写入失败时保留旧副本，不影响接管。
+    const current = await caches.open(CACHE);
+    const previous = (await caches.keys()).filter((key) => key.startsWith(PREFIX) && key !== CACHE);
+    for (const key of previous.reverse()) {
+      try {
+        const old = await caches.open(key);
+        for (const request of await old.keys()) {
+          if (!request.url.startsWith(SCOPE) || MEDIA.test(new URL(request.url).pathname)) continue;
+          if (await current.match(request, { ignoreSearch: true })) continue;
+          const response = await old.match(request);
+          if (response?.ok) await current.put(request, response);
+        }
+        await caches.delete(key);
+      } catch { /* 剩余空间不足也应允许继续使用新版本。 */ }
+    }
     await self.clients.claim();
   })());
 });
 
-async function networkFirst(request) {
+function saveResponse(event, cache, request, response) {
+  if (response.ok && response.type === "basic" && response.status !== 206) {
+    event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+  }
+  return response;
+}
+
+async function networkFirst(event, request) {
   const cache = await caches.open(CACHE);
   try {
     const response = await fetch(request, { cache: "no-cache" });
-    if (response.ok && response.type === "basic") cache.put(request, response.clone());
-    return response;
+    return saveResponse(event, cache, request, response);
   } catch (error) {
     const url = new URL(request.url);
     const hit = await cache.match(request, { ignoreSearch: true })
@@ -61,14 +91,11 @@ async function networkFirst(request) {
   }
 }
 
-async function cacheFirst(request) {
+async function cacheFirst(event, request) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(request, { ignoreSearch: true });
-  const update = fetch(request).then((response) => {
-    if (response.ok && response.type === "basic") cache.put(request, response.clone());
-    return response;
-  });
-  if (hit) { update.catch(() => {}); return hit; }
+  const update = fetch(request).then((response) => saveResponse(event, cache, request, response));
+  if (hit) { event.waitUntil(update.catch(() => {})); return hit; }
   return update;
 }
 
@@ -76,7 +103,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || request.headers.has("range")) return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || MEDIA.test(url.pathname)) return;
-  if (request.mode === "navigate" || FRESH.test(url.pathname)) event.respondWith(networkFirst(request));
-  else event.respondWith(cacheFirst(request));
+  if (!url.href.startsWith(SCOPE) || MEDIA.test(url.pathname)) return;
+  if (request.mode === "navigate" || FRESH.test(url.pathname)) event.respondWith(networkFirst(event, request));
+  else event.respondWith(cacheFirst(event, request));
 });

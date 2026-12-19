@@ -118,7 +118,7 @@ html[data-shell][data-version] body.co-home:not(.ex-lesson-mode){background:var(
  html[data-version] .v9-today .v9-day{margin:13px 0 21px}
  html[data-version] .v9-day h1{font-size:43px}
  html[data-version] .v9-today .v9-dashboard{
-   display:grid;grid-template-columns:minmax(0,1.83fr) minmax(270px,1fr);
+   display:grid;grid-template-columns:minmax(0,1.83fr) minmax(300px,1fr);
    gap:0 clamp(18px,2.1vw,34px);align-items:start
  }
  html[data-version] .v9-today .v9-hero{grid-area:1/1/3;min-height:266px;padding:32px 34px;border-radius:24px}

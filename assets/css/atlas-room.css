@@ -25,9 +25,15 @@ html[data-version] body.ex-lesson-mode #work .study-room{
   --room-radius:20px;--round:20px;--room-gap:14px;--shadow:none;--glass:none;
 }
 html[data-version] body[data-room] #work :is(.room-heading,.room-intro,.room-meta,.pk-content,.pk-stage,.room-card,.interactive,.ex-reader-actions,.room-page,.lab-output,.lab-body,.paper,.pk-feedback){min-width:0}
-html[data-version] body[data-room] #work .room-bar{position:relative;grid-template-columns:44px minmax(0,1fr) 44px;gap:0;min-height:55px;align-items:center;padding:4px 0}
+html[data-version] body[data-room] #work .room-bar{position:relative;grid-template-columns:90px minmax(0,1fr) 90px;gap:0;min-height:55px;align-items:center;padding:4px 0}
 html[data-version] body[data-room] #work .room-bar .room-title{justify-self:center;font-size:16px;min-height:44px;min-width:0}
-html[data-version] #work .room-title i {display:none}
+html[data-version] #work .room-title i {display:inline-grid;place-items:center;background:none;flex:none;width:14px;color:var(--secondary)}
+html[data-version] #work .room-title>span{gap:0}
+html[data-version] #work .room-title .room-short-label{display:none}
+@media(max-width:400px){
+ html[data-version] #work .room-title .room-full-label{display:none}
+ html[data-version] #work .room-title .room-short-label{display:inline}
+}
 html[data-version] #work .room-title span {white-space:normal;max-width:100%;text-align:center;line-height:1.3}
 html[data-version] #work .room-bar .room-capsule{background:none;box-shadow:none;position:relative;width:44px}
 html[data-version] #work .room-bar :is(.room-round,[data-mark]){border:0;box-shadow:0 1px 4px #1d253506;background:var(--panel);color:var(--fg)}
@@ -162,6 +168,15 @@ html[data-version] #work :is(.room-dialog,.lesson-guide,.room-card) code{overflo
   html[data-version] #work .pk-work[data-task=group]:not(.input-active) .query-preview{padding-top:13px;padding-bottom:12px}
   html[data-version] #work .pk-work .sql-edit-area textarea{font-size:16px}
   html[data-version] #work .pk-work .sql-paint{font-size:16px}
+  html[data-version] #work .pk-work:not(.input-active,.has-result) .ex-reader-actions:has([data-jump-panel]:not([hidden])){
+    grid-template-columns:auto auto minmax(0,1fr);gap:6px
+  }
+  html[data-version] #work .pk-work .ex-reader-actions [data-jump-panel]:not([hidden]){
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;box-shadow:none;margin:0;
+    padding:0 10px;min-height:48px;font-size:15px;color:var(--body);background:var(--rail);border-radius:28px;line-height:1.3
+  }
+  html[data-version] #work .pk-work [data-jump-panel][data-back] svg{transform:rotate(180deg)}
+  html[data-version] #work .pk-work:is(.has-result,.input-active) .ex-reader-actions [data-jump-panel]:not([hidden]){display:none}
   html[data-version] #work .pk-work.input-active .ex-reader-actions{padding-top:6px;}
   html[data-version] #work .pk-work.input-active .ex-reader-actions :is(button,.primary){min-height:44px}
   html[data-version] #work .pk-work.input-active .sql-editor .query-options{display:none}
@@ -213,4 +228,11 @@ html[data-version] #work :is(.room-dialog,.lesson-guide,.room-card) code{overflo
  html[data-version] #work .reader-ui .chartKey span{font-size:11px}
  html[data-version] #work .pk-work .sqlKeys .seg button{font-size:12px}
  html[data-version] #work .study-room:not(.input-active) .ex-reader-actions{gap:6px}
+ html[data-version] #work .pk-work:not(.input-active) .ex-reader-actions:has([data-jump-panel]:not([hidden])) :is(.pk-guide,.primary,[data-jump-panel]){
+   gap:4px;padding-inline:7px
+ }
+}
+
+@media(max-width:360px){
+  html[data-version] #work .study-room .lesson-steps{gap:3px;margin-inline:-7px}
 }

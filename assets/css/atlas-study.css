@@ -1,0 +1,324 @@
+/* 学习卡。用同一套排版呈现课程自测、讲义笔记及全科速刷。 */
+html[data-version] .sys-card .sys-pane-tabs {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;
+  margin:8px 0 16px;border-radius:15px;background:var(--well);min-width:0;
+}
+html[data-version] .sys-card .sys-pane-tabs button{
+  appearance:none;display:grid;place-items:center;min-height:44px;font:550 15px/1.4 var(--f-font);
+  color:var(--muted);border:0;border-radius:12px;background:none;padding:4px 8px;box-shadow:none;
+}
+html[data-version] .sys-card .sys-pane-tabs button[aria-pressed=true]{
+  color:var(--strong);background:var(--panel);box-shadow:0 1px 4px #0c224017;
+}
+html[data-version] .sys-card [data-study-pane]{
+  box-sizing:border-box;max-width:100%;min-width:0;overflow-wrap:anywhere;
+}
+html[data-version] .sys-card .sys-note-box {
+  display:flex;flex-direction:column;gap:12px;padding:0;margin:0;background:transparent;
+  border:none;border-radius:0;box-shadow:none;color:var(--strong);
+}
+html[data-version] .sys-card .sys-note__title{color:var(--strong);font:620 17px/1.5 var(--f-font)}
+html[data-version][data-shell] .sys-card textarea.sys-note__input{
+  min-height:148px;max-height:65dvh;margin:0;width:100%;padding:14px;
+  border-radius:15px;border:1px solid var(--edge-line);background:var(--page);
+  font:400 16px/1.7 var(--f-font);color:var(--strong);box-shadow:none;resize:vertical;
+  scroll-margin-block:16px;
+}
+html[data-version] .sys-card .sys-note__input::placeholder{color:var(--muted);opacity:1}
+html[data-version] .sys-card .sys-note__actions{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+html[data-version] .sys-card :is(.sys-note__status,.sys-card__rate-status,.sys-card__l0-tip,.sys-card__sec-sub){
+  color:var(--muted);font:430 13px/1.6 var(--f-font);
+}
+html[data-version][data-shell] .sys-card .sys-note__save{
+  flex:none;min-height:44px;padding:9px 18px;border:0;border-radius:24px;background:var(--sh-accent-fill);
+  font:580 15px/1.4 var(--f-font);color:#fff;
+}
+html[data-version] :is(.sys-card,.sys-deck-dialog,.sys-quiz-dialog) :is(.sys-chip,.sys-status-badge,.sys-card__eyebrow){
+  color:var(--muted);background:var(--page);font:540 13px/1.4 var(--f-font);border:none;
+  max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal;
+}
+html[data-version] .sys-card .sys-card__head {display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0;padding:0;min-width:0}
+html[data-version] .sys-card .sys-card__head-left {display:flex;min-width:0;align-items:center;gap:6px}
+html[data-version] .sys-card .sys-card__head .sys-card__eyebrow {padding:0;color:var(--muted);font-weight:500;background:transparent}
+html[data-version] .sys-card .sys-card__head .reading-more {margin-left:auto;min-width:0}
+html[data-version] .sys-card .sys-card__head .reading-more[open] {flex:1 0 100%}
+html[data-version] .sys-card .sys-card__head .reading-more summary{
+  margin-left:auto;display:flex;align-items:center;min-height:44px;
+  padding:4px 10px;gap:5px;border:none;color:var(--action);background:transparent;
+}
+html[data-version] .sys-card .reading-more[open] .sys-card__tools{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(122px,100%),1fr));gap:7px;
+  position:static;width:100%;padding:0 0 8px;box-shadow:none;border:none;background:none;
+}
+html[data-version][data-shell] .sys-card .reading-more .sys-tool-btn{
+  justify-content:center;min-width:0;min-height:44px;font-size:14px;text-align:center;
+  color:var(--action);background:var(--fog);border:none;border-radius:12px;padding:8px 6px;
+}
+html[data-version] .sys-card [data-study-pane=quiz]{margin:0;border:0;padding:0}
+html[data-version] .sys-card :is(.sys-card__left-col,.sys-card__right-col,.sys-card__section,.sys-quiz-box,.sys-quiz__stem){
+  min-width:0;max-width:100%;color:var(--copy);
+}
+html[data-version] .sys-card .sys-card__sec-head{gap:6px;margin:0 0 12px}
+html[data-version] .sys-card .sys-card__sec-title{color:var(--strong);font:630 17px/1.45 var(--f-font)}
+html[data-version] .sys-card .sys-quiz-box{padding:14px 0;border-width:1px 0 0;border-style:solid;border-color:var(--edge-line);background:none;box-shadow:none;border-radius:0}
+html[data-version] .sys-card .sys-quiz__stem{font:540 16px/1.65 var(--f-font);align-items:center;gap:8px}
+html[data-version] .sys-card :is(.sys-quiz__tag,.sys-card__videos-label){color:var(--muted);background:none;padding:0;font:520 13px/1.5 var(--f-font)}
+html[data-version] .sys-card .sys-quiz__qa-sum{min-height:44px;padding:8px 0;font:540 16px/1.55 var(--f-font);color:var(--strong)}
+html[data-version] .sys-card .sys-quiz__opts{grid-template-columns:minmax(0,1fr);gap:9px}
+html[data-version] :is(.sys-card,.sys-quiz-dialog) .sys-quiz__opt {
+  width:100%;min-width:0;min-height:48px;padding:12px;align-items:baseline;gap:10px;
+  border-radius:14px;border:1px solid var(--edge-line);background:var(--panel);
+  color:var(--copy);font:480 16px/1.55 var(--f-font);white-space:normal;overflow-wrap:anywhere;
+  opacity:1;box-shadow:none;
+}
+html[data-version] :is(.sys-card,.sys-quiz-dialog) :is(.sys-quiz__opt-id,.sys-challenge__key){font-weight:630;color:inherit}
+html[data-version] :is(.sys-card,.sys-quiz-dialog) :is(.sys-quiz__opt.is-correct,.sys-quiz__result.is-ok,.sys-challenge__explain.is-ok) {
+  color:var(--success);background:color-mix(in srgb,var(--success) 9%,var(--panel));border-color:var(--success);
+}
+html[data-version] :is(.sys-card,.sys-quiz-dialog) :is(.sys-quiz__opt.is-wrong,.sys-quiz__result.is-bad,.sys-challenge__explain.is-bad) {
+  color:var(--warning);background:color-mix(in srgb,var(--warning) 7%,var(--panel));border-color:var(--warning);
+}
+html[data-version] :is(.sys-card,.sys-quiz-dialog) :is(.sys-quiz__result,.sys-challenge__explain){
+  font:480 15px/1.7 var(--f-font);border-radius:14px;padding:13px 15px;overflow-wrap:anywhere;scroll-margin-block:10px;
+}
+html[data-version] .sys-card .sys-card__rate-bar{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:stretch;
+}
+html[data-version] .sys-card .sys-card__rate-prompt{grid-column:1/-1;font:580 16px/1.6 var(--f-font);color:var(--strong)}
+html[data-version] :is(.sys-card,.sys-deck-dialog) .sys-rate-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;min-width:0;padding:8px 2px;min-height:56px;border:0;background:var(--page);border-radius:13px;
+}
+html[data-version] :is(.sys-card,.sys-deck-dialog) .sys-rate-btn strong{color:var(--strong);font-size:15px}
+html[data-version] :is(.sys-card,.sys-deck-dialog) .sys-rate-btn small{color:var(--muted);font-size:12px;line-height:1.45}
+html[data-version] .sys-card .sys-card__l0 .sys-badge-l0,
+html[data-version] .sys-dialog .sys-badge-l0{background:none;color:var(--action);padding:0;font:620 14px/1.5 var(--f-font)}
+html[data-version] .sys-card .sys-pane .sys-card__l0,html[data-version] .sys-dialog .sys-deck-card__l0{
+  padding:14px 15px;color:var(--strong);background:var(--fog);border:none;border-radius:15px;
+}
+html[data-version] :is(.sys-card,.sys-deck-dialog) :is(.sys-card__l0-text,.sys-deck-card__l0 p,.sys-deck-card__sub,.sys-must-list,.sys-steps-list,.sys-card__intuition,.sys-card__videos,.sys-deck-card__title){
+  color:var(--strong);line-height:1.7;
+}
+html[data-version] :is(.sys-card,.sys-deck-dialog) :is(.sys-card__intuition,.sys-card__route,.sys-relations,.sys-deck__back,.sys-deck__back-body) {
+  background:var(--page);color:var(--copy);border-color:var(--edge-line);
+}
+html[data-version] :is(.sys-card,.sys-deck-dialog) :is(.sys-cloze.is-revealed,.sys-video-chip,.sys-quiz__hint-btn,.sys-deck__flip){
+  background:var(--fog);color:var(--action);border-color:transparent;border-radius:10px;
+}
+html[data-version] :is(.sys-card,.sys-deck-dialog) .sys-cloze.is-revealed {border:0;border-bottom:1px dashed currentColor;border-radius:2px;padding:1px 3px;vertical-align:baseline;white-space:normal;text-align:left}
+html[data-version] :is(.sys-card,.sys-deck-dialog) :is(.sys-cloze,.sys-video-chip,.sys-quiz__hint-btn,.sys-deck__flip,.sys-relations summary){
+  min-height:44px;max-width:100%;line-height:1.5;white-space:normal;overflow-wrap:anywhere;
+}
+html[data-version] .sys-card .sys-card__videos{display:flex;gap:7px;flex-wrap:wrap;align-items:center;width:100%}
+html[data-version] .sys-card .sys-video-chip{padding:8px 12px;display:inline-flex;justify-content:center;align-items:center}
+html[data-version] .sys-heat-cell[aria-pressed=true]{outline:2px solid var(--action);outline-offset:2px}
+html[data-version] .sys-heatmap .sys-heat-preview {
+  background:var(--fog);border:0;border-radius:16px;color:var(--strong);
+  padding:14px;gap:12px;min-width:0;scroll-margin-block:14px;
+}
+html[data-version] .sys-heat-preview .sys-heat-preview__main{min-width:0;flex:1 0 min(230px,100%)}
+html[data-version] .sys-heat-preview__main .sys-heat-preview__sum{color:var(--copy);font-size:15px;line-height:1.65}
+html[data-version] .sys-heat-preview__top .sys-chip{background:var(--panel);color:var(--muted);border:0}
+html[data-version] .sys-session-status {margin:0;font-size:14px;width:100%;color:var(--muted)}
+html[data-version] .sys-heat-row .sys-heat-cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
+html[data-version] .sys-heat-row .sys-heat-cell{width:100%;height:44px;border:0;border-radius:11px;font-size:14px;font-variant-numeric:tabular-nums}
+html[data-version] .sys-heat-row .sys-heat-cell.is-none{background:var(--well);color:var(--copy)}
+html[data-version] .sys-heatmap .sys-heat-row{padding:14px 0;border:none;border-top:1px solid var(--edge-line);border-radius:0;background:none}
+html[data-version] .sys-heatmap .sys-heat-row__title{display:inline-flex;align-items:center;min-height:44px;font-size:16px;color:var(--strong)}
+html[data-version] .sys-heatmap :is(.sys-heat-preview__actions,.sys-heatmap__actions,.sys-goal__actions) .sh-btn{min-height:44px}
+html[data-version] body:has(.sys-dialog[open]){overflow:hidden}
+html[data-version] .sys-dialog:is(.sys-deck-dialog,.sys-quiz-dialog){
+  border:0;border-radius:23px;max-height:calc(100dvh - var(--top) - var(--bottom) - 32px);
+  background:var(--panel);color:var(--strong);overscroll-behavior:contain;width:min(690px,94vw);
+}
+html[data-version] .sys-dialog .sys-deck__head{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  gap:10px;align-items:center;padding:12px 17px;
+  background:var(--panel);border-color:var(--edge-line);flex:none;
+}
+html[data-version] .sys-deck-dialog .sys-deck__head{grid-template-columns:minmax(0,1fr);gap:5px}
+html[data-version] .sys-dialog .sys-deck__title-wrap{min-width:0;display:flex;align-items:center;gap:8px}
+html[data-version] .sys-dialog .sys-deck__title-wrap .sys-dialog__title {
+  font:630 17px/1.4 var(--f-font);min-width:0;color:var(--strong);overflow-wrap:anywhere;
+}
+html[data-version] .sys-dialog .sys-deck__count{background:var(--fog);color:var(--action);white-space:nowrap;font-size:14px}
+html[data-version] .sys-dialog .sys-deck__head .sys-dialog__close{
+  width:44px;min-width:44px;min-height:44px;display:grid;place-items:center;
+  padding:0;margin-left:auto;border:none;border-radius:50%;box-shadow:none;background:var(--well);color:var(--strong);
+}
+html[data-version] .sys-dialog .sys-deck__head .sys-dialog__close span:not(.sh-ico){display:none}
+html[data-version] .sys-dialog .sys-deck__head .sys-dialog__close svg{width:21px;height:21px}
+html[data-version] .sys-dialog .sys-deck__tools{display:flex;flex-wrap:wrap;gap:6px}
+html[data-version] .sys-dialog .sys-deck__tools :is(.sys-clip-tab,.sh-btn){
+  min-width:0;min-height:44px;border:0;border-radius:12px;padding:8px 12px;
+  font:540 14px/1.45 var(--f-font);background:var(--page);color:var(--copy);
+}
+html[data-version] .sys-dialog .sys-deck__tools .sys-clip-tab.is-on{background:var(--fog);color:var(--action)}
+html[data-version] .sys-dialog .sys-deck__tools .sys-deck__cloze-btn{margin-left:auto;color:var(--action)}
+html[data-version] .sys-dialog :is(.sys-deck__stage,.sys-challenge__stage){
+  min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--page);color:var(--copy);scroll-padding-block:12px;padding:14px;flex:1 1 auto;
+}
+html[data-version] .sys-dialog :is(.sys-deck-card,.sys-challenge__card,.sys-challenge__summary){
+  grid-template-columns:minmax(0,1fr);min-width:0;width:100%;padding:19px;gap:14px;box-sizing:border-box;
+  background:var(--panel);border:0;box-shadow:none;border-radius:18px;color:var(--copy);overflow-wrap:anywhere;
+}
+html[data-version] .sys-dialog :is(.sys-deck-card__goto,.sys-challenge__top .sys-tool-btn){display:inline-flex;align-items:center;min-height:44px;color:var(--action);font-size:14px}
+html[data-version] .sys-dialog .sys-challenge__stem{color:var(--strong);font-size:18px;line-height:1.6;overflow-wrap:anywhere}
+html[data-version] .sys-dialog .sys-challenge__opts{min-width:0;grid-template-columns:minmax(0,1fr)}
+html[data-version] .sys-dialog .sys-challenge__actions .sys-challenge__next{min-height:46px;border-radius:24px;padding:10px 25px}
+html[data-version] .sys-dialog .sys-deck__feedback{flex:none;padding:8px 14px;line-height:1.5;border:none;color:var(--muted);background:var(--panel)}
+html[data-version] .sys-dialog .sys-deck__feedback:empty{display:none}
+html[data-version] .sys-dialog .sys-deck__foot{background:var(--panel);flex:none;border-top:0;padding:2px 14px 14px;align-items:stretch}
+html[data-version] .sys-dialog .sys-deck__nav{min-width:44px;min-height:44px;padding:0 9px;border:none;border-radius:13px;background:var(--fog);color:var(--action)}
+html[data-version] .sys-dialog .sys-deck__nav svg{width:20px;height:20px}
+html[data-version] .sys-dialog .sys-deck__foot :disabled{opacity:.52}
+@media(max-width:1023px),(pointer:coarse){
+  html[data-version][data-shell] .sys-card :is(.sys-card__kbd,.sys-card__sec-sub),html[data-version] .sys-dialog .sys-challenge__key{display:none}
+  html[data-version][data-shell] :is(.ms-pill,.ms-tab,.sys-heatmap select,.sys-view-tab,.sys-quiz__qa-sum,.sys-tool-btn){min-height:44px}
+  html[data-version] .sys-heatmap .sys-goal__actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
+  html[data-version] .sys-heatmap .sys-goal__actions :is(select,.sys-session-status){grid-column:1/-1;min-width:0}
+  html[data-version] .sys-heatmap .sys-heat-preview__actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
+  html[data-version] .sys-heatmap .sys-heat-preview__actions .sh-btn{justify-content:center;font-size:14px;padding-inline:3px;white-space:normal}
+}
+@media(max-width:620px){
+  html[data-version] .sys-dialog:is(.sys-deck-dialog,.sys-quiz-dialog){
+    margin:auto 0 0;max-width:100%;width:100%;height:calc(100dvh - var(--top) - 16px);
+    max-height:calc(100dvh - var(--top) - 16px);border-radius:22px 22px 0 0;
+  }
+  html[data-version] .sys-dialog .sys-deck__head{padding:8px var(--pad) 10px}
+  html[data-version] .sys-dialog .sys-deck__tools{display:grid;grid-template-columns:1.1fr 1fr 1fr 1.2fr;gap:4px}
+  html[data-version] .sys-dialog .sys-deck__tools :is(.sys-clip-tab,.sh-btn){
+    width:100%;padding:5px 1px;font-size:clamp(13px,3.6vw,15px);white-space:normal;margin:0;
+  }
+  html[data-version] .sys-dialog :is(.sys-deck__stage,.sys-challenge__stage){padding:10px;max-height:none}
+  html[data-version] .sys-quiz-dialog .sys-challenge__stage{padding-bottom:calc(12px + var(--bottom))}
+  html[data-version] .sys-dialog :is(.sys-deck-card,.sys-challenge__card,.sys-challenge__summary){padding:15px}
+  html[data-version] .sys-quiz-dialog .sys-deck__title-wrap{display:grid;grid-template-columns:max-content 1fr;gap:4px 8px;align-items:center}
+  html[data-version] .sys-quiz-dialog .sys-dialog__title{grid-column:1/-1}
+  html[data-version] .sys-quiz-dialog .sys-deck__title-wrap .sys-chip{color:var(--muted);background:none;padding:0}
+  html[data-version] .sys-dialog .sys-deck__foot{
+    padding:0 10px calc(10px + var(--bottom));display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr)) 44px;gap:5px;
+  }
+  html[data-version] .sys-dialog .sys-deck__nav span:not(.sh-ico){display:none}
+  html[data-version] .sys-dialog .sys-deck__foot .sys-rate-btn{padding:6px 0;white-space:normal;gap:2px}
+  html[data-version] .sys-dialog .sys-deck__foot .sys-rate-btn small{font-size:11.5px}
+}
+@media(max-height:490px) and (orientation:landscape) {
+  html[data-version] .sys-dialog:is(.sys-deck-dialog,.sys-quiz-dialog){height:100dvh;max-height:100dvh;width:100%;max-width:100%;border-radius:0}
+  html[data-version] .sys-deck-dialog .sys-deck__head{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding-block:4px}
+  html[data-version] .sys-deck-dialog .sys-deck__tools :is(.sys-clip-tab,.sh-btn){padding-inline:5px;font-size:13px}
+  html[data-version] .sys-deck-dialog .sys-deck__title-wrap .sys-dialog__title{display:none}
+  html[data-version] .sys-deck-dialog .sys-deck__foot{padding-bottom:5px}
+}
+
+
+html[data-version] .sys-dialog :is(.sys-dialog__close,.sys-deck__nav) .sh-ico{display:inline-flex;pointer-events:none}
+html[data-version] :is(.sys-card,.sys-dialog) .sys-cloze.is-masked{
+  display:inline-flex;align-items:center;justify-content:center;background:var(--sh-accent-fill);color:white;
+  padding:5px 10px;margin:2px;border-radius:10px;border:none;
+}
+html[data-version] .sys-card .sys-card__tools .sys-tool-btn:last-child:nth-child(odd){grid-column:1/-1}
+html[data-version] .sys-card .sys-quiz__hint-btn{padding-inline:11px}
+html[data-version] .sys-card .sys-quiz__stem .sys-quiz__tag{display:block;width:100%}
+html[data-version] .sys-card .sys-card__sec-head .sys-card__rate-status{flex:1 0 100%}
+html[data-version] .sys-card .sys-quiz__result{scroll-margin-bottom:14px}
+html[data-version] .sys-pane :is(.sys-relations>summary,.example-walk>summary){display:flex;align-items:center;min-height:44px}
+html[data-version] .sys-pane .sys-card__l0 .sys-card__l0-text{margin:5px 0 0}
+html[data-version] .sys-card :is(.sys-card__videos,.sys-card__sec-head,.sys-card__tools){max-width:100%;min-width:0}
+html[data-version] .sys-deck-empty{font-size:16px;line-height:1.7;color:var(--muted);padding:12px}
+html[data-version] .sys-dialog :is(.sys-deck-card__l0 p,.sys-deck-card__l1,.sys-challenge__summary,.sys-challenge__card,.sys-challenge__explain,.sys-challenge__stem){
+  min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+html[data-version] .sys-dialog .sys-chip{background:var(--page);color:var(--copy)}
+html[data-version] .sys-dialog .sys-challenge__explain p{color:inherit}
+html[data-version] .sys-dialog .sys-challenge__actions:empty{display:none}
+@media(max-width:520px){
+  html[data-version] .sys-card .sys-card__grid{grid-template-columns:minmax(0,1fr)}
+  html[data-version] .sys-card .sys-card__sec-head{flex-wrap:wrap}
+  html[data-version] .sys-card .sys-card__head .reading-more summary{font-size:14px}
+  html[data-version] .sys-card .sys-card__videos .sys-video-chip{flex:1 0 100%;justify-content:flex-start}
+  html[data-version] .sys-dialog .sys-challenge__top .sys-tool-btn{background:var(--fog);border:none;box-shadow:none}
+  html[data-version] .sys-dialog .sys-deck__title-wrap .sys-dialog__title{font-size:16px}
+  html[data-version] .sys-dialog .sys-deck__title-wrap .sys-deck__count{font-size:13px}
+  html[data-version] .sys-dialog .sys-deck__tools .sys-clip-tab,html[data-version] .sys-dialog .sys-deck__tools .sys-deck__cloze-btn{line-height:1.35}
+}
+
+/* 口答与书写均可，自评不计入自动判分。 */
+html[data-version] .sys-quiz-dialog .sys-recall-draft {
+  box-sizing:border-box;display:block;min-width:0;width:100%;max-width:100%;min-height:108px;resize:vertical;
+  font:430 16px/1.65 var(--f-font);color:var(--strong);background:var(--page);border:1px solid var(--edge-line);border-radius:14px;padding:13px;
+}
+html[data-version] .sys-quiz-dialog .sys-recall-draft::placeholder{color:var(--muted)}
+html[data-version] .sys-quiz-dialog :is(.sys-recall-reveal,.sys-challenge__next){min-height:48px;background:var(--sh-accent-fill);color:white;border-radius:26px}
+html[data-version] .sys-quiz-dialog .sys-recall-key{border-radius:16px;background:var(--fog);color:var(--copy);padding:14px}
+html[data-version] .sys-quiz-dialog .sys-recall-key strong{font:620 15px/1.5 var(--f-font);color:var(--action)}
+html[data-version] .sys-quiz-dialog .sys-recall-key p{font:440 16px/1.75 var(--f-font);color:var(--strong);white-space:pre-wrap;margin:7px 0 0}
+html[data-version] .sys-quiz-dialog .sys-recall-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html[data-version] .sys-quiz-dialog .sys-recall-ratings button{
+  min-height:48px;border:0;background:var(--page);color:var(--copy);border-radius:14px;box-shadow:none;font:550 15px/1.45 var(--f-font)
+}
+html[data-version] .sys-quiz-dialog .sys-recall-ratings button[aria-pressed=true]{background:var(--fog);color:var(--action);opacity:1}
+html[data-version] .sys-quiz-dialog .sys-recall-status{font:450 14px/1.6 var(--f-font);color:var(--muted);margin:0}
+html[data-version] .sys-quiz-dialog :is(.sys-challenge__score-title,.sys-challenge__score-sub){color:var(--strong)}
+html[data-version] .sys-quiz-dialog .sys-challenge__sum-btns button{min-height:46px;flex:1 0 min(118px,100%)}
+html[data-version] .sys-quiz-dialog .sys-challenge__actions:has([hidden]){display:none}
+html[data-version] .sys-quiz-dialog .sys-challenge__next{width:100%}
+html[data-version] .sys-dialog .sys-stem-code{max-width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:620px){
+  html[data-version] .sys-quiz-dialog .sys-challenge__stage:has(.sys-recall-draft:focus){scroll-padding-bottom:35dvh}
+  html[data-version] .sys-quiz-dialog .sys-deck__title-wrap{display:flex;gap:4px 8px;flex-wrap:wrap}
+  html[data-version] .sys-quiz-dialog .sys-deck__title-wrap .sys-dialog__title{flex-basis:100%;line-height:1.35}
+  html[data-version] .sys-quiz-dialog .sys-deck__title-wrap .sys-chip{font-size:12px}
+}
+
+/* 网络与网页课堂共用同一组自评，打分与后续操作分两行。 */
+html[data-version] .v9-class .review-topic .sys-review-rate{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:20px 0 14px;
+  padding:16px 0 0;border-top:1px solid var(--edge-line);align-items:stretch
+}
+html[data-version] .v9-class .sys-review-rate__msg{
+  grid-column:1/-1;display:block;line-height:1.6;font-size:15px;font-weight:600;color:var(--strong);margin:0 0 3px
+}
+html[data-version] .v9-class .sys-review-rate .sh-btn{
+  display:flex;justify-content:center;align-items:center;grid-column:span 3;min-width:0;min-height:46px;
+  background:var(--page);border:0;border-radius:14px;margin:0;padding:9px 4px;line-height:1.4;
+  color:var(--action);font-size:14px;font-weight:550;box-shadow:none;white-space:normal
+}
+html[data-version] .v9-class .sys-review-rate .sys-rate-btn{
+  grid-column:span 2;flex-direction:column;gap:3px;min-height:64px;border:1px solid var(--edge-line);background:var(--panel)
+}
+html[data-version] .v9-class .sys-review-rate .sys-rate-btn strong{font-size:15px;font-weight:610;color:var(--strong)}
+html[data-version] .v9-class .sys-review-rate .sys-rate-btn small{font-size:12px;font-weight:460;color:var(--muted)}
+html[data-version] .v9-class .sys-review-rate .sys-rate-btn[aria-pressed=true]{background:var(--fog);border-color:var(--action)}
+html[data-version] .v9-class .sys-review-rate .sys-rate-btn[aria-pressed=true] strong{color:var(--action)}
+html[data-version] .v9-class .review-points .sys-cloze{
+  white-space:normal;max-width:calc(100% - 4px);text-align:left;overflow-wrap:anywhere;border:0;vertical-align:baseline;
+  font:550 15px/1.6 var(--f-font);padding:2px 4px;justify-content:center
+}
+html[data-version] .v9-class .review-points .sys-cloze.is-revealed{
+  color:var(--action);border-bottom:1px dashed currentColor;border-radius:1px;background:none
+}
+html[data-version] .v9-class .review-points .sys-cloze.is-masked{background:var(--rich,#095cde);color:white;border-radius:9px}
+@media(max-width:1023px),(pointer:coarse) {
+ html[data-version] .v9-class .review-points .sys-cloze{min-height:44px;min-width:40px}
+}
+html[data-version] .v9-class .review-topic .sys-inline-run-btn{
+  min-height:44px;padding:8px 13px;white-space:normal;background:var(--fog);color:var(--action);border:0;
+  max-width:100%;border-radius:13px;font-size:14px;line-height:1.5
+}
+html[data-version] .shell-lecture .lx-body .sys-reading-options{
+  margin:12px 0 0;padding:4px 0 0;border:0;border-top:1px solid var(--edge-line);box-shadow:none;background:none;border-radius:0
+}
+html[data-version] .shell-lecture .lx-body .sys-reading-options>summary{color:var(--muted);font-size:14px}
+html[data-version] .shell-lecture .lx-body .sys-reading-options .sys-view-filter{margin:4px 0 12px;padding:12px}
+html[data-version] .shell-lecture .lx-body .sys-reading-options .sys-view-filter__label{color:var(--muted)}
+html[data-version] .shell-lecture .lx-body .sys-reading-options .sys-view-tab{
+  border:0;border-radius:12px;color:var(--copy);background:var(--panel);font-size:14px;box-shadow:none
+}
+html[data-version] .shell-lecture .lx-body .sys-reading-options .sys-view-tab[aria-pressed=true]{
+  background:var(--fog);color:var(--action);box-shadow:inset 0 0 0 1px currentColor
+}
+@media(max-width:1023px),(pointer:coarse){
+  html[data-version] .sys-card .sys-cloze,html[data-version] .sys-dialog .sys-cloze{min-width:44px}
+}

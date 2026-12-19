@@ -175,6 +175,9 @@ html[data-version] .v9-tile{width:41px;height:41px;flex:none;display:grid;place-
   html[data-version] .v9-side b{margin-left:auto;color:var(--action);font-size:13px}
   html[data-version] .lg-top-fab{bottom:26px}
 }
+@media (min-width:1024px){
+ html[data-version] .lg-top-fab{bottom:84px}
+}
 @media (min-width:1024px) and (max-height:760px){
   html[data-version] nav.v9-side{gap:1px;padding-block:12px}
   html[data-version] .v9-side a.v9-brand{margin-bottom:10px}
@@ -183,7 +186,10 @@ html[data-version] .v9-tile{width:41px;height:41px;flex:none;display:grid;place-
 }
 @media (max-width:1023px){
   html[data-version] body:has(:is(input:not([type=radio],[type=checkbox],[type=range]),textarea,[contenteditable=true]):focus) :is(.v9-tabs,.lg-top-fab){visibility:hidden}
-  html[data-version] :is(input:not([type=radio],[type=checkbox]),select,textarea):focus{font-size:max(16px,1em)}
+  /* 键盘弹出前后保持阅读尺寸，长标签和公式可在容器内换行。 */
+  html[data-version][data-shell] body :is(input:not([type=radio],[type=checkbox],[type=range],[type=file]),textarea,select,[contenteditable=true]){
+    font-size:max(16px,1em);min-width:0;scroll-margin-block:16px;
+  }
   html[data-version] .v9-head .co-search.is-open{display:flex;align-items:center;position:absolute;inset:5px 46px 5px 0;width:auto;height:auto;background:var(--panel);margin:0;padding:0 11px;gap:8px;border-radius:14px;z-index:2}
   html[data-version] .v9-head .co-search.is-open input{font-size:16px}
   html[data-version] .v9-head-in:has(.is-open) :is(.v9-saved,.v9-brand){display:none}
@@ -207,7 +213,7 @@ html[data-version] .v9-tile{width:41px;height:41px;flex:none;display:grid;place-
  html[data-version] :where(.v9-tabs,.v9-menu,.v9-list,.v9-head) :is(button,a):active,html[data-version] .v9-primary:active{transform:scale(.981);opacity:.78}
 }
 @media (prefers-reduced-motion:reduce){
- html[data-version],html[data-version] *,html[data-version] *:before,html[data-version] *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+ html[data-version],html[data-version] *,html[data-version] *:before,html[data-version] *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition:none!important}
 }
 @media print{
  html[data-version][data-shell] body{padding:0!important;background:white!important}
@@ -215,7 +221,7 @@ html[data-version] .v9-tile{width:41px;height:41px;flex:none;display:grid;place-
 }
 
 /* 本周复习日历 */
-html[data-version] :is(.v9-today,.ov-wrap) .week{display:grid;grid-template-columns:repeat(7,1fr);padding:0;margin:0 0 10px;gap:0;align-items:center}
+html[data-version] :is(.v9-today,.ov-wrap) .week{display:grid;grid-template-columns:repeat(7,1fr);padding:0;margin:0 clamp(-16px,50% - 141px,0px) 10px;gap:0;align-items:center}
 html[data-version] :is(.v9-today,.ov-wrap) .week button{font:500 14px/1 var(--f-font);color:var(--strong);display:flex;min-height:62px;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:2px 0;background:transparent;border:0;box-shadow:none}
 html[data-version] :is(.v9-today,.ov-wrap) .week button small{font-size:12px;color:var(--muted)}
 html[data-version] :is(.v9-today,.ov-wrap) .week button b{display:grid;place-items:center;width:32px;height:32px;font-size:15px;border-radius:50%;background:transparent;color:inherit}
@@ -225,3 +231,11 @@ html[data-version] :is(.v9-today,.ov-wrap) .co-rest strong{font:580 15px/1.4 var
 html[data-version] :is(.v9-today,.ov-wrap) .co-rest p{font:440 13px/1.6 var(--f-font);margin:5px 0 0;color:var(--muted)}
 html[data-version] :is(.v9-today,.ov-wrap) .home-due__list{display:block;list-style:none;padding:0}
 html[data-version] :is(.v9-today,.ov-wrap) .home-due__list li:not(:first-child){border-top:1px solid var(--edge-line)}
+
+@media(max-width:1023px),(pointer:coarse){
+  html[data-version] body :is(.ms-pill,.ms-tab,.sys-quiz__qa-sum,.sys-tool-btn,.sys-video-chip){min-height:44px}
+  html[data-version][data-shell] :is(.v9-head,.v9-today,.ov-wrap,.v9-class,.shell-lecture,.lab-main,.sys-goal__actions,.sys-card) :is(textarea,select,input:not([type=radio],[type=checkbox],[type=range],[type=file])){
+    font-size:16px;max-width:100%;
+  }
+  html[data-version][data-shell] #work .field-label select,html[data-version][data-shell] .v9-today select#home-scope{font-size:16px}
+}
