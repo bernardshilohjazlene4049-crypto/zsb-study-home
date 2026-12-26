@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
@@ -59,6 +59,30 @@ test("原站 152 页和七科自习室 25 页均有绝对 canonical、模块和�
     assert.match(h, /<meta\s+name=["']zsb-status["']\s+content=["'](?:ready|staging|redirect|error)["']/i, `${name} 缺少合法 zsb-status`);
     assert.doesNotMatch((read(file).match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || "", /<[^>]+>/, `${name} title 不应含 HTML 标签`);
   }
+});
+
+test("七科自习室在不执行脚本时仍能从目录找到对应的纸笔资料", () => {
+  const studyDir = path.join(root, "study", "qike");
+  const index = path.join(studyDir, "index.html");
+  const targets = new Set();
+  for (const page of pages.filter((file) => file.startsWith(studyDir + path.sep))) {
+    for (const [, route] of read(page).matchAll(/href="(?:\.\.\/)?index\.html#(\/[^"]+)"/g)) {
+      targets.add(route);
+    }
+  }
+  const body = read(index).match(/<noscript>\s*<main id="paper-guide"[\s\S]*?<\/main>\s*<\/noscript>/)?.[0];
+  assert.ok(body, "纸笔学习目录需在关闭脚本时可访问");
+  const links = new Map();
+  for (const [, route, url] of body.matchAll(/<a id="(\/[^"]+)" href="([^"]+)"/g)) {
+    assert.ok(!links.has(route), route);
+    assert.match(url, /^(?:[^#]+\.pdf#page=[1-9]\d*|(?:开始学习|使用说明|练习素材\/index)\.html)$/);
+    const destination = path.resolve(studyDir, url.split("#")[0]);
+    assert.ok(destination.startsWith(studyDir + path.sep), url);
+    assert.ok(statSync(destination).isFile(), url);
+    links.set(route, url);
+  }
+  assert.ok(targets.size >= 34);
+  assert.deepEqual(new Set(links.keys()), targets);
 });
 
 test("重定向页与完整内容页状态正确，旧 URL 保留", () => {

@@ -315,7 +315,7 @@
     const L = (part, t) => '<span class="lab-line" data-part="' + part + '">' + esc(t) + "</span>";
     frame(root, "可视化讲解 · HTML5 文档结构",
       btns("structure", [["doctype", "声明"], ["html", "根标签"], ["head", "头部／标签栏"], ["body", "主体／主窗口"]]) +
-      '<div class="lab-two"><pre><code>' + L("doctype", "<!doctype html>") + L("html", "<html>") + L("head", "  <head>") + L("head", '    <meta charset="utf-8">') + L("head", "    <title>myweb</title>") + L("head", "  </head>") + L("body", "  <body>中国，你好！</body>") + L("html", "</html>") +
+      '<div class="lab-two"><pre tabindex="0" role="region" aria-label="HTML5 文档结构示例代码"><code>' + L("doctype", "<!doctype html>") + L("html", "<html>") + L("head", "  <head>") + L("head", '    <meta charset="utf-8">') + L("head", "    <title>myweb</title>") + L("head", "  </head>") + L("body", "  <body>中国，你好！</body>") + L("html", "</html>") +
       '</code></pre><div class="lab-sample"><div class="lab-line" data-part="head">标签栏 · myweb</div><div class="lab-line" data-part="body">主窗口 · 中国，你好！</div><p data-r="result" aria-live="polite"></p></div></div>' + srcLine(root, "structure"));
     switches(root, "structure", "head", (v) => {
       root.querySelectorAll("[data-part]").forEach((p) => p.classList.toggle("on", p.dataset.part === v));

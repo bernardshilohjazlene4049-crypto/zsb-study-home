@@ -115,6 +115,15 @@ test("自测题答案与课堂题库一致，页面不出现「待确认」类�
   assert.equal(Lab.data.ipv6.notes[2], "流标号");
 });
 
+test("HTML5 结构示例的代码区支持键盘聚焦并有可读名称", () => {
+  const script = read("assets/js/lab-viz.js");
+  const block = script.match(/M\.structure = [\s\S]*?\n  \};/)?.[0] ?? "";
+  const pre = block.match(/<pre\b[^>]*>/)?.[0] ?? "";
+  assert.match(pre, /\btabindex="0"/);
+  assert.match(pre, /\brole="region"/);
+  assert.match(pre, /\baria-label="[^"]*示例代码[^"]*"/);
+});
+
 test("知识点页插图位：有讲解图则可见且文件存在，其余保持隐藏空位", () => {
   const pages = Object.keys(originals).filter((f) => /^(wl\/ch\d|wy\/ch[12])\/s[^/]*\.html$/.test(f));
   assert.equal(pages.length, 38);
