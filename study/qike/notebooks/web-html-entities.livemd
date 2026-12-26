@@ -1,0 +1,68 @@
+# HTML 字符实体
+
+## 动手试算
+
+网页设计　/　第3章 HTML 核心标签、表格表单与 HTML5 语义　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/html/entities.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.entities)
+
+**先看哪一步**　先看段落里哪些内容会显示，再分清标记、源码字符和页面显示。
+
+**这次练什么**　原试算可练尖括号、与号的转义。嵌套问题另按 80-3 回补。
+
+要在正文中原样显示 x，转义尖括号或与号后，应在源码中写什么？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "<p>"
+solve = fn x ->
+  String.replace(String.replace(String.replace(x,"&","&amp;"),"<","&lt;"),">","&gt;")
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **A&amp;B**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "A&B"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　先处理已有的与号，再处理尖括号，避免把新生成的实体再转义一遍。这里限定为正文文本。
+
+## 原课自测 1
+
+核心判断自测：关于「HTML 字符实体」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：小于号、和号等在 HTML 中有特殊意义，要用实体写出来才能当「普通字符」显示。；注意事项：我运行或推演过示例，并发现过一个常见错误", else: "先写下判断依据，再看解析。"
+```
+
+## 回到原资料
+
+**独立完成**　收起对照列，在原材料中自己标出标签边界，说明哪些符号应当显示为文字，再打开预览核对。
+
+**卡住时**　把标签当正文时回到段落和 2.2 的嵌套关系。边界正确但符号不对，只复查实体写法与结束分号，再看原例。
+
+## 关联练习
+
+- 先修　[HTML 段落](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.paragraphs)
+- [HTML 文本格式化](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.formatting)
+- [2.2 HTML5 编写注意事项（必记）](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.s22b)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/html/entities.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.entities)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

@@ -1,0 +1,97 @@
+# 1.1 IP 地址的分类与 A/B/C 类范围
+
+## 动手试算
+
+计算机网络　/　第1章 IPv4 地址体系与分类编址　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch1/s11.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s11)
+
+**先看哪一步**　先读 1.3 的四段写法、取值范围和 32 位构成，再到 1.1 看首字节分类。
+
+**这次练什么**　1.3 的试算检查字节范围，1.1 检查历史类别。两项分开过，不用私有地址题作入门门槛。
+
+按历史有类编址的常见单播范围，根据首字节 x 判断类别。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 126
+solve = fn x ->
+  cond do x in 1..126 -> "A"; x in 128..191 -> "B"; x in 192..223 -> "C"; true -> "不在常用 A/B/C 范围" end
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **128**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 128
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　首字节 127 留作环回，不能当作普通 A 类网络使用。现代网络划分应看明确给出的前缀。
+
+## 原课自测 1
+
+IP地址共有5类，常用的有（   ）类，其余留作其他用途。
+
+- **A**　1
+- **B**　2
+- **C**　3
+- **D**　4
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "C" -> "答对了。IP 地址分 A、B、C、D、E 五类，常用的是 A、B、C 三类（第4题选 C）。判断类别只看第 1 个十进制数： A 类：1~126，网络号:主机号 = 1 字节 : 3 字节（老师写的“1:3”）"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+B类地址中用（   ）位来标识网络中的一台主机。
+
+- **A**　8
+- **B**　14
+- **C**　16
+- **D**　24
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "C" -> "答对了。B 类是“2:2”：前 16 位网络号，后 16 位主机号，所以用 16 位标识主机，选 C。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 回到原资料
+
+**独立完成**　不看分色，能先判原地址写法是否成立，再按原课口径分类。遇到给定前缀时能说清计算边界以哪个条件为准。
+
+**卡住时**　分段或取值错回 1.3，位权读不出按 73-1 补第 24 页。格式正确但边界混淆，只回 1.1 的首字节范围。
+
+## 关联练习
+
+- 先修　[1.3 IP 地址的格式与作用](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s13)
+- [IPv4地址结构、历史分类与特殊地址](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An09-ipv4-addressing)
+- [网络计算题 22 · 详解](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/media/network-solutions.pdf#page=23)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch1/s11.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s11)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

@@ -1,0 +1,70 @@
+# 对齐
+
+## 动手试算
+
+网页设计　/　第5章 CSS 盒模型、浮动定位与 Flex 弹性布局　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/align.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.align)
+
+**先看哪一步**　先判断居中的是文字还是整个块。按原练习做普通流中的定宽块居中时，先会找父容器可用宽度和块的实际占用宽度。
+
+固定宽度 240px 的普通块水平居中，父容器宽 x 像素。两侧 auto 外边距各分得多少？取 x ≥ 240。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 600
+solve = fn x ->
+  (x-240)/2
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **320**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 320
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　宽度固定后剩余空间由两侧自动外边距平分。text-align 通常调整容器内行内内容的对齐。
+
+## 原课自测 1
+
+核心判断自测：关于「对齐」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：对齐手段：文本用 text-align ；块水平居中用定宽 + margin:auto ；垂直居中可用 flex、 line-height （单行）或绝对定位。；注意事项：我运行或推演过示例，并发现过一个常见错误", else: "先写下判断依据，再看解析。"
+```
+
+## 先修 · 外边距
+
+**回看范围**　略过浮动、定位、显示方式和内边距的整节内容。只对齐文字时直接查文本对齐。原稿明确用绝对定位居中时再补定位。
+
+**独立完成**　从原图指出要移动的对象，在练习给定的宽度范围内独立核算两侧空白，并解释为什么块居中和块内文字居中要分开判断。
+
+**卡住时**　对象认错先分清文字和块。宽度算错按 84-2 查测量范围。宽度对但偏移按 85-2 查参照物，再回外边距核对两侧设置。
+
+**原练习能核对什么**　试算限定父容器不窄于定宽块，只核对水平分配。多行文字、弹性布局和垂直居中要回原页面核验。
+
+## 关联练习
+
+- 先修　[外边距](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.margin)
+- 选读　[position](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.position)
+- [CSS文本对齐、容器居中与传统align属性](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Acss-alignment-layout)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/align.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.align)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

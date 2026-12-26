@@ -1,0 +1,75 @@
+# 自动目录与域更新
+
+## 动手试算
+
+办公技能　/　对照练习　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/field)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Afield)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/office/field)
+
+文档使用 1、2、3 级标题。设置目录只显示前 x 级，列出会进入自动目录的标题。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 1
+solve = fn x ->
+  for {n,t} <- [{1,"综述"},{2,"方法"},{3,"参数"},{1,"结论"}],n<=x,do: t
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **2**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 2
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　目录基于标题样式或大纲级别。改变层级后更新整个目录，单独更新页码不能带入新标题。
+
+## 原课自测 1
+
+WPS 文字已用标题样式生成自动目录。插入一张整页图片后，所有标题文字和层级都不变。要用最小更新范围校正后面的页码，选什么？
+
+- **A**　只更新页码
+- **B**　改为手工目录
+- **C**　仅修改标题样式
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "只更新页码　目录条目没有变化，只须刷新页码。修改样式不能让目录域重新计算页码。", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+WPS 文字中新增了一个使用标题 2 样式的小节，原自动目录包含一至三级。怎样让新小节的名称和页码一起出现？
+
+- **A**　更新整个目录
+- **B**　只更新页码
+- **C**　重新设置页边距
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "更新整个目录　新增小节改变了目录项集合。只更新已有项的页码不会把新标题加入目录。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [给报告生成目录](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Aoutline)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/field)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Afield)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/office/field)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

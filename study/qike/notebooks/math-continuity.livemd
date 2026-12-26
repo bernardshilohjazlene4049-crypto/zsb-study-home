@@ -1,0 +1,111 @@
+# 连续定义
+
+## 动手试算
+
+高等数学　/　第一章 函数、极限与连续　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs1.html#point-9)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.continuity)
+
+**先看哪一步**　先分三栏写点值、极限和二者是否相等。只有求极限卡住时，才在下面两条选读中选一条。
+
+在 t ≠ 1 时 f(t) = (t²−1)/(t−1)，令 f(1) = x。判断 1 处是否连续。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 0
+solve = fn x ->
+  x == 1 + 1
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **2**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 2
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　约分后极限是 2。补上的函数值恰好等于极限才连续。
+
+## 原课自测 1
+
+若 f(x)={ (1+2x)^(1/x),，x≠ 0, a,，x=0, } 在 x=0 处连续，则 a=( ) 。
+
+- **A**　e^2
+- **B**　e^(1/2)
+- **C**　e^(-1/2)
+- **D**　e^(-2)
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "A" -> "答对了。1. 这是 1^∞ 型。令 u=2x ，则 x→ 0 时 u→ 0 ，且 1/x = 2/u ，于是 (1+2x)^(1/x)=(1+u)^(2/u)=[(1+u)^(1/u)]^2→ e^2. 2. 右极限（ x→ 0^+ ， u→ 0^+ ）和左极限（ x→ 0^- 且 x>-1/2 ，保证 1+2x>0 ）都是 e^2 。 3. 要连续，必须 a=e^2 ，选 A。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+已知 f(x)={ x^2-ax+1/x-1 ,，x≠ 1, 2,，x=1, } 则在点 x=1 处下列结论正确的是（ ）。
+
+- **A**　a=2 时， f(x) 必连续
+- **B**　a=2 时， f(x) 不连续
+- **C**　a=-1 时， f(x) 连续
+- **D**　a=1 时， f(x) 连续
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。1. 分子在 x=1 处为 1-a+1=2-a 。若 a≠ 2 ，分子不趋向 0 ，极限为无穷， f 不连续。故 C、D 都不对。 2. 若 a=2 ，则 x^2-2x+1/x-1 = (x-1)^2/x-1 =x-1 (x≠ 1), 极限为 0 ，但 f(1)=2≠ 0 ，所以 a=2 时仍不连续。A 错，B 对。 3. 若要把这一点改成连续，不仅需要 a=2 ，还要把 f(1) 改成 0 ，本题没有这个自由。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 选读 · 无穷小的比较
+
+**回看范围**　极限列对了，但拿不准乘除中的整个因子能否替换，才回无穷小的比较。先看两式在同一趋向下是否都趋零，再核比值是否趋于 1。
+
+**独立完成**　撤掉公式提示，独立判断是否需要替换，写明依据。算完极限后，回到原分段点比较函数值。
+
+**卡住时**　点值找错按 12-1 找含等号的一段。两侧没对齐按 12-2 回函数极限。和差有抵消时，退回替换前一行。
+
+**原练习能核对什么**　试算能核对某个点值下是否连续。它不检验等价替换的合法性，能直接化简时不必强套。
+
+## 选读 · 两个重要极限
+
+**回看范围**　只有碰到三角比或幂式的标准极限，且不知如何对齐内层量和系数时，才查两个重要极限里匹配的那一式。
+
+**独立完成**　遮住推导，从原式写出匹配条件，保留外部系数或指数，算完再独立比较极限和点值。
+
+**卡住时**　认不出标准形式，先圈内层量并写它趋向哪里。系数丢失按 12-3 退一行。只算极限就停，回连续的三栏。
+
+**原练习能核对什么**　试算中的分式可以直接化简。要验证重要极限这一步，应回原课连续自测中的幂式材料。
+
+## 关联练习
+
+- 先修　[函数极限](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.function_limit)
+- 选读　[无穷小的比较](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.equivalent)
+- 选读　[两个重要极限](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.important_limits)
+- [极限与可去间断](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Alimit)
+- [定义域](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.domain)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs1.html#point-9)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.continuity)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

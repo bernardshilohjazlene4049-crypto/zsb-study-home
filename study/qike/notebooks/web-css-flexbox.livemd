@@ -1,0 +1,71 @@
+# 弹性盒子
+
+## 动手试算
+
+网页设计　/　第5章 CSS 盒模型、浮动定位与 Flex 弹性布局　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/flexbox.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.flexbox)
+
+**先看哪一步**　先圈出一行的父容器和三个直接子项，画出主轴。用容器可用宽度减去项目占宽，再看空白分给了谁。
+
+宽 600px 的行里放 3 个宽 120px 的项目，固定项目尺寸。切换 justify-content 后，首项左侧空白与项目间距分别是多少？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "space-between"
+solve = fn x ->
+  (fn left -> if x=="space-between",do: [0,div(left,2)],else: [div(left,4),div(left,4)] end).(600-3*120)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **space-evenly**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "space-evenly"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　先扣掉项目本身的宽度。space-between 只分给两个内部空隙，space-evenly 连两侧一起平均分配。
+
+## 原课自测 1
+
+核心判断自测：关于「弹性盒子」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：弹性盒子：父级 display:flex ，主轴用 justify-content ，交叉轴用 align-items ；子项 flex 分配剩余空间。；注意事项：flex: 2 描述的是伸缩分量，实际尺寸还会受 flex-basis、内容最小尺寸、收缩与容器空间限制，不能简单断言它永远是 flex:1 元素的两倍。", else: "先写下判断依据，再看解析。"
+```
+
+## 选读 · 网站布局
+
+**回看范围**　算不清占宽就点“盒子模型”。做完一行，准备把导航、正文和页脚合起来时，再看“网站布局”。
+
+**独立完成**　盖住答案，在纸上列出剩余宽度和空隙数，分别还原两种对齐。回原页标出 gap 与 padding，解释哪些空间已经被占用。
+
+**卡住时**　子项认错按 83-2 只看父子层级。整行溢出按 85-1 核对外框和间距。总量对而位置错，只重数参加分配的空隙。
+
+**原练习能核对什么**　试算固定项目尺寸，没有另列固定间距。原演示另有 gap 和内边距，要先核定可分配的空间。
+
+## 关联练习
+
+- 选读　[网站布局](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.layout)
+- [盒子模型](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.box)
+- [Flexbox 主轴与对齐](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aflex)
+- [CSS文本对齐、容器居中与传统align属性](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Acss-alignment-layout)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/flexbox.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.flexbox)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

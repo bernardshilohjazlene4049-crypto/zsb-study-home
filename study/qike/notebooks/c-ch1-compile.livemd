@@ -1,0 +1,86 @@
+# 1.3 程序从编辑到运行的完整过程（.c → .obj → .exe）
+
+## 动手试算
+
+C 语言　/　第一章 程序设计与 C 语言基础　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-3)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch1.compile)
+
+按典型 C 构建流程，完成第 x 步后得到的产物是什么？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 2
+solve = fn x ->
+  Enum.at(["预处理源文件","汇编代码","目标文件","可执行文件"],x-1)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **4**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 4
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　按预处理、编译、汇编、链接排顺序。单个目标文件可能仍引用其他文件中的符号。
+
+## 原课自测 1
+
+一个 C 语言程序从编写到最终运行的正确步骤顺序是（ ）。
+
+- **A**　编辑 → 链接 → 编译 → 执行
+- **B**　编译 → 编辑 → 链接 → 执行
+- **C**　编辑 → 编译 → 链接 → 执行
+- **D**　编辑 → 编译 → 执行 → 链接
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "C" -> "答对了。【第一眼判断】先写代码(.c)，再译成目标(.obj)，再链成可执行(.exe)，最后跑起来。 第1步编辑产生 .c；第2步编译把 .c 转为 .obj；第3步链接合并所有 .obj 与库成 .exe；第4步执行 .exe。 【通用方法】记口诀：编(辑) → 编(译) → 链(接) → 执(行)，后缀 .c → .obj → .exe。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+某 C 语言项目包含 3 个源程序文件（.c），经过编译和链接后，正常情况下会生成（ ）个目标文件（.obj）和（ ）个可执行文件（.exe）。
+
+- **A**　1 个 .obj，1 个 .exe
+- **B**　3 个 .obj，1 个 .exe
+- **C**　3 个 .obj，3 个 .exe
+- **D**　1 个 .obj，3 个 .exe
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】紧扣讲义表格右侧：“一个 .c 产生一个 .obj；整个项目生成一个 .exe”。 编译是针对每个 .c 源文件独立进行的，3 个 .c 生成 3 个 .obj。 链接把项目中所有 .obj 和库合并为一个可执行文件，因此整个项目生成 1 个 .exe。 【通用方法】一对一编译（.c → .obj），多合一链接（多个 .obj → 1 个 .exe）。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 关联练习
+
+- [1.2 C 程序结构、注释规则与《C 语言常识》7 条必背](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch1.structure)
+- [1.1 程序、计算机语言发展与 C 语言概述](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch1.intro)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-3)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch1.compile)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

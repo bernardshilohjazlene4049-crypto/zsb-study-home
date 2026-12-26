@@ -1,0 +1,69 @@
+# 3.7 求网络号、子网号、主机号与子网地址（典型习题）
+
+## 动手试算
+
+计算机网络　/　第3章 子网划分（定长 / VLSM）与规划实战　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch3/s37.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s37)
+
+原 /24 细分为 /27，给出末字节 x。子网号从 0 开始，输出子网号和主机号。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 70
+solve = fn x ->
+  [div(x,32),rem(x,32)]
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **155**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 155
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　末字节高三位对应子网号，低五位对应主机号。整除和取余正好把两段拆开。
+
+## 原课自测 1
+
+怎样由掩码得到主机号位数？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "IPv4 地址固定总长度为 32 位 ，所以只要确定了 网络号位数 和 主机号位数 ，中间夹着的一定是 子网号位数 （ 32 − 主 机 号 位 数 − 网 络 号 位 数 ）。；子网掩码的设计规则是用连续的 1 覆盖网络号与子网号，用连续的 0 覆盖主机号；因此末尾连续 0 的位数严格等于主机号位数。", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+25 的二进制拆成子网号和主机号各是多少？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "第 4 字节 25 = 0001 1001：前 4 位 0001 是子网号，后 4 位 1001 是主机号。；前两问：IP 地址由网络号和主机号组成，分 A、B、C、D、E 五类（老师手写答案）。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- 先修　[3.1 把地址块等分成若干子网](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s31)
+- [网络计算题 11 · 详解](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/media/network-solutions.pdf#page=12)　[一题一页版](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/media/network-practice.pdf#page=11)
+- [网络计算题 21 · 详解](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/media/network-solutions.pdf#page=22)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch3/s37.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s37)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

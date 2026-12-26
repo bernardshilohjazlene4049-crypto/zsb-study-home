@@ -1,0 +1,81 @@
+# 3.2 按主机数不等长分配地址块
+
+## 动手试算
+
+计算机网络　/　第3章 子网划分（定长 / VLSM）与规划实战　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch3/s32.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s32)
+
+**先看哪一步**　先用原等分图走一刀，指出新前缀、每块地址数和下一块的合法起点。三者能互相核对，再换成不同大小的块。
+
+用 VLSM 为 x 台主机分配最小普通子网，要求预留网络地址和广播地址。返回前缀。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 30
+solve = fn x ->
+  32-Enum.find(2..30,fn h -> Integer.pow(2,h)-2>=x end)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **31**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 31
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　从最少主机位开始找满足容量的块。31 台主机加上两个保留地址已经超过 32，需要下一档。
+
+## 原课自测 1
+
+/23 一共多少个地址？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "思路：/23 共有 2^(32−23) = 512 个地址。把每个局域网需要的地址数（老师在图上把主机数各加 1：LAN2 92、LAN3 151、LAN4 4、LAN5 16，LAN1 标 3）从大到小分配，每次把剩余的块对半切：；为什么要从大到小分配？因为 CIDR 要求一个大小为 2 ^ m 的地址块，其起始地址的后 m 位必须全为 0（即块起点必须是 2 ^ m 的整数倍）。如果先在开头切走一个小块（如从 .0 切走 8 个地址），后面的大块（如 64 个地址）就没法从 .8 开始，只能跳过 .8~.63 造成大量地址空洞浪费；从大到小切则天然步", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+第 24 位、第 25 位取 0/1 分别代表哪一块？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "第 24 位取 0 → 前一半 256 个；第 24 位取 1 → 后一半 256 个，再按第 25 位切成两个 128 个……", else: "先写下判断依据，再看解析。"
+```
+
+## 先修 · 3.1 把地址块等分成若干子网
+
+**回看范围**　只需会在原 3.1 图上读懂一次等分，区分地址总数和可用主机数。掌握后可直接进入 3.2，不必做完整组等分题。
+
+**独立完成**　先独立算原试算的最小普通子网，再遮住老师的标注复核原图。逐块检查容量、起点对齐、没有越界、彼此不重叠。
+
+**卡住时**　容量不够先查网络地址和广播地址。块长对但起点错，按 74-1 回 3.1 画一刀。整个范围越界，再按 73-3 看母块两端。
+
+**原练习能核对什么**　试算只求容纳主机的最小普通子网。讲义整图允许留有余量，不能只看是否与最小前缀相同。
+
+## 关联练习
+
+- 先修　[3.1 把地址块等分成若干子网](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s31)
+- [定长子网划分、VLSM与点对点网络](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An09-vlsm-point-to-point)
+- [网络计算题 3 · 详解](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/media/network-solutions.pdf#page=4)　[一题一页版](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/media/network-practice.pdf#page=3)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch3/s32.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s32)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

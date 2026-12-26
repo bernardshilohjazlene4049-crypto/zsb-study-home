@@ -1,0 +1,75 @@
+# E-R 图与关系设计
+
+## 动手试算
+
+数据库　/　对照练习　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/model)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Amodel)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/database/model)
+
+学生与课程之间的联系为 x。按常见关系模型，关联信息应存在哪里？假定一对多指每个学生仅属一个班级、一个班级有多名学生。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "多对多选课"
+solve = fn x ->
+  if x=="多对多选课",do: "建立选课关联表",else: "在学生表保存班级外键"
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **一对多分班**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "一对多分班"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　多对多可拆成两个一对多。对于分班，把表示“一”的班级主键作为外键放到“多”的学生表。
+
+## 原课自测 1
+
+一个班可以有多名学生，每名学生只属一个班。由班级到学生是哪种联系？
+
+- **A**　一对多
+- **B**　多对多
+- **C**　一对一
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "一对多　班级一端能对应多名学生，一个学生只对应一个班。可以把班号作为外键放入学生表。", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+每名学生可选多门课，每门课有多名学生。每人每课只有一个成绩，应将成绩放在哪里？
+
+- **A**　选课表，按学号和课程号确定
+- **B**　学生表，每人一行
+- **C**　课程表，每课一行
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "选课表，按学号和课程号确定　同一学生在不同课程上的成绩可能不同。成绩依赖学生和课程的组合，单独一端无法确定它。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [范式与函数依赖](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Anormal)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/model)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Amodel)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/database/model)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

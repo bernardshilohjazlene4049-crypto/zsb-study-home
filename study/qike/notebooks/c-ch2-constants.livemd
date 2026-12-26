@@ -1,0 +1,85 @@
+# 2.2 五类常量全解析（整型/实型/字符/字符串/符号常量）
+
+## 动手试算
+
+C 语言　/　第二章 标识符、常量、变量与数据类型　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-5)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch2.constants)
+
+在 C 整数字面量中，0 开头可表示八进制。求 x 代表的十进制值，限十进制和合法八进制。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "012"
+solve = fn x ->
+  String.to_integer(x,if(String.starts_with?(x,"0"),do: 8,else: 10))
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **12**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "12"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　012 表示 1×8+2，12 表示 1×10+2。八进制位不能写 8 或 9。
+
+## 原课自测 1
+
+下列选项中，全部属于合法 C 语言常量的是（ ）。
+
+- **A**　018、1.2e3、'\\n'
+- **B**　0x1a、3.5e-2、'\\101'
+- **C**　012、e5、"abc"
+- **D**　0x2g、1e2.5、'ab'
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】按八进制(0~7)、十六进制(0~9/a~f)、指数(e前有数/e后整数)、单引号单字符逐一排除。 A 错：018 以 0 开头是八进制，但出现了非法数字 8。 B 对：0x1a 是合法十六进制，3.5e-2 符合指数规则，'\\101' 是合法八进制转义字符（即 'A'）。 C 错：e5 缺少 e 前面的数字。 D 错：0x2g 含非法字母 g，1e2.5 指数带小数，'ab' 单引号内有两个字符。 【通用方法】八进制禁 8/9，十六进制禁 g~z，指数 e 前有数 e 后整。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+字符串常量 "A\\n\\101\\x42\\\\" 的有效长度（可见字符个数）和在内存中占用的字节数分别是（ ）。
+
+- **A**　5 和 6
+- **B**　11 和 12
+- **C**　5 和 5
+- **D**　6 和 7
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "A" -> "答对了。【第一眼判断】把每个转义字符合并数作 1 个字符，内存字节数最后加 1 个隐藏的 '\\0'。 拆解字符：① 'A'；② '\\n'（换行转义）；③ '\\101'（3位八进制转义）；④ '\\x42'（2位十六进制转义）；⑤ '\\\\'（反斜杠转义）。共 5 个有效字符。 双引号字符串末尾自动隐藏一个 '\\0'，故占内存 5 + 1 = 6 字节。 【通用方法】数字符串：一个转义整体算 1 格；算内存字节一定再 +1（算上 \\0）。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 关联练习
+
+- [2.1 标识符命名规则、32 个关键字与常量/变量概念](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch2.identifier)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-5)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch2.constants)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

@@ -1,0 +1,58 @@
+# 表格边框、分隔线与历史属性
+
+## 动手试算
+
+网页设计　/　网页制作课堂复习　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/notes/web-review.html#html-table-borders)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Ahtml-table-borders)
+
+一个 4 行 3 列的规则表格，只按 x 指定的方向画内部整条分隔线，共画几条？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "行"
+solve = fn x ->
+  if x=="行",do: 4-1,else: 3-1
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **列**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "列"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　相邻行或相邻列之间才有内部分隔。四周边框另算，现代页面应使用 CSS 控制边框。
+
+## 原课自测 1
+
+某表格需要在每个单元格周围显示细边框，并使相邻边框合并为单条线。现代CSS应该重点使用哪些属性？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "使用border设置表格单元格边框，使用border-collapse:collapse使相邻边框合并。应将这些规则放在CSS中，而不是依赖旧式frame或rules属性。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [HTML表格结构、标题与单元格](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Ahtml-table-structure)
+- [表格样式](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.table)
+- [边框](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.border)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/notes/web-review.html#html-table-borders)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Ahtml-table-borders)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

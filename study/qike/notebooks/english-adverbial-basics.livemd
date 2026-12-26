@@ -1,0 +1,72 @@
+# 状语从句
+
+## 动手试算
+
+英语　/　第二板块 三大从句核心体系　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/yy/yy5.html#topic-6)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.adverbial.basics)
+
+**先看哪一步**　先用 6-1 划开主句和从句，圈出各自的完整谓语。能说清从句给主句补了什么条件、时间或原因，就直接学相应小节。
+
+填空 “If \_\_\_ rain tomorrow, we will stay home.” 将 x 放入主语位置，选用 bring 或 brings。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "the storm"
+solve = fn x ->
+  "If " <> x <> (if x=="the storm",do: " brings",else: " bring") <> " rain tomorrow, we will stay home."
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **the clouds**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "the clouds"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　表示可能发生的将来条件时，if 从句用一般现在时。主语 the storm 搭配 brings，复数 the clouds 搭配 bring。
+
+## 原课自测 1
+
+We won't start the meeting \_\_\_\_\_\_ the manager arrives.
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "start 是瞬间动词，与 won't 构成 not...until（直到经理到达才开始会议），且从句 arrivals 用一般现在时表将来，填 until。", else: "先写下判断依据，再看解析。"
+```
+
+## 选读 · 修饰名词还是补充情境
+
+**回看范围**　遇到 when 或 where，拿不准是在修饰前面的名词，还是说明动作发生的时间或地点，回 4-1 和 4-3。若整段是在作主语或宾语，再查 5-1。
+
+**独立完成**　换回白本中已有的未标记句子，自行分开主从句，指出从句作用到哪里，再说出连接词和时态的依据。不能只报从句名称。
+
+**卡住时**　分句切错按 27-1 找完整谓语。主干丢失按 27-2 放回必要成分。修饰对象错按 27-3 查所指。若关系已对、时态错，留在 6-7 核对条件从句。
+
+**原练习能核对什么**　原试算给定了 if，主要核对主语变化后的动词形式。它不能检查学生会不会辨别从句作用，仍要看原句解释。
+
+## 关联练习
+
+- 选读　[定语从句](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.attributive.basics)
+- 选读　[名词性从句](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.noun.basics)
+- [英语从句中的关系词](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aclause)
+- [五专题系统讲义](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.yy5.guide)
+- [通知中的时间表达](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Anotice)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/yy/yy5.html#topic-6)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.adverbial.basics)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

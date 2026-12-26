@@ -1,0 +1,80 @@
+# 直角坐标系下二重积分的计算
+
+## 动手试算
+
+高等数学　/　第五章 多元函数微分学与二重积分　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs45.html#point-47)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.p47)
+
+**先看哪一步**　先画题目指定区域，画一条穿过它的切片。边界不清看第一条，知道边界却不会分块看第二条。
+
+在矩形 0 ≤ u ≤ x、0 ≤ v ≤ 2 上，对 u+v 做二重积分。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 1
+solve = fn x ->
+  x*x+2*x
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **3**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 3
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　先沿 v 积分得到 2u+2，再从 0 到 x 积分。也可以用矩形面积乘一次函数在中心点的值验算。
+
+## 原课自测 1
+
+D:-1≤ x≤1, x 2 ≤ y≤1 。 ∫ -1 1 ∫ x 2 1 (x 2 +y) dy dx= 16/15 。
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "答案：16/15", else: "先写下判断依据，再看解析。"
+```
+
+## 选读 · 二元函数求定义域（补充）
+
+**回看范围**　只有根式、对数、分母等限制影响边界，且不知条件如何画出时，才回定义域。切片方向错，留在本节。
+
+**独立完成**　不用示意图，从原边界画出区域，写出次序和内外限。再根据写出的限反画一遍，对照起止边界。
+
+**卡住时**　内外限颠倒查 21-1。分不清哪边可取才回定义域。反画漏一段查 21-2，再判断是否需要分块。
+
+**原练习能核对什么**　试算用已给边界的矩形。非矩形的上下限要回原课曲线围成的区域，独立画图列式。
+
+## 选读 · 二重积分的性质
+
+**回看范围**　切片移动时边界换了表达式，且不明白为什么能分开再相加，回二重积分的区域可加性。用对称性前同时核区域与被积函数。
+
+**独立完成**　按原条件选择次序。需分块时分别写限、核各块内部不重叠且合起来不漏，再逐层算。可直接算时说明原因。
+
+**卡住时**　漏块查 21-2。限已列对但积分算错查 21-3 回定积分。只是看不清边界，先回切片，暂不学全部性质。
+
+**原练习能核对什么**　现有矩形试算能核算值，不能验证如何分块。无分块要求的原题无需额外拆分。
+
+## 关联练习
+
+- 选读　[二元函数求定义域（补充）](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.p39)
+- 选读　[二重积分的性质](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.p46)
+- [交换积分次序](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.p48)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs45.html#point-47)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.p47)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

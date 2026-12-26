@@ -1,0 +1,50 @@
+# 创建及格名单视图
+
+## 动手试算
+
+数据库　/　实操与变式　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/view)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Aview)
+
+用同一份成绩 \[58,60,81\] 演示及格视图和补考视图。x 指定查看哪一组。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "及格"
+solve = fn x ->
+  Enum.filter([58,60,81],fn n -> if x=="及格",do: n>=60,else: n<60 end)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **补考**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "补考"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　边界 60 属于及格组。两个筛选条件互补，基础表内容不因切换视图而改变。
+
+## 在原站完成操作
+
+[练习「创建及格名单视图」及变式「创建补考名单视图」](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/view)。实际操作和判分保留在学习站。
+
+## 关联练习
+
+- [视图、存储过程与触发器](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aobjects)
+- [视图中哪些列能更新](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aviewedit)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/view)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Aview)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

@@ -1,0 +1,82 @@
+# 五专题系统讲义
+
+## 动手试算
+
+英语　/　第三板块 句法一致、特殊句型与综合串讲　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/yy/yy5.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.yy5.guide)
+
+**先看哪一步**　先用讲义里的步骤拆句。主语与谓语配不准时查一致，分不清修饰谁时查定语从句。两节都可按需查。
+
+对比两个从句的位置。x 表示从句修饰一个名词还是充当谓语后的宾语。判断从句类别。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "the book that I bought"
+solve = fn x ->
+  Map.fetch!(%{"the book that I bought" => "定语从句","I know that he came" => "宾语从句"},x)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **I know that he came**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "I know that he came"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　第一句中的 that 指代 book，在 bought 后补宾语。第二句中 he came 结构完整，整体作 know 的宾语。
+
+## 原课自测 1
+
+对比：① The news that he told me is true. ② The news that our team won is true.
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "① told 缺直接宾语，that 作宾语，是定语从句；② our team won 句意结构完全完整，that 不作成分，是同位语从句。", else: "先写下判断依据，再看解析。"
+```
+
+## 选读 · 主谓一致
+
+**回看范围**　先用讲义开头的步骤找谓语并划主干。只在需要判定动词形式或主语被长修饰隔开时回补一致。
+
+**独立完成**　不依赖标色，能说明每个谓语对应哪个主语，并在原题需要时解释人称和数的选择。
+
+**卡住时**　谓语漏找按 26-1 回基本句型。找对谓语却被邻近名词干扰，按 26-2 回一致。别重学整个总纲。
+
+**原练习能核对什么**　总纲试算辨从句作用，不判断主谓词形。需要另用白本原句和一致专题复核。
+
+## 选读 · 定语从句
+
+**回看范围**　先判断从句在大句中起什么作用。发现它紧跟名词且需判断修饰关系时，再回定语从句。
+
+**独立完成**　撤去拆句标记，独立指出原从句修饰谁或承担什么句子成分，再对照原意说明依据。
+
+**卡住时**　主句残缺按 27-2 补基本句型。修饰对象错按 27-3 回定语从句。若整段作宾语，再对照名词性从句。
+
+**原练习能核对什么**　总纲试算能区分一部分从句用途，关系词选择和长句复原则要回原材料。
+
+## 关联练习
+
+- 选读　[主谓一致](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.agreement.basics)
+- 选读　[定语从句](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.attributive.basics)
+- [名词性从句](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.noun.basics)
+- [状语从句](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.adverbial.basics)
+- [特殊句型](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.special.basics)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/yy/yy5.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.yy5.guide)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

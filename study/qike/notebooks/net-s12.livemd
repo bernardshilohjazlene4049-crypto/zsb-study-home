@@ -1,0 +1,90 @@
+# 1.2 私有地址与点分十进制
+
+## 动手试算
+
+计算机网络　/　第1章 IPv4 地址体系与分类编址　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch1/s12.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s12)
+
+**先看哪一步**　先把 IPv4 地址按点拆成四段。遇到 172 开头，单独框出第二段，和 16 到 31 的闭区间比较。
+
+在 172.x.5.10 中修改第二个字节。地址是否位于 172.16.0.0/12 的私有范围？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 15
+solve = fn x ->
+  x in 16..31
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **31**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 31
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　第二字节取 16 至 31，包括两端。不要把整个 172 开头的地址都当成私有地址。
+
+## 原课自测 1
+
+IP地址是一个32位的二进制数，它通常采用点分（   ）。
+
+- **A**　二进制数表示
+- **B**　八进制数表示
+- **C**　十进制数表示
+- **D**　十六进制数
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "C" -> "答对了。私有地址三段（老师手写）：A 类 10 开头；B 类 172.16~172.31；C 类 192.168 开头。 第7题：10.33.42.255 ✔；172.15 不在 16~31 ✘；172.32 不在 16~31 ✘；192.168.7.255 ✔。（原图 D、E 两个选项印的都是 192.168.7.255，照原文保留。）"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+三段私有地址分别是什么？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "私有地址三段（老师手写）：A 类 10 开头；B 类 172.16~172.31；C 类 192.168 开头。 第7题：10.33.42.255 ✔；172.15 不在 16~31 ✘；172.32 不在 16~31 ✘；192.168.7.255 ✔。（原图 D、E 两个选项印的都是 192.168.7.255，照原文保留。） 第8题：IP 地址是 32 位二进制，通常用点分十进制表示，选 C。 8 位二进制最小值是 00000000（ 0 ），最大值是 11111111（ 2 ^ 8 − 1 = 255 ），所以每一段只能落在 0–255 之间。一", else: "先写下判断依据，再看解析。"
+```
+
+## 选读 · 1.1 IP 地址的分类与 A/B/C 类范围
+
+**回看范围**　四段分不清就点“1.3 IP 地址的格式与作用”。只有原题明确问 A、B、C 类或分类地址的默认边界，才补 1.1。
+
+**独立完成**　不用提示，重新判断原试算的两个输入，并在原图逐项圈出决定结果的那一段。说明下界和上界是否计入。
+
+**卡住时**　看错字节就回 1.3。边界错按 73-3 重标两端。只有需要把前缀还原成二进制时，再按 73-1 补位权。
+
+**原练习能核对什么**　试算只覆盖 172 这一段。10 和 192.168 开头的私有范围还需对照讲义。原转录中重复的选项不作区分依据。
+
+## 关联练习
+
+- 选读　[1.1 IP 地址的分类与 A/B/C 类范围](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s11)
+- [1.3 IP 地址的格式与作用](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s13)
+- [IPv4地址结构、历史分类与特殊地址](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An09-ipv4-addressing)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch1/s12.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s12)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

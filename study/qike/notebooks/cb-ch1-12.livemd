@@ -1,0 +1,69 @@
+# 1.2 计算机的特点、分类与应用
+
+## 动手试算
+
+计算机基础　/　第一模块 计算机系统与硬件基础　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/jsj/jsj1.html#mind-1.2)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/cb.ch1.12)
+
+**先看哪一步**　先区分材料描述的是工作特点、设备类别还是应用场景。只有问发展阶段或器件变化时才查历史。
+
+一台设备每秒可完成 200 万次给定操作。按恒定吞吐量估算，x 秒能做多少万次？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 3
+solve = fn x ->
+  200*x
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **12**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 12
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　计算量等于速率乘时间。这里保留“万次”作为单位，不把操作次数和时钟频率混在一起。
+
+## 原课自测 1
+
+第一章核心填空回忆：「1.2 计算机的特点、分类与应用」中最关键的术语与结论有哪些？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心考点词：自动工作、运算速度快、计算精度高、逻辑判断能力强、存储容量大、可靠性高、通用性强、数字计算机、模拟计算机、数模混合计算机、通用计算机、专用计算机　− 一、特点 （ 自动工作 ）", else: "先写下判断依据，再看解析。"
+```
+
+## 选读 · 1.1 诞生与发展
+
+**回看范围**　先区分材料描述的是工作特点、设备类别还是应用场景。只有问发展阶段或器件变化时才查历史。
+
+**独立完成**　盖住栏目名称，能用原文依据说明判断属于哪一类，并指出哪些词只是背景。
+
+**卡住时**　把特点当用途回 1.2 看分类依据。遇到代际器件再查 1.1。只有数量换算错时单独核对单位。
+
+**原练习能核对什么**　当前试算只涉及处理量，不能验证设备分类和应用判断。
+
+## 关联练习
+
+- 选读　[1.1 计算机的诞生与发展](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/cb.ch1.11)
+- [Windows 快捷方式与源文件](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Asystem)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/jsj/jsj1.html#mind-1.2)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/cb.ch1.12)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

@@ -1,0 +1,98 @@
+# 无穷小的比较
+
+## 动手试算
+
+高等数学　/　第一章 函数、极限与连续　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs1.html#point-6)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.equivalent)
+
+**先看哪一步**　先确认在同一趋向下两式都趋于零，再写比值，依据比值的极限判断关系。
+
+用弧度计算 (1−cos x)/(x²/2)，保留六位小数。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 0.1
+solve = fn x ->
+  Float.round(2*(1-:math.cos(x))/(x*x),6)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **0.01**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 0.01
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　利用 1−cos x = 2sin²(x/2)，比值趋于 1。等价替换要小心处理相减的项。
+
+## 原课自测 1
+
+当 x→0 时，(1-cos x)ln(1+x²) 是比 x·sin xⁿ 高阶的无穷小，而 x·sin xⁿ 是比 e^{x²} - 1 高阶的无穷小，则正整数 n 等于（ ）。
+
+- **A**　1
+- **B**　2
+- **C**　3
+- **D**　4
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】三个无穷小都化成 xᵏ，比较阶数。 (1-cos x)ln(1+x²) ~ ( x²/2 )·x² = x⁴/2，4 阶。 x·sin xⁿ ~ x·xⁿ = x^{n+1}，n+1 阶。 e^{x²}-1 ~ x²，2 阶。 “前者比后者高阶”= 前者阶数大：4 > n+1 > 2 ⇒ 1 < n < 3 ⇒ n = 2。 【通用方法】阶数比较 → 等价成 xᵏ 列不等式。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+当 x→∞ 时， 1/(ax²+bx+c) 和 1/(x+1) 是等价无穷小，则 a, b, c 为（ ）。
+
+- **A**　a=0, b=1, c=1
+- **B**　a=0, b=1, c 为任意常数
+- **C**　a=0, b, c 为任意常数
+- **D**　a, b, c 均为任意常数
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】等价 ⇔ 比值极限 = 1。 比值 = (x+1)/(ax²+bx+c) ，x→∞ 抓大头。 若 a≠0，分母 2 次 > 分子 1 次，极限 0，不行 ⇒ a=0。 a=0 时比值 = (x+1)/(bx+c) → 1/b，令 1/b=1 ⇒ b=1。 c 不影响最高次，任意。 【通用方法】等价 ⇒ 比值极限为 1 ⇒ 抓大头比较系数。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 选读 · 两个重要极限
+
+**回看范围**　比值列对后，若卡在标准式的变形或适用条件，才回两个重要极限。还没看出两式趋零，先补无穷小。
+
+**独立完成**　独立列比、说明所用极限的条件并写出关系。检查比较顺序，尤其留意高阶与低阶的方向。
+
+**卡住时**　谁除谁写反，先重标比较对象。比值变形卡住按 12-3 查分式。见到和差时保留整体，避免逐项替换造成抵消。
+
+**原练习能核对什么**　试算只观察一组比值接近多少。不同阶的判断和所用依据需回原讲义完成。
+
+## 关联练习
+
+- 先修　[无穷小与无穷大](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.infinitesimal)
+- 选读　[两个重要极限](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.important_limits)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs1.html#point-6)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.equivalent)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

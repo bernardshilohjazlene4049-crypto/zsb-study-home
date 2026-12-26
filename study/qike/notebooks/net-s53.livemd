@@ -1,0 +1,80 @@
+# 5.3 IPv6 基本首部字段
+
+## 动手试算
+
+计算机网络　/　第5章 IPv6 下一代网际协议与基本首部　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch5/s53.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s53)
+
+**先看哪一步**　先在原图画出 40 字节基本首部的右边界。指出字段写在哪里、描述哪一段、下一段从哪里开始。
+
+路由器收到跳数限制为 x 的普通 IPv6 转发包，经过该路由器后怎样处理？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 2
+solve = fn x ->
+  if x<=1, do: "丢弃", else: "转发，剩余 "<>Integer.to_string(x-1)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **1**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 1
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　每过一个转发节点，Hop Limit 减 1。结果为 0 时停止转发，避免在路径上无限循环。
+
+## 原课自测 1
+
+IPv6 基本首部多少字节？包含哪几个字段？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "IPv6 基本首部固定 40 字节，共 8 个字段：", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+跳数限制表示什么？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "第 2 行（32 位）：有效载荷长度（16 位）、下一个首部（8 位）、跳数限制（8 位，老师注“最多经过路由器的个数”）", else: "先写下判断依据，再看解析。"
+```
+
+## 先修 · 5.2 IPv6 数据报的组成
+
+**回看范围**　只补 5.2 的基本首部与有效载荷分界，以及扩展首部属于哪一段。无需先回到 5.1 背全部特点。
+
+**独立完成**　遮住字段名回填原图，说明长度从哪儿数、下一个首部可能指向什么。再按原两次输入判断转发或丢弃，并说明原因。
+
+**卡住时**　范围错回 5.2 重画 40 字节分界。下一首部指错，沿扩展首部逐段追踪。只在转发时出错，留在 5.3 按 71-1 标明这一跳。
+
+**原练习能核对什么**　试算只检查跳数限制。另七个字段要回首部图核对，下一个首部既可能指向扩展首部，也可能直接指向上层协议。
+
+## 关联练习
+
+- 先修　[5.2 IPv6 数据报的组成](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s52)
+- [IPv6地址、基本首部与转发特点](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An10-ipv6-header-addresses)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch5/s53.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s53)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

@@ -1,0 +1,70 @@
+# 6.1 把连续的 C 类网络聚合成一个 CIDR 地址块
+
+## 动手试算
+
+计算机网络　/　第6章 路由聚合（CIDR 超网汇总）　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch6/s61.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s61)
+
+从边界对齐的连续 /24 网络中聚合出一条路由。网络数为 2 的 x 次方，汇总前缀是多少？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 3
+solve = fn x ->
+  24-x
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **4**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 4
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　连续与边界对齐缺一不可。16 个 /24 恰好对齐时，公共前缀可缩短 4 位。
+
+## 原课自测 1
+
+16 个 C 类网络聚合后是什么？掩码是多少？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "16 个连续的 C 类网络 192.24.0.0/24 ~ 192.24.15.0/24（图上写成 192.24.0 ~ 192.24.15，是只写前三个字节的简写）。聚合前掩码 255.255.255.0，路由表要 16 条。；看第 3 字节 0~15 的二进制：0 = 00000000，1 = 00000001，……，15 = 00001111。前 4 位全是 0000，只有后 4 位在变。所以 16 个网络的共同前缀 = 8 + 8 + 4 = 20 位，聚合为 192.24.0.0/20，掩码 255.255.240.0（第 3 字节 11110", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+共同前缀 20 位是怎么数出来的？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "看第 3 字节 0~15 的二进制：0 = 00000000，1 = 00000001，……，15 = 00001111。前 4 位全是 0000，只有后 4 位在变。所以 16 个网络的共同前缀 = 8 + 8 + 4 = 20 位，聚合为 192.24.0.0/20，掩码 255.255.240.0（第 3 字节 11110000 = 240），路由表只要 1 条。；2. 前 4 位都是 0000，后 4 位变化 → 共同前缀 8 + 8 + 4 = 20 位；", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- 先修　[2.7 已知 CIDR 地址求网络掩码、网络地址、广播地址和可用 IP 数](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s27)
+- [路由聚合与最长前缀匹配](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An09-route-aggregation-match)
+- [网络计算题 6 · 详解](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/media/network-solutions.pdf#page=7)　[一题一页版](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/media/network-practice.pdf#page=6)
+- [网络计算题 24 · 详解](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/media/network-solutions.pdf#page=25)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch6/s61.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s61)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

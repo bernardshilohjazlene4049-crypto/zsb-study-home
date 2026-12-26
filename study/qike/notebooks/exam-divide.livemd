@@ -1,0 +1,81 @@
+# 类型转换与整除
+
+## 动手试算
+
+C 语言　/　对照练习　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/divide)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Adivide)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/c_language/divide)
+
+模拟 C 程序先做整数除法再转浮点，以及先转浮点再除以 2。比较 x 的两种结果。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 7
+solve = fn x ->
+  [div(x,2)*1.0,x/2]
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **8**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 8
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　强制转换发生的位置决定小数部分能否保留。偶数样例不一定能暴露整数截断问题。
+
+## 原课自测 1
+
+int a=7, b=2;  
+printf("%.1f", (double)(a/b));  
+输出什么？
+
+- **A**　3.0
+- **B**　3.5
+- **C**　4.0
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "3.0　先算 7/2，两边都是 int，得到 3。再转成 double 并保留一位小数。", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+int a=7, b=2;  
+printf("%.1f", (double)a/b);  
+输出什么？
+
+- **A**　3.5
+- **B**　3.0
+- **C**　4.0
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "3.5　这次先转换 a，除法按浮点数规则计算，7.0/2 得 3.5。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [3.2 算数、关系、逻辑运算符与“高归入法”短路求值](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch3.arith_logic)
+- [2.3 变量与三大基本数据类型（整型 / char / 浮点型）](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch2.datatypes)
+- [10.1 跨章读程序与综合图题实战（运算 / 循环 / 函数 / 指针）](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.demo_page)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/divide)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Adivide)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/c_language/divide)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

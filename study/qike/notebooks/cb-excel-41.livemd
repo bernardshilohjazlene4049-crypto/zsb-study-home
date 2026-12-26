@@ -1,0 +1,58 @@
+# 4.1 基础知识
+
+## 动手试算
+
+计算机基础　/　第二模块 Excel 电子表格核心操作（26 题精讲）　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/jsj/excel-notes.html#n41)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/cb.excel.41)　·　[课程资料](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/jsj/index.html#video-4-1)
+
+Excel 中的列按 A 到 Z、AA 到 AZ 的顺序排列。给出第 x 列的标记，先试 1 至 52。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 26
+solve = fn x ->
+  (if x > 26, do: "A", else: "") <> <<65+rem(x-1,26)>>
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **27**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 27
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　首列从 1 计数。Z 是第 26 列，跨过去后先增加高位 A，再从低位 A 开始。
+
+## 原课自测 1
+
+Excel 概念辨析：在 4.1 基础知识 中，最核心的必记规则有哪些？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "功能 ：电子表格 / 计算 / 数据处理 / 统计分析；名称框 ：显示活动单元格、定位、命名区域；编辑栏 ：× 取消(Esc) √ 输入 fx 插入函数", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [数据导入与前导零](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aimport)
+- [4.2 基本操作](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/cb.excel.42)
+- [4.3 数据美化](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/cb.excel.43)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/jsj/excel-notes.html#n41)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/cb.excel.41)　·　[课程资料](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/jsj/index.html#video-4-1)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

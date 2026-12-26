@@ -1,0 +1,85 @@
+# 1.2 C 程序结构、注释规则与《C 语言常识》7 条必背
+
+## 动手试算
+
+C 语言　/　第一章 程序设计与 C 语言基础　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-2)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch1.structure)
+
+判断下面的注释能否覆盖换行后的语句。x 是注释开头，假设没有续行且块注释尚未闭合。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "//"
+solve = fn x ->
+  x=="/*"
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **/\***。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "/*"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　行注释通常止于当前行，而块注释可跨行直到遇到结束标记。不要把字符串中的斜线误当成注释。
+
+## 原课自测 1
+
+关于 C 语言程序结构与 main 函数的说法，错误的是（ ）。
+
+- **A**　一个 C 程序可以由多个源程序文件组成
+- **B**　main 函数必须放在所有自定义函数的最前面
+- **C**　程序总是从 main 函数开始执行，并在 main 函数结束
+- **D**　函数是 C 程序的主要组成部分
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】紧扣《C 语言常识》第 5 条和第 7 条：main 位置任意，但入口唯一。 A 正确：一个 C 程序可由一个或多个 .c 源文件组成。 B 错误：main 函数可以写在 C 文件的任意位置（开头、中间或末尾均可）。 C 正确：无论 main 写在哪里，执行起点和终点都是 main 函数。 D 正确：C 程序由一个或多个函数构成，函数是程序的主要组成部分。 【通用方法】见到“main 必须写在开头/末尾”直接判错！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+下列关于 C 语言注释的叙述中，正确的是（ ）。
+
+- **A**　注释在程序运行时被计算机跳过
+- **B**　注释在编译之前的预处理阶段被替换为一个空格
+- **C**　多行注释 /\* ... \*/ 支持任意层数嵌套
+- **D**　C89 标准只支持 // 单行注释
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】检查注释的处理阶段、替换结果以及 C89 与嵌套规则。 A 错：注释早在编译前的预处理阶段就被替换掉了，运行时根本不存在注释。 B 对：预处理阶段将所有注释替换为一个空格。 C 错：多行注释 /* ... */ 不允许嵌套。 D 错：C89 支持 /* ... */ 多行注释，// 单行注释是 C99 才正式纳入标准的。 【通用方法】背死一句话：注释在预处理阶段替换为一个空格，/* */ 不能嵌套。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 关联练习
+
+- [1.1 程序、计算机语言发展与 C 语言概述](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch1.intro)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-2)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch1.structure)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

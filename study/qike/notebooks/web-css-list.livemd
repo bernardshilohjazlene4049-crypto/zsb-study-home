@@ -1,0 +1,70 @@
+# 列表样式
+
+## 动手试算
+
+网页设计　/　第4章 CSS 语法引入、选择器体系与视觉美化　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/list.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.list)
+
+**先看哪一步**　只先分清列表容器和单个列表项，认出有序与无序的结构差别。多层嵌套和定义列表可以以后补。
+
+列表使用小写字母标记，第 x 个项目对应哪个字母？取 1 至 26。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 3
+solve = fn x ->
+  <<96+x>> <> "."
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **26**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 26
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　list-style-type 只改变项目符号的表现。内容有先后关系时，结构上应选用有序列表。
+
+## 原课自测 1
+
+核心判断自测：关于「列表样式」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：列表样式： list-style-type （disc/circle/square/decimal 等）、 list-style-position 、 list-style-image ，简写 list-style 。；注意事项：我运行或推演过示例，并发现过一个常见错误", else: "先写下判断依据，再看解析。"
+```
+
+## 先修 · HTML 列表
+
+**回看范围**　只先分清列表容器和单个列表项，认出有序与无序的结构差别。多层嵌套和定义列表可以以后补。
+
+**独立完成**　撤掉连线，在原材料中独立指出规则作用层，解释隐藏标记后列表为何仍保留原有的结构和顺序。
+
+**卡住时**　缩进层级错按 81-1 查父子关系。结构正确但样式落错对象，回第 54 页核选择器，再复查标记与间距。
+
+**原练习能核对什么**　现有试算只把序号映射成字母。结构与样式的对应仍要通过原页面判断。
+
+## 关联练习
+
+- 先修　[选择器](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.selectors)
+- 先修　[HTML 列表](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.lists)
+- [HTML有序列表、无序列表与嵌套](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Ahtml-nested-lists)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/list.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.list)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

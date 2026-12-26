@@ -1,0 +1,49 @@
+# 给整套幻灯片加校徽
+
+## 动手试算
+
+办公技能　/　实操与变式　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/logo)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Alogo)
+
+有 1 张封面与 3 张内容页。x 控制图标放在所有页面使用的母版或仅放在封面版式。列出出现图标的页码。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "母版"
+solve = fn x ->
+  for n <- 1..4,x=="母版" or n==1,do: n
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **封面版式**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "封面版式"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　本例没有隐藏背景图形或单页覆盖。面向整套幻灯片时修改母版，面向一类页面时修改相应版式。
+
+## 在原站完成操作
+
+[练习「给整套幻灯片加校徽」及变式「只给封面加校徽」](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/logo)。实际操作和判分保留在学习站。
+
+## 关联练习
+
+- [演示文稿的母版与版式](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Amaster)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/logo)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Alogo)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

@@ -1,0 +1,77 @@
+# 子查询与空值
+
+## 动手试算
+
+数据库　/　对照练习　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/subquery)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Asubquery)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/database/subquery)
+
+学生名单为 1、2、3。x 是交作业记录中的学号，字符串 NULL 表示缺失值。用 NOT EXISTS 的语义找未交学生。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = [2,"NULL"]
+solve = fn x ->
+  for sid <- [1,2,3], sid not in x,do: sid
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **\[1,3\]**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = [1,3]
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　相关子查询只看是否存在匹配记录。含 NULL 的 NOT IN 可能得到未知，不能和 NOT EXISTS 无条件互换。
+
+## 原课自测 1
+
+Student 的 sid 为 1、2、3。Enroll 的 sid 列只有 2 和 NULL。执行 SELECT sid FROM Student s WHERE NOT EXISTS (SELECT 1 FROM Enroll e WHERE e.sid=s.sid)。会返回哪些学号？
+
+- **A**　1 和 3
+- **B**　只有 2
+- **C**　不返回记录
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "1 和 3　逐一代入，只有 2 能匹配。NULL 与任何学号的等值比较都不为真，不能让 EXISTS 成立。", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+Student 的 sid 为 1、2、3。Enroll 的 sid 列只有 2 和 NULL。按标准 SQL 空值规则，SELECT sid FROM Student WHERE sid NOT IN (SELECT sid FROM Enroll) 返回什么？
+
+- **A**　不返回记录
+- **B**　1 和 3
+- **C**　只有 2
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "不返回记录　2 被明确排除，1 和 3 与 NULL 比较后整个条件为未知。WHERE 只保留真值，不能把未知当真。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [谁还没交作业？](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Aabsent)
+- [选出高于平均分的学生](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Aabove)
+- [SQL 分组筛选](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Agroup)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/subquery)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Asubquery)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/database/subquery)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

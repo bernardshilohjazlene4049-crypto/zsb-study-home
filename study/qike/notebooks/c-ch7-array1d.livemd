@@ -1,0 +1,86 @@
+# 7.1 数组概念、一维整型数组定义/引用/sizeof 与初始化
+
+## 动手试算
+
+C 语言　/　第七章 一维、二维数组与字符数组　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-19)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch7.array1d)
+
+数组 int a\[5\] = {2,4,6}，读取合法下标 x 的元素。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 2
+solve = fn x ->
+  Enum.at([2,4,6,0,0],x)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **4**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 4
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　下标从 0 开始。已有部分初始化时，其余元素补 0。没有初始化的自动数组不能照搬此规则。
+
+## 原课自测 1
+
+下列关于 C 语言一维数组的定义或操作中，合法的是（ ）。
+
+- **A**　int n = 10; int a\[n\];
+- **B**　int a\[5\]; a = {1, 2, 3, 4, 5};
+- **C**　int a\[10\] = {0}; a++;
+- **D**　int a\[\] = {1, 2, 3};
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "D" -> "答对了。【第一眼判断】紧扣三大语法铁律：[] 内须为常量、数组名是地址常量不能赋值或 ++、全部初始化可省略个数。 A 错：传统 C89 专升本语法题中，定义数组时元素个数必须为常量或常量表达式，不能是变量 n。 B 错：大括号整体赋值只能用于定义初始化，定义后不能对数组名 a 整体赋值。 C 错：数组名 a 是指针常量（地址常量），不能执行 a++。 D 对：省略元素个数但给出 3 个初值，系统自动按 3 个元素分配空间。 【通用方法】数组名=地址常量：禁赋值、禁 ++/--；定义 [] 内必为常量！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+已知定义 float b\[10\] = {1.5f, 2.5f}; 下列关于数组 b 的叙述中，错误的是（ ）。
+
+- **A**　数组 b 合法的下标范围是 0 到 9
+- **B**　元素 b\[2\] 到 b\[9\] 的初始值自动为 0
+- **C**　sizeof(b) 的值为 40 字节
+- **D**　元素 b\[10\] 表示数组 b 的最后一个元素
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "D" -> "答对了。【第一眼判断】下标永远从 0 开始到 n-1 结束，10 个元素的最后下标是 9 不是 10。 A 对：10 个元素下标为 0~9。 B 对：部分初始化时未显式赋值的元素自动补 0。 C 对：float 占 4 字节，10 个元素总大小 sizeof(b) = 40 字节。 D 错：最后一个元素是 b[9]，b[10] 已经数组越界。 【通用方法】记死：n 个元素，首元素 a[0]，尾元素 a[n-1]，a[n] 必越界！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 关联练习
+
+- [6.2 for 循环执行流程与四类省略含义（for(;;);）](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch6.for_loop)
+- [数组和指针偏移](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aarray)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-19)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch7.array1d)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

@@ -1,0 +1,69 @@
+# HTML 中的 CSS
+
+## 动手试算
+
+网页设计　/　第4章 CSS 语法引入、选择器体系与视觉美化　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/html/css-inline.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.css_inline)
+
+**先看哪一步**　先能在 HTML 文档里找到头部、正文和标签属性。分不清内容与外观时，再看网页分层。
+
+同一元素有一条普通外部颜色声明 blue，x 表示是否又写了普通行内颜色 red。无其他规则时显示哪种颜色？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = false
+solve = fn x ->
+  if x,do: "red",else: "blue"
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **是**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = true
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　本例同为作者普通声明，行内样式优先。若出现重要声明、过渡等条件，需要重新判断层叠顺序。
+
+## 原课自测 1
+
+核心判断自测：关于「HTML 中的 CSS」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：三种引入方式必须分清：；注意事项：我运行或推演过示例，并发现过一个常见错误", else: "先写下判断依据，再看解析。"
+```
+
+## 选读 · 网页层次结构
+
+**回看范围**　先能在 HTML 文档里找到头部、正文和标签属性。分不清内容与外观时，再看网页分层。
+
+**独立完成**　独立指出原标记属于哪种引入方式，外链指向哪里，再说明改变样式会影响哪部分显示。
+
+**卡住时**　找不到头部或正文回 2.2。只见文件引用却无效果按 83-1 查路径。把结构错当外观时再看 1.3。
+
+**原练习能核对什么**　现有试算比较限定条件下的样式结果，不能替代辨认三种引入位置。
+
+## 关联练习
+
+- 先修　[2.2 HTML5 文档结构](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.s22)
+- 选读　[1.3 网页的层次结构](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.layers)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/html/css-inline.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.css_inline)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

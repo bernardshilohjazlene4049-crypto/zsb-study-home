@@ -1,0 +1,75 @@
+# 幻灯片放映与输出
+
+## 动手试算
+
+办公技能　/　对照练习　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/show)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Ashow)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/office/show)
+
+演示文稿从第 4 页起，至第 x 页结束，页码连续且没有隐藏页。列出播放页码。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 6
+solve = fn x ->
+  Enum.to_list(4..x)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **8**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 8
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　范围的起止页都计入。若要按非连续顺序播放，应使用自定义放映或相应导航。
+
+## 原课自测 1
+
+用 WPS 演示做汇报。第 4 页是备用材料，常规按顺序放映时要跳过，编辑时仍要保留。怎么做？
+
+- **A**　隐藏第 4 页
+- **B**　删除第 4 页
+- **C**　取消第 4 页动画
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "隐藏第 4 页　隐藏页仍在文件中，常规顺序放映跳过它。取消动画不会让整页消失。", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+需要把 WPS 演示发给只看静态排版的读者，要求无需放映软件、便于打印，不要求播放动画。应交付什么？
+
+- **A**　导出为 PDF
+- **B**　仅设置自动换片
+- **C**　只发送外链音频
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "导出为 PDF　导出 PDF 可以保留静态版面。更改放映设置并不会生成适合阅读和打印的文件。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [5.6 放映与打印](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/cb.ppt.56)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/show)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Ashow)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/office/show)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

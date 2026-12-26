@@ -1,0 +1,101 @@
+# 10.1 跨章读程序与综合图题实战（运算 / 循环 / 函数 / 指针）
+
+## 动手试算
+
+C 语言　/　第十章 跨章读程序与综合图题实战　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/index.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.demo_page)
+
+**先看哪一步**　先看原程序用到什么。循环查 6.2，传参查 8.2，指针访问查 9.1。纯运算可直接开始，这里是跨章复习。
+
+模拟正整数运算 x / 2 + x % 2，分别列出商、余数和表达式结果。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 7
+solve = fn x ->
+  [div(x,2),rem(x,2),div(x,2)+rem(x,2)]
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **8**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 8
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　正整数整除丢掉小数部分。奇数补回余数 1，偶数的余数是 0，两次最终结果可以相同。
+
+## 原课自测 1
+
+在 C 语言中，两个整型量进行运算，表达式 7 / 2 + 7 % 2 的结果是：
+
+- **A**　4
+- **B**　4.5
+- **C**　3.5
+- **D**　5
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "A" -> "答对了。7/2 为整数除法结果是 3（截断小数），7%2 余数是 1，3 + 1 = 4。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 选读 · 6.2 for 循环
+
+**回看范围**　先判断原程序是否真的有循环。出现 for 或循环轨迹看不清时，才回看初值、条件、循环体和更新。
+
+**独立完成**　遮住运行结果，独立还原原程序每轮用到的值和退出条件，能说明最后一次判断有没有进入循环体。
+
+**卡住时**　首轮就错先查初值。后续偏一轮按 55-1 回第 33 页。越界按 55-2 查实际访问位置。
+
+**原练习能核对什么**　综合页试算练商与余数。循环能力用原循环材料及 6.2 的轨迹核对。
+
+## 选读 · 8.2 函数声明与传参
+
+**回看范围**　遇到函数调用先认调用点与返回位置。原程序涉及实参变化、声明或传参差异时再查 8.2。
+
+**独立完成**　关掉两栏提示，能独立核对调用前后哪些变量变化、返回值给了谁，并按实际顺序续读。
+
+**卡住时**　接错位置按 53-3 回 8.1。搞混形参与外部变量回 8.2。经指针改值仍看不清再补 B04。
+
+**原练习能核对什么**　综合页的运算预览没有调用过程。用 8.2 的原例和包含调用的原程序核验。
+
+## 选读 · 9.1 指针基础
+
+**回看范围**　读到取地址、解引用或指针偏移时，再查指针基础。只做普通运算不需要先读指针。
+
+**独立完成**　收起内存图，能按原语句独立说明取到地址还是内容、最终读写哪个对象，并检查访问范围。
+
+**卡住时**　指向与值混淆查 9.1。偏移位置错按 54-2 回数组。跨函数改值不清按 54-3 回传参。
+
+**原练习能核对什么**　综合试算的结果不能说明指针已掌握。应回原资料中确实含间接访问的部分。
+
+## 关联练习
+
+- 选读　[2.1 标识符命名规则、32 个关键字与常量/变量概念](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch2.identifier)
+- 选读　[6.2 for 循环执行流程与四类省略含义（for(;;);）](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch6.for_loop)
+- 选读　[8.2 函数声明（向前/extern）与值传递 vs 指针传递](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch8.decl_pass)
+- 选读　[9.1 指针概念、\*与&amp;抵消法则、本身/指向类型与 void\* 禁区](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch9.ptr_basics)
+- [类型转换与整除](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Adivide)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/index.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.demo_page)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

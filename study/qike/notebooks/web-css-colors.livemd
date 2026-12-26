@@ -1,0 +1,68 @@
+# 颜色
+
+## 动手试算
+
+网页设计　/　第4章 CSS 语法引入、选择器体系与视觉美化　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/colors.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.colors)
+
+**先看哪一步**　先在原色码中分出红、绿、蓝三个通道，比较颜色名与数值表示。需要把颜色写入规则或排查声明错误时，再回 CSS 语法。
+
+把十六进制颜色 x 拆成十进制的红、绿、蓝三个通道。输入不含井号。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "3366FF"
+solve = fn x ->
+  for <<pair::binary-size(2) <- x>>, do: String.to_integer(pair,16)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **00CC80**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "00CC80"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　六位颜色码每两位代表一个通道。00 表示 0，FF 表示 255，依次是红、绿、蓝。
+
+## 原课自测 1
+
+核心判断自测：关于「颜色」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：颜色可用颜色名、十六进制 #RRGGBB 、 rgb() 、 rgba() （带透明度）。；注意事项：我运行或推演过示例，并发现过一个常见错误", else: "先写下判断依据，再看解析。"
+```
+
+## 选读 · CSS 语法
+
+**回看范围**　略过引入方式和选择器。数值不会换算时先回颜色分组和进制。只有网页呈现的目标不对时，才查样式是否加载和匹配。
+
+**独立完成**　撤掉分色，独立说出原色码各组对应的通道。若原任务要求改页面，能把颜色放回正确的属性并核对目标元素。
+
+**卡住时**　通道拆错留在颜色页。标点或声明结构错回语法。颜色值正确但未应用查 83-1，影响了其他元素查 83-2。
+
+**原练习能核对什么**　试算只把给定十六进制颜色拆成三个通道，不能代替透明度、样式匹配与显示效果核验。
+
+## 关联练习
+
+- 选读　[CSS 语法](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.syntax)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/colors.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.colors)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

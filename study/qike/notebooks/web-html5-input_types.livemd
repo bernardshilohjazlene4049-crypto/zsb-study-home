@@ -1,0 +1,69 @@
+# HTML5 Input 类型
+
+## 动手试算
+
+网页设计　/　第3章 HTML 核心标签、表格表单与 HTML5 语义　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/html5/input-types.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html5.input_types)
+
+**先看哪一步**　先知道输入框的用途、类型、字段名和值各管什么。前一页的音频控件与这一步无关。
+
+对必填的 number 控件，min=10，max=20，step=2。数值 x 是否满足范围与步长？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 14
+solve = fn x ->
+  x in 10..20 and rem(x-10,2)==0
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **15**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 15
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　步长从给定的最小值开始计算。处于范围内的数值也可能因为不对齐步长而不通过。
+
+## 原课自测 1
+
+核心判断自测：关于「HTML5 Input 类型」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：在 type 上扩展： email 、 url 、 number 、 range 、 date 、 color 、 search 、 tel 等。；注意事项：我运行或推演过示例，并发现过一个常见错误", else: "先写下判断依据，再看解析。"
+```
+
+## 先修 · HTML 表单
+
+**回看范围**　先知道输入框的用途、类型、字段名和值各管什么。前一页的音频控件与这一步无关。
+
+**独立完成**　不看示范，能说明实际提交字段、输入类型和约束条件各来自哪里，独立复核原题结果。
+
+**卡住时**　把字段名当类型，回 HTML 表单。类型正确但边界不对，留在本节依次核对起点、上限、步长及是否必填。
+
+**原练习能核对什么**　原试算练数字范围与步长，其他类型不能直接套用同一套数值检查。
+
+## 关联练习
+
+- 先修　[HTML 表单](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.forms)
+- [数字输入、范围滑块、datalist与输入建议](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Aform-input-controls)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/html5/input-types.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html5.input_types)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

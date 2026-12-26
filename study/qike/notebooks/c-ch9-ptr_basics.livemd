@@ -1,0 +1,89 @@
+# 9.1 指针概念、*与&抵消法则、本身/指向类型与 void* 禁区
+
+## 动手试算
+
+C 语言　/　第九章 指针本质、数组指针公式与传参　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-25)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch9.ptr_basics)
+
+**先看哪一步**　先分清变量、地址和指向的对象。只有看见函数经地址改值时才回到传参。
+
+已知指针 p 的模拟起始地址是 1000，所指对象占 x 字节。p+1 的地址是多少？假设仍在同一数组内。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 1
+solve = fn x ->
+  1000+x
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **8**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 8
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　指针增加 1 跨过一个所指对象。步长来自所指类型的大小，不能用指针变量本身的大小代替。
+
+## 原课自测 1
+
+在 32 位系统中，已知 int a = 10; double d = 3.14; int \*p1 = &amp;a; double \*p2 = &amp;d; void \*p3 = &amp;a; 则下列说法错误的是（ ）。
+
+- **A**　sizeof(p1) 与 sizeof(p2) 的值相等，均为 4 字节
+- **B**　p1 + 1 跨过 4 字节，p2 + 1 跨过 8 字节
+- **C**　可以直接执行 \*p3 = 20; 修改变量 a 的值
+- **D**　p3 使用前必须先强制类型转换为 (int \*) 再取内容
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "C" -> "答对了。【第一眼判断】抓住 void* 万能指针铁律：可以存任意地址，但未强转前严禁解引用 *p3 或 p3++！ A 对：32 位系统下任何类型指针本身大小均为 4 字节。 B 对：指向什么 +1 就跳过什么：p1 指向 int(4B)，p2 指向 double(8B)。 C 错：p3 是 void* 万能指针，无明确指向宽度，不能直接 *p3。 D 对：需写成 *(int *)p3 = 20; 才合法。 【通用方法】指针本身全 4B，+1 跨度看指向，void* 未强转禁 * 和 ++！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+若要定义一个函数指针变量 p4，用于存储“参数为 char 类型、返回值为 int 类型”的函数地址，正确的定义语句是（ ）。
+
+- **A**　int \*p4(char);
+- **B**　int (\*p4)(char);
+- **C**　char (\*p4)(int);
+- **D**　int \*(p4)(char);
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】用替换法：原函数为 int f(char);，将 f 替换为 (*p4) 且括号绝不能省（防 () 优先级高于 *）！ A、D 错：() 优先级高于 *，int *p4(char); 定义的是“返回 int* 的函数”，不是指针。 B 对：(*p4) 先结合表示 p4 是指针，指向参数为 char、返回值为 int 的函数。 C 错：参数类型和返回值类型写反了。 【通用方法】替换法口诀：先写目标再换 (*指针名)，有歧义必加括号！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 关联练习
+
+- 先修　[2.3 变量与三大基本数据类型（整型 / char / 浮点型）](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch2.datatypes)
+- 选读　[8.2 函数声明（向前/extern）与值传递 vs 指针传递](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch8.decl_pass)
+- [指针步长与地址](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aoffset)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-25)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch9.ptr_basics)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

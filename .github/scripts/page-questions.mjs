@@ -44,7 +44,7 @@ export function buildRegistry(files, read = (f) => readFileSync(f, "utf8")) {
 }
 
 export function listHtml() {
-  return execFileSync("git", ["ls-files", "*.html"], { encoding: "utf8" }).split("\n").filter(Boolean);
+  return execFileSync("git", ["ls-files", "-z", "--", "*.html"], { encoding: "utf8" }).split("\0").filter(Boolean);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

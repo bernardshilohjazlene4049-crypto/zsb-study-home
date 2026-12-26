@@ -30,8 +30,24 @@ const redirectPages = new Set([
   "wy/html5/intro.html"
 ]);
 
-test("152 个页面均有绝对 canonical、模块和状态元信息（已剔除 26 个非考纲 JS/API 页）", () => {
-  assert.equal(pages.length, 152);
+test("原站 152 页和七科自习室 25 页均有绝对 canonical、模块和状态元信息", () => {
+  const studyPages = pages.filter((file) => rel(file).startsWith("study/qike/"));
+  assert.equal(pages.length - studyPages.length, 152);
+  assert.equal(studyPages.length, 25);
+  const active = new Set(["index.html", "开始学习.html", "使用说明.html", "练习素材/index.html"]);
+  for (const file of studyPages) {
+    const name = rel(file).slice("study/qike/".length);
+    const content = read(file);
+    if (active.has(name)) {
+      assert.match(head(content), /name="zsb-status" content="ready"/, name);
+      active.delete(name);
+    } else {
+      assert.match(head(content), /name="zsb-status" content="redirect"/, name);
+      assert.match(head(content), /name="robots" content="noindex,follow"/, name);
+      assert.match(head(content), /location\.replace\("index\.html#\//, name);
+    }
+  }
+  assert.equal(active.size, 0);
   assert.ok(pages.map(rel).includes("study/exam.html"));
   for (const file of pages) {
     const name = rel(file);

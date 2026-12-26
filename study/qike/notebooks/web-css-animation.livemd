@@ -1,0 +1,68 @@
+# 动画
+
+## 动手试算
+
+网页设计　/　第6章 CSS3 视觉增强与过渡动画　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/animation.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.animation)
+
+**先看哪一步**　先找关键帧名称和绑定的元素，再标出等待、单轮时长、次数和方向。按一轮一轮读播放过程。
+
+一个每轮 2 秒、重复 x 轮的动画开始前等待 1 秒。完整播放耗时多少秒？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 2
+solve = fn x ->
+  1+2*x
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **5**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 5
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　初始延迟只加一次，迭代次数乘的是单轮时长。反向播放会改变方向，不会改变每轮用时。
+
+## 原课自测 1
+
+核心判断自测：关于「动画」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：动画： @keyframes 定义关键帧，再用 animation 应用到元素（名称、时长、次数、方向等）。；注意事项：我运行或推演过示例，并发现过一个常见错误", else: "先写下判断依据，再看解析。"
+```
+
+## 选读 · 过渡
+
+**回看范围**　只有把由状态改变触发的过渡和按关键帧播放的动画混淆时，才对照过渡页的起止状态。
+
+**独立完成**　离开回放，按原资料解释何时开始、每轮怎样变化、什么时候结束。若为无限循环，说明为何没有有限总时长。
+
+**卡住时**　根本没动，先核关键帧名称、绑定和时长。多算等待或轮数，回时间轴分段。只有机制混淆才查过渡。
+
+**原练习能核对什么**　试算核对固定等待和有限轮次下的总时间。关键帧绑定、方向与实际效果需回原例核对。
+
+## 关联练习
+
+- 选读　[过渡](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.transition)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/animation.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.animation)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

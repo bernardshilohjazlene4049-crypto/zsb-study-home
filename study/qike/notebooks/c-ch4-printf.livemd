@@ -1,0 +1,85 @@
+# 4.2 标准输出函数 printf（域宽、精度、对齐与转义）
+
+## 动手试算
+
+C 语言　/　第四章 顺序结构与格式化输入输出　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-11)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch4.printf)
+
+模拟 printf("%05d", x) 的非负整数输出。观察宽度不足与数字本身超过五位时的差异。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 42
+solve = fn x ->
+  String.pad_leading(Integer.to_string(x),5,"0")
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **123456**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 123456
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　宽度 5 规定的是最小宽度。数字更长时完整输出，数字较短才用 0 向左补齐。
+
+## 原课自测 1
+
+执行语句 printf("%06.2f", 3.5); 后的输出结果是（其中 ␣ 代表空格）（ ）。
+
+- **A**　␣␣3.50
+- **B**　003.50
+- **C**　3.5000
+- **D**　3.50␣␣
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】拆解 %06.2f：总宽 6 列（含小数点）、保留 2 位小数、右对齐且左边用 0 补齐。 3.5 保留 2 位小数变成 3.50，共占 4 列（'3'、'.'、'5'、'0'）。 总宽要求 6 列，还差 2 列；标志位是 0，表示右对齐并在左边补 2 个 0，即 003.50。 【通用方法】拆格式三步：先定小数位(.2 → 3.50) → 数总宽(含小数点=4) → 看标志(-左对齐 / 0左补零 / 默认左补空格)。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+若想在屏幕上准确输出“成功率100%”，下列 printf 语句正确的是（ ）。
+
+- **A**　printf("成功率100%");
+- **B**　printf("成功率100\\%");
+- **C**　printf("成功率100%%");
+- **D**　printf("成功率100/% ");
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "C" -> "答对了。【第一眼判断】在 printf 中输出百分号 % 需要写两个 %%（不是 \\%）。 % 在 printf 格式串里是格式声明前导符，想原样输出一个 % 必须写成 %%。 【通用方法】背死两个特殊输出：印 % 写 %% ，印 \\ 写 \\\\ 。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 关联练习
+
+- [4.1 C 语言五类语句与输入输出预处理概念](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch4.io_concept)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-11)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch4.printf)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

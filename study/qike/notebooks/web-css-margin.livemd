@@ -1,0 +1,69 @@
+# 外边距
+
+## 动手试算
+
+网页设计　/　第5章 CSS 盒模型、浮动定位与 Flex 弹性布局　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/margin.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.margin)
+
+**先看哪一步**　先找到两个元素各自的边框外沿。看得出间隔位于盒子外部，就可以开始外边距。
+
+普通文档流中两个相邻块的垂直外边距满足折叠条件，两个正值分别由 x 给出。实际间隔多少像素？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = [12,20]
+solve = fn x ->
+  Enum.max(x)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **\[24,8\]**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = [24,8]
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　两个正外边距发生折叠时取较大值。Flex 项目之间不会这样折叠，不能把规则移过去。
+
+## 原课自测 1
+
+核心判断自测：关于「外边距」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：margin 是盒子与外部的距离。可写 1～4 个值；上下外边距可能合并（margin collapse）。 margin:0 auto 可让定宽块水平居中。；注意事项：普通流的相邻或父子上下外边距可能发生折叠，折叠通常取较大值而不是相加；Flex/Grid 项不会按同样规则折叠。margin 也不计入 CSS width。", else: "先写下判断依据，再看解析。"
+```
+
+## 先修 · 盒模型
+
+**回看范围**　略过边框整节。看不清外沿时把原图放大，先标一个边界。涉及实际厚度才查边框宽度。
+
+**独立完成**　遮掉尺寸提示，按原材料解释哪一段是外边距、能否折叠以及实际空白怎样得到。能把竖直间隔与水平居中分开。
+
+**卡住时**　把内部留白当外边距，按 84-3 回盒模型。边界对但间隔不对，留在本节核对方向、相邻关系与折叠条件。
+
+**原练习能核对什么**　试算限定两个正值且可发生折叠，不能据此把所有间距都处理成取大值。
+
+## 关联练习
+
+- 先修　[盒子模型](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.box)
+- [CSS文本对齐、容器居中与传统align属性](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Acss-alignment-layout)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/margin.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.margin)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

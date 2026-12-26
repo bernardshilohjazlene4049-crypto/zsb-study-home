@@ -1,0 +1,85 @@
+# 7.2 二维整型数组（挡住法求类型、初始化与行列/对角线遍历）
+
+## 动手试算
+
+C 语言　/　第七章 一维、二维数组与字符数组　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-20)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch7.array2d)
+
+int a\[3\]\[4\] 按行连续存放。x = \[行下标,列下标\]，相对首元素偏移几个元素？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = [1,2]
+solve = fn x ->
+  hd(x)*4+List.last(x)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **\[2,0\]**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = [2,0]
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　每跨一整行就越过 4 个元素，故偏移量等于行下标乘列数加列下标。
+
+## 原课自测 1
+
+下列二维数组的定义与初始化中，存在语法错误的是（ ）。
+
+- **A**　int a\[\]\[3\] = {1, 2, 3, 4, 5, 6};
+- **B**　int a\[2\]\[3\] = {{1, 2}, {3}};
+- **C**　int a\[2\]\[\] = {1, 2, 3, 4};
+- **D**　int a\[2\]\[3\] = {0};
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "C" -> "答对了。【第一眼判断】一眼锁定省略维度的位置：二维数组只能省行数，绝不能省列数！ A 合法：省略行数，共 6 个初值按每行 3 列自动推导为 2 行。 B 合法：部分初始化，未赋值元素自动补 0。 C 非法：省略了第二个 [] 中的列数，编译报错。 D 合法：全数组初始化为 0。 【通用方法】口诀：二维数组「行可省、列必写」！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+已知 int a\[3\]\[3\] = {1,2,3,4,5,6,7,8,9}; 执行循环 for(i=0; i&lt;3; i++) s += a\[i\]\[2-i\];（s 初值为 0）后，s 的值是（ ）。
+
+- **A**　12
+- **B**　15
+- **C**　18
+- **D**　45
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】a[i][2-i] 对应 3×3 方阵的副对角线元素：a[0][2]、a[1][1]、a[2][0]。 按行连续初始化，矩阵为：第0行 [1,2,3]、第1行 [4,5,6]、第2行 [7,8,9]。 i=0 → a[0][2] = 3；i=1 → a[1][1] = 5；i=2 → a[2][0] = 7。 累加 s = 3 + 5 + 7 = 15。 【通用方法】方阵对角线：主 a[i][i]，副 a[i][N-1-i]，均只需 1 层 for 循环。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 关联练习
+
+- [7.1 数组概念、一维整型数组定义/引用/sizeof 与初始化](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch7.array1d)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-20)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch7.array2d)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

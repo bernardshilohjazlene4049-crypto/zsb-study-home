@@ -1,0 +1,77 @@
+# 站点目录与相对路径
+
+## 动手试算
+
+网页设计　/　对照练习　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/paths)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Apaths)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/web_design/paths)
+
+当前页面在 /course/html/lesson.html，资源路径为 x。求浏览器解析出的样式表路径。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "../css/site.css"
+solve = fn x ->
+  URI.merge("https://example.org/course/html/lesson.html",x).path
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **/css/site.css**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "/css/site.css"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　../ 从当前目录退一级，前导斜线从当前站点根开始。本地预览在子目录时尤其要注意。
+
+## 原课自测 1
+
+站点内有 pages/list.html 和 images/logo.png。由 list.html 引用图片，正确的相对路径是哪一个？
+
+- **A**　../images/logo.png
+- **B**　images/logo.png
+- **C**　../../images/logo.png
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "../images/logo.png　从 pages 返回站点根目录一次，再进入 images。", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+站点内有 pages/news/list.html 和 images/logo.png。由 list.html 引用图片，应写哪个相对路径？
+
+- **A**　../../images/logo.png
+- **B**　../images/logo.png
+- **C**　./images/logo.png
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "../../images/logo.png　先从 news 返回 pages，再从 pages 返回根目录，共两层。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [HTML 链接](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.links)
+- [超链接、相对路径与页面锚点](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Ahtml-links-paths)
+- [HTML URL](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.url)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/paths)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Apaths)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/web_design/paths)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

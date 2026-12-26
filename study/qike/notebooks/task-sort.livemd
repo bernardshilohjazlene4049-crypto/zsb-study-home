@@ -1,0 +1,49 @@
+# 按班级排成绩
+
+## 动手试算
+
+办公技能　/　实操与变式　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/sort)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Asort)
+
+记录依次包含班级、分数、姓名。x 为真时先按班升序再按成绩降序，为假时只按成绩降序。列出姓名。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = true
+solve = fn x ->
+  for {_,_,n} <- Enum.sort_by([{1,70,"林"},{2,95,"张"},{1,80,"周"}],fn {g,s,_} -> {if(x,do: g,else: 0),-s} end),do: n
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **否**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = false
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　多关键字排序先比较第一关键字，只有第一项相等时才使用第二关键字。
+
+## 在原站完成操作
+
+[练习「按班级排成绩」及变式「按分数排名」](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/sort)。实际操作和判分保留在学习站。
+
+## 关联练习
+
+- [整行排序与多关键字](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Asortrows)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/sort)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Asort)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

@@ -1,0 +1,98 @@
+# 函数极限
+
+## 动手试算
+
+高等数学　/　第一章 函数、极限与连续　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs1.html#point-4)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.function_limit)
+
+**先看哪一步**　先圈出自变量趋近的位置。观察内点时分左、右两边取值，暂时遮住该点的函数值。
+
+在 2 左右取点，计算 (x²−4)/(x−2) 看看。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 1.99
+solve = fn x ->
+  if x == 2, do: "原式无定义", else: Float.round((x*x-4)/(x-2), 5)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **2.01**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 2.01
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　x ≠ 2 时约分得到 x+2。左右都趋于 4，即使原函数在 2 处没有值，极限仍存在。
+
+## 原课自测 1
+
+函数 f(x) = { x+1, x&lt;0；x², x≥0 } 在 x=0 处（ ）。
+
+- **A**　有定义且极限存在
+- **B**　有定义且极限不存在
+- **C**　无定义且极限存在
+- **D**　无定义且极限不存在
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】分段函数在分段点，必须分左右两边求极限。 有没有定义：x=0 属于 “x≥0” 这一段，f(0)=0²=0，有定义。 左极限（x 从左边靠近 0，用 x<0 那段）： lim_{x→0⁻} x→0⁻ (x+1) = 0+1 = 1。 右极限（用 x≥0 那段）： lim_{x→0⁺} x→0⁺ x² = 0。 1 ≠ 0，左右极限不相等，所以极限不存在。 【通用方法】分段点处求极限 = 左段式子求左极限，右段式子求右极限，再比较。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+设 f(x) = { (x²-x+a)/(x+1) , x≠1；b, x=1 }，且 lim\_{x→1} x→1 f(x) = 2，则下列结论正确的是（ ）。
+
+- **A**　a=4，b 可取任意值
+- **B**　a=1，b=1
+- **C**　a=-1，b=-3
+- **D**　b=4，a 可取任意值
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "A" -> "答对了。【第一眼判断】已知极限求参数；x=1 处的函数值 b 与极限无关。 求 x→1 的极限只用 x≠1 那段：代入 x=1，分母 1+1=2 不为 0，可以直接代： (1-1+a)/2 = a/2。 令 a/2 = 2，得 a = 4。 b 是 f(1) 的值，极限与该点函数值无关，所以 b 任意。 【通用方法】已知极限求参数，先代入能不能算，再列方程；分段点的函数值不影响极限。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 选读 · 数列极限
+
+**回看范围**　若只会沿一个方向取一串数，就并排看数列的项号和数轴的左右邻近点。能分方向就直接学本节。
+
+**独立完成**　不用数表提示，独立写出原题的左极限、右极限和能否合并的理由。最后才读点值。
+
+**卡住时**　两侧用错段按 12-2 回数轴。把点值填成极限按 12-1 找等号归属。式子选对但算错按 12-3 查变形。
+
+**原练习能核对什么**　试算帮助观察两侧数值。还要回原分段材料核对左右极限，不能由几次取点直接下结论。
+
+## 关联练习
+
+- 选读　[数列极限](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.sequence_limit)
+- [极限与可去间断](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Alimit)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs1.html#point-4)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.function_limit)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

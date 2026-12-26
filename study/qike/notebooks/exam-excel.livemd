@@ -1,0 +1,75 @@
+# Excel 公式复制
+
+## 动手试算
+
+计算机基础　/　对照练习　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/excel)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aexcel)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/computer_basics/excel)
+
+将公式 =A2\*\$D\$1 向下复制 x 行。求新公式。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 1
+solve = fn x ->
+  "=A"<>Integer.to_string(2+x)<>"*$D$1"
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **5**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 5
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　相对引用随行号变化，绝对引用 \$D\$1 从始至终指向同一个位置。
+
+## 原课自测 1
+
+在 Excel 2016 中把 D3 的公式 =B3\*C3 复制到 E5。新公式是什么？
+
+- **A**　=C5\*D5
+- **B**　=B5\*C5
+- **C**　=B3\*C3
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "=C5*D5　向右一列、向下两行，两处引用都随之移动。仅改行号漏掉了横向位移。", else: "先写下判断依据，再看解析。"
+```
+
+## 原课自测 2
+
+在 Excel 2016 中把 D3 的公式 =\$B3\*C\$3 复制到 E5。新公式是什么？
+
+- **A**　=\$B5\*D\$3
+- **B**　=\$C5\*D\$5
+- **C**　=\$B3\*C\$3
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "=$B5*D$3　第一项锁定 B 列，行号变为 5。第二项锁定第 3 行，列移到 D。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [4.4 数据计算](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/cb.excel.44)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/lesson/excel)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aexcel)　·　[继续做原题](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/computer_basics/excel)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

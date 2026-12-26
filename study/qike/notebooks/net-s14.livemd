@@ -1,0 +1,90 @@
+# 1.4 IP 协议的传输方式
+
+## 动手试算
+
+计算机网络　/　第1章 IPv4 地址体系与分类编址　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch1/s14.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s14)
+
+**先看哪一步**　先沿原图认清发送端和目的端，再看 IP 传送数据报前是否要先建连接。先完成原课判断，地址试算可以后做。
+
+在普通 IPv4 /24 子网内，目的地址 192.0.2.x 指向一台主机还是本子网全部主机？取 1 到 255。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 18
+solve = fn x ->
+  if x==255, do: "子网广播", else: "单播"
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **255**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 255
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　前缀固定为 /24 时，最后一个字节全 1 表示这个子网的广播地址。换前缀后要重新计算主机位。
+
+## 原课自测 1
+
+IP协议是无连接的，其信息传输方式是（   ）。
+
+- **A**　点到点
+- **B**　广播
+- **C**　虚电路
+- **D**　数据报
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "D" -> "答对了。IP 协议无连接，Internet 网络层提供数据报服务，选 D。虚电路是面向连接的方式，不选。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+IP 协议是面向连接还是无连接？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "IP 协议无连接，Internet 网络层提供数据报服务，选 D。虚电路是面向连接的方式，不选。", else: "先写下判断依据，再看解析。"
+```
+
+## 选读 · 1.3 IP 地址的格式与作用
+
+**回看范围**　若沿图时认不出目的地址的作用，才回 1.3 读逻辑位置和地址表示。只是不懂数据报，留在 1.4。
+
+**独立完成**　不看选项，依据原课说清网络层提供什么服务、是否需要先建立连接。另行核对地址试算的适用范围。
+
+**卡住时**　把地址和端口混淆查 71-3。把数据报当成虚电路，回本节对照。普通子网的广播判断不清，留到单元 73 再做。
+
+**原练习能核对什么**　试算只辨认普通 /24 中的目的地址类型。不能用这次答对代替对 IP 无连接、尽力交付的说明。
+
+## 关联练习
+
+- 选读　[1.3 IP 地址的格式与作用](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s13)
+- [应用与传输协议](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aprotocol)
+- [ARP与跨局域网逐跳转发](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An11-arp-forwarding)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch1/s14.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s14)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

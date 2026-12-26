@@ -1,0 +1,57 @@
+# 下拉菜单、option与optgroup分组
+
+## 动手试算
+
+网页设计　/　网页制作课堂复习　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/notes/web-review.html#form-select-optgroup)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Aform-select-optgroup)
+
+下拉列表包含两个选项组，x 表示第二组是否禁用。假设各选项没有单独禁用，列出可选项。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = true
+solve = fn x ->
+  ["高数","英语"] ++ if(x,do: [],else: ["网络","数据库"])
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **否**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = false
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　optgroup 用于分组。禁用整个组会使该组中的选项不可用，组标题本身也不是可选项。
+
+## 原课自测 1
+
+某select的name为city，组名为North，组内有一个显示文字为Alpha且value为a1的选项。用户选中该项后，正常提交的数据是什么？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "提交字段为city=a1。city来自select的name，a1来自被选中option的value；North是分组标题，不作为该字段的提交值。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [HTML 表单](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html.forms)
+- [表单、表格与 form 关联属性](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.class.forms)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/notes/web-review.html#form-select-optgroup)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Aform-select-optgroup)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

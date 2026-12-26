@@ -1,0 +1,59 @@
+# 伪类
+
+## 动手试算
+
+网页设计　/　第4章 CSS 语法引入、选择器体系与视觉美化　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/pseudo.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.pseudo)
+
+**先看哪一步**　准备学链接时只看状态伪类。这里的奇偶项试算练结构伪类，留到需要时再做。
+
+对 6 个列表项应用 :nth-child，x 指定 odd 或 even，列出匹配序号。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "odd"
+solve = fn x ->
+  for i <- 1..6, rem(i,2)==if(x=="odd",do: 1,else: 0), do: i
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **even**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "even"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　CSS 子元素序号从 1 开始。兄弟元素若不全是同一标签，要区分 nth-child 与 nth-of-type。
+
+## 原课自测 1
+
+核心判断自测：关于「伪类」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：伪类选「状态」： :hover 、 :focus 、 :first-child 、 :nth-child 、 :checked 等。伪元素选「片段」： ::before 、 ::after 、 ::first-line 。；注意事项：伪类与伪元素应作为语义类别区分；虽然常见写法分别使用单冒号和双冒号，但不能只凭冒号数量死记，还要看它匹配状态还是生成内容。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- 先修　[选择器](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.selectors)
+- [CSS否定伪类、根元素与结构伪类](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3Acss-pseudo-classes)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/css/pseudo.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.css.pseudo)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

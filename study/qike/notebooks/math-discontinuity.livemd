@@ -1,0 +1,99 @@
+# 间断点类型
+
+## 动手试算
+
+高等数学　/　第一章 函数、极限与连续　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs1.html#point-10)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.discontinuity)
+
+**先看哪一步**　先看左右极限是否都为有限数。两侧都有限时，先比左右，再按需看点值。
+
+x 依次给出左极限、右极限和点值，三者都是有限数。怎样分类？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = [2,2,0]
+solve = fn x ->
+  (fn [l,r,v] -> cond do l != r -> "跳跃间断"; v != l -> "可去间断"; true -> "连续" end end).(x)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **\[1,2,2\]**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = [1,2,2]
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　先比较左右极限。两者不等时改点值也无法连续，两者相等才轮到比较点值。
+
+## 原课自测 1
+
+x=0 是 f(x)= x/sin x 的（ ）。
+
+- **A**　连续点
+- **B**　可去间断点
+- **C**　跳跃间断点
+- **D**　第二类间断点
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。f(x) 在 x=0 无定义，一定不是连续点。A 排除。 lim_{x→ 0} x→ 0 x/sin x =1 ，左右极限都存在且相等，是第一类中的可去间断点。选 B。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+设 f(x)={ x^2,，x&lt;1, 0,，x=1, 3-x,，x&gt;1, } 则 x=1 为 f(x) 的（ ）间断点。
+
+- **A**　无穷
+- **B**　振荡
+- **C**　跳跃
+- **D**　可去
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "C" -> "答对了。左极限： lim_{x→ 1^-} x→ 1^- x^2=1 。 右极限： lim_{x→ 1^+} x→ 1^+ (3-x)=2 。 f(1)=0 。左右都存在， 1≠ 2 ，是跳跃间断点。选 C。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 选读 · 无穷小与无穷大
+
+**回看范围**　某一侧可能趋向正无穷或负无穷时，回看无穷大的判断。若两侧都有限，直接分类，不用跟着连续定义中的选读去学等价替换。
+
+**独立完成**　回原材料独立写两侧的状态、点值和分类依据。若原材料只给有限情形，把未检验的分支留作待核。
+
+**卡住时**　只因该点没定义就分类，回连续定义。看反方向按 12-2 重新追踪。没有有限极限时先查趋势再命名。
+
+**原练习能核对什么**　试算只核对有限分支。无穷与振荡需按原讲义另核。即使学过无穷小的比较，也要单独判断这次的单侧趋势。
+
+## 关联练习
+
+- 选读　[无穷小与无穷大](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.infinitesimal)
+- 先修　[连续定义](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.continuity)
+- [极限与可去间断](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Alimit)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs1.html#point-10)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.discontinuity)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

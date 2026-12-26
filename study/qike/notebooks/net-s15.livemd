@@ -1,0 +1,86 @@
+# 1.5 私有地址与回送地址（真题）
+
+## 动手试算
+
+计算机网络　/　第1章 IPv4 地址体系与分类编址　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch1/s15.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s15)
+
+比较特殊用途地址。x 给出首字节，后面固定为 .0.0.1，区分私有和环回。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 10
+solve = fn x ->
+  case x do 10 -> "私有地址"; 127 -> "环回地址"; _ -> "需按具体范围判断" end
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **127**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 127
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　127.0.0.0/8 供本机环回。10.0.0.0/8 可以在私有网络内部使用，二者含义不同。
+
+## 原课自测 1
+
+私有网络地址用于配置本地网络，下面的地址属于私有网络地址的是（   ）（2018真题）。
+
+- **A**　100.0.0.0
+- **B**　172.15.0.0
+- **C**　192.168.0.0
+- **D**　244.0.0.0
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "C" -> "答对了。15 题：私有地址三段是 10.x.x.x、172.16~172.31.x.x、192.168.x.x（老师手写见 1-2-1）。A 的 100 不在三段内；B 的 172.15 不在 16~31 内；C 的 192.168.0.0 是私有地址；D 的 244 也不在三段内。所以选 C。 16 题：127.0.0.1 是回送地址，选 D（第 9 页第 19 题老师也写了“127.0.0.1 被称作访问/回送地址”，见 1-6-1）。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+127.0.0.1是（   ）（2021真题）
+
+- **A**　网络地址
+- **B**　私有地址
+- **C**　广播地址
+- **D**　回送地址
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "D" -> "答对了。15 题：私有地址三段是 10.x.x.x、172.16~172.31.x.x、192.168.x.x（老师手写见 1-2-1）。A 的 100 不在三段内；B 的 172.15 不在 16~31 内；C 的 192.168.0.0 是私有地址；D 的 244 也不在三段内。所以选 C。 16 题：127.0.0.1 是回送地址，选 D（第 9 页第 19 题老师也写了“127.0.0.1 被称作访问/回送地址”，见 1-6-1）。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 关联练习
+
+- 先修　[1.2 私有地址与点分十进制](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s12)
+- [IPv4地址结构、历史分类与特殊地址](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An09-ipv4-addressing)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wl/ch1/s15.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/net.s15)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

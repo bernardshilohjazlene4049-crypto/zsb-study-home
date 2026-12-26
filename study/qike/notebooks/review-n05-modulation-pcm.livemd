@@ -1,0 +1,57 @@
+# 数字调制与PCM编码
+
+## 动手试算
+
+计算机网络　/　计算机网络课堂复习　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/notes/network-review.html#n05-modulation-pcm)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An05-modulation-pcm)
+
+语音信号每秒采样 8000 次，每个样本量化后编码 x 位，单声道裸 PCM 码率为多少 kbit/s？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 8
+solve = fn x ->
+  div(8000*x,1000)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **16**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 16
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　每秒样本数乘每个样本的比特数。若用双声道，再乘 2。这里不计封装开销。
+
+## 原课自测 1
+
+某通信系统先以固定时间间隔获取模拟语音样本，再将样本幅值归入有限等级，最后用二进制表示等级编号。这三个过程分别是什么？
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "依次为采样、量化、编码。先取得离散时间样本，再确定有限幅值级别，最后形成数字码字。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [码元速率、奈奎斯特定理与香农容量](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An04-symbol-capacity-limits)
+- [线路编码、同步传输与传输介质](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An05-line-coding-media)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/notes/network-review.html#n05-modulation-pcm)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/review%3An05-modulation-pcm)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

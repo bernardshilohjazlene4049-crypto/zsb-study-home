@@ -1,0 +1,49 @@
+# 向下填充折后价
+
+## 动手试算
+
+办公技能　/　实操与变式　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/fill)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Afill)
+
+第 2 至 4 行单价是 100、150、200，折扣系数固定在 B1，值为 0.8。公式向下填到第 x 行，得到多少？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 2
+solve = fn x ->
+  round(Enum.at([100,150,200],x-2)*0.8)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **4**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 4
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　单价行号跟随目标行，折扣所在的 \$B\$1 始终固定。按行代入可以检查填充方向。
+
+## 在原站完成操作
+
+[练习「向下填充折后价」及变式「向右填充含税价」](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/fill)。实际操作和判分保留在学习站。
+
+## 关联练习
+
+- [表格公式与混合引用](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Acopy)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/exam.html#/task/fill)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/task%3Afill)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

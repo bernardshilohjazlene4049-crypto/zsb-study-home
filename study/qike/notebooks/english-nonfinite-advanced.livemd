@@ -1,0 +1,57 @@
+# 非谓语进阶
+
+## 动手试算
+
+英语　/　第一板块 非谓语动词核心体系　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/yy/index.html#6)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.nonfinite.advanced)　·　[课程资料](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/yy/index.html#yyvideos)
+
+用现在分词或过去分词修饰 window。x 是动作关系，主动描述正在打开，被动描述已被打破。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "主动"
+solve = fn x ->
+  Map.fetch!(%{"主动" => "the slowly opening window","被动" => "the broken window"},x)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **被动**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "被动"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　opening 表示窗户正打开，broken 表示窗户被打破后的状态。先判断逻辑关系，再选择分词。
+
+## 原课自测 1
+
+\_\_\_\_\_\_ (see) from the top of the tower, the park looks even more beautiful.
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "主句主语 the park 与 see 是被动关系（公园被看），故填过去分词 Seen。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [非谓语作宾语](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.nonfinite.object)
+- [非谓语动词基础](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.nonfinite.basics)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/yy/index.html#6)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/english.nonfinite.advanced)　·　[课程资料](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/yy/index.html#yyvideos)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

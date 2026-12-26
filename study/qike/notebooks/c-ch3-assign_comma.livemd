@@ -1,0 +1,85 @@
+# 3.3 三目条件、赋值、逗号运算符与表达式易错总结
+
+## 动手试算
+
+C 语言　/　第三章 运算符、优先级与表达式求值　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-9)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch3.assign_comma)
+
+模拟逗号表达式 (a = x + 1, a \*= 2, a − 3)，列出最终 a 和表达式值。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 2
+solve = fn x ->
+  (fn a -> [a,a-3] end).((x+1)*2)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **6**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 6
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　前两项改变 a，最后一项只产生值，不把结果写回 a。逗号运算符的结果来自最右侧子表达式。
+
+## 原课自测 1
+
+已知 int a = 3; 执行表达式 a += a -= a \* a; 后，a 的值是（ ）。
+
+- **A**　-12
+- **B**　0
+- **C**　6
+- **D**　-6
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "A" -> "答对了。【第一眼判断】赋值运算符右结合（从右向左算），每次拆解复合赋值都用最新值。 右结合先算右边 `a -= a * a`：拆解为 `a = a - (a * a) = 3 - 9 = -6`，此时 a 变成 -6。 再算左边 `a += (-6)`：此时 a 已经是 -6，故 `a = -6 + (-6) = -12`。 【通用方法】连续复合赋值从右向左一步步算，每算完一步立刻更新变量最新值！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+已知 int a = 2, b; 执行语句 b = (a = 3, a + 5, a \* 2); 后，a 和 b 的值分别是（ ）。
+
+- **A**　8, 16
+- **B**　3, 6
+- **C**　3, 8
+- **D**　6, 6
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】逗号表达式从左到右执行，注意中间项 a+5 是否改变了 a，最终取最后一项的值。 第1项 `a = 3`：把 3 赋给 a，a 变为 3。 第2项 `a + 5`：只计算出 8，没有赋值/自增，a 依然是 3！ 第3项 `a * 2`：算出 3 * 2 = 6，且同样未改 a。 整个逗号表达式的值是最后一项 6，赋给 b，所以 a = 3, b = 6。 【通用方法】只有赋值、自增自减、输入函数能改变量的值；纯运算 a+5 不改变 a！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 关联练习
+
+- [3.2 算数、关系、逻辑运算符与“高归入法”短路求值](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch3.arith_logic)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-9)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch3.assign_comma)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

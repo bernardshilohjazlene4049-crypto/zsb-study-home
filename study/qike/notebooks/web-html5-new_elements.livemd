@@ -1,0 +1,59 @@
+# HTML5 新元素
+
+## 动手试算
+
+网页设计　/　第3章 HTML 核心标签、表格表单与 HTML5 语义　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/html5/new-elements.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html5.new_elements)
+
+**先看哪一步**　先认文档骨架与正文中的元素，再按内容用途比较标签。遇到实际显示差异时才查浏览器支持。
+
+测量磁盘占用与展示任务完成度，分别适合哪种 HTML 元素？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = "磁盘占用"
+solve = fn x ->
+  if x=="下载进度",do: "progress",else: "meter"
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **下载进度**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = "下载进度"
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　meter 描述已知范围内的标量，progress 描述任务完成程度。两个控件外观接近，但语义不同。
+
+## 原课自测 1
+
+核心判断自测：关于「HTML5 新元素」，请复述其核心语法规则与最易混淆的注意事项：
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "核心结论：常记： header 、 nav 、 main 、 article 、 section 、 aside 、 footer 、 figure / figcaption 、 time 、 mark ，以及 audio 、 video 、 canvas 。；注意事项：我运行或推演过示例，并发现过一个常见错误", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- 先修　[2.2 HTML5 文档结构](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.s22)
+- [浏览器支持](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html5.browsers)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/wy/html5/new-elements.html)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/web.html5.new_elements)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

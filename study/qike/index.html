@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>七科自习室</title>
+<link rel="icon" href="art/logo.svg">
+<meta name="description" content="专升本计算机组七科自习室。复习训练、限时考试、错题复测和互动课程。">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<link rel="stylesheet" href="materials.css">
+<link rel="stylesheet" href="solid.css">
+<link rel="stylesheet" href="sunny.css">
+<link rel="stylesheet" href="finish.css">
+<link rel="stylesheet" href="exam.css">
+<link rel="stylesheet" href="aftercare.css">
+<link rel="stylesheet" href="practice.css">
+<link rel="stylesheet" href="seven.css">
+<link rel="stylesheet" href="growth.css">
+<link rel="canonical" href="https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/">
+<meta name="zsb-module" content="qike">
+<meta name="zsb-status" content="ready">
+<link rel="search" href="../../search.html" title="全站搜索">
+</head>
+<body>
+<noscript>互动练习需要在浏览器启用 JavaScript。也可以先<a href="开始学习.html">查看试卷和打印目录</a>，或<a href="../../search.html">搜索原站</a>。</noscript>
+<a class="skip" href="#main" id="skip">跳到本课正文</a>
+
+<header class="top" id="top">
+  <button type="button" class="drawer-btn" id="open-subjects" aria-controls="subjects" aria-expanded="false">科目</button>
+  <p class="brand"><svg viewBox="0 0 18 24" width="15" height="20" aria-hidden="true"><path d="M1 0h16v23l-8-6-8 6z"/></svg>七科自习室</p>
+  <button type="button" class="drawer-btn" id="open-chapters" aria-controls="chapters" aria-expanded="false">章节</button>
+  <button type="button" class="shelf-open" id="shelf-open">资料库</button>
+  <div class="modes" id="modes" role="group" aria-label="学习方式"></div>
+</header>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+<div class="desk">
+  <nav class="subjects" id="subjects" aria-label="科目" tabindex="-1"></nav>
+  <nav class="chapters" id="chapters" aria-label="章节" tabindex="-1">
+    <label class="search-label" for="search">找章节或知识点</label>
+    <input type="search" id="search" autocomplete="off" placeholder="例如：定义域">
+    <button type="button" class="resume" id="resume" hidden></button>
+    <a href="../../search.html">搜索原站讲义 ↗</a>
+    <div id="chapter-list"></div>
+    <button type="button" class="notebook-open" id="notebook-open">我的学习记录</button>
+  </nav>
+  <main class="sheet" id="main">
+    <div id="notice" role="status"></div>
+    <div id="lesson"></div>
+  </main>
+  <aside class="notes" id="notes" aria-label="本课批注"></aside>
+</div>
+
+<noscript><p style="padding:24px">需要允许浏览器运行 JavaScript 才能使用自习室。</p></noscript>
+<script src="course.js"></script>
+<script src="library.js"></script>
+<script src="vendor/katex.min.js"></script>
+<script src="engines.js"></script>
+<script src="models.js"></script>
+<script src="math-notes.js"></script>
+<script src="materials.js"></script>
+<script src="solid.js"></script>
+<script src="app.js"></script>
+<script src="exam-bank.js"></script>
+<script src="review-steps.js"></script>
+<script src="mock-bank.js"></script>
+<script src="mock-phase.js"></script>
+<script src="solo-bank.js"></script>
+<script src="recall-steps.js"></script>
+<script src="methods-data.js"></script>
+<script src="written-bank.js"></script>
+<script src="seven-bank.js"></script>
+<script src="exam-core.js"></script>
+<script src="exam-lab.js"></script>
+<script src="office-reader.js"></script>
+<script src="aftercare.js"></script>
+<script src="web-check.js"></script>
+<script src="day-plan.js"></script>
+<script src="insight.js"></script>
+<script src="learning.js"></script>
+<script src="exam.js"></script>
+<script src="sunny.js"></script>
+<script src="finish.js"></script>
+</body>
+</html>

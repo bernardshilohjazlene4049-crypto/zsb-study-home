@@ -1,0 +1,56 @@
+# 渐近线
+
+## 动手试算
+
+高等数学　/　第一章 函数、极限与连续　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs1.html#point-8)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.asymptote)
+
+对 y = (2x²+3x+5)/x，求曲线与直线 y = 2x+3 的纵坐标差。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 10
+solve = fn x ->
+  Float.round((2*x*x+3*x+5)/x-(2*x+3),6)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **100**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 100
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　作差后只剩 5/x，趋近 0 说明这条直线是斜渐近线。斜渐近线允许和曲线在有限处相交。
+
+## 原课自测 1
+
+求 y= x-1/x^2+2x-3 的水平和垂直渐近线。
+
+先自己作答。想对照讲义解析时，把 false 改成 true。
+
+```elixir
+reveal = false
+if reveal, do: "1. 分母 x^2+2x-3=(x+3)(x-1) ，所以 y= x-1/(x+3)(x-1) . 当 x≠ 1 时， y= 1/x+3 。 x=1 处原式无定义，但 lim_{x→ 1} x→ 1 y= 1/1+3 = 1/4 , 这是可去间断点，图像在 (1, 1/4 ) 处有一个空心点， 不是 垂直渐近线。 2. 水平： lim_{x→+∞} x→+∞ y=0 ， lim_{x→-∞} x→-∞ y=0 ，故有水平渐近线 y=0 。 3. 垂直：剩下的无定义点是 x=-3 。分子约分后为 1≠ 0 ， lim_{x→ -3^+} x→ -3^+ y=+∞, lim_{x→ -3^-} x→ -3^- y=-∞, 故有垂直渐近线 x=-3 。", else: "先写下判断依据，再看解析。"
+```
+
+## 关联练习
+
+- [无穷小与无穷大](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.infinitesimal)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/gs/gs1.html#point-8)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/math.asymptote)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

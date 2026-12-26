@@ -1,0 +1,104 @@
+# 5.3 switch 语句 10 条语法考点、穿透特性与选型铁律
+
+## 动手试算
+
+C 语言　/　第五章 选择结构（if 嵌套与 switch）　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-15)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch5.switch)
+
+**先看哪一步**　从原程序中的控制表达式开始。先找匹配入口，再沿语句走到中断或分支结构末尾。只在比较条件分支与离散取值时回看 if。
+
+switch 依次包含 case 1 输出 A、case 2 输出 B 后 break、default 输出 C。case 1 没有 break，输入 x 的输出是什么？
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 1
+solve = fn x ->
+  case x do 1 -> "AB"; 2 -> "B"; _ -> "C" end
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **2**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 2
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　匹配的标签决定从哪里开始执行。遇到 break 才跳出，所以从 case 1 进入时会继续到 case 2。
+
+## 原课自测 1
+
+执行以下代码后，变量 k 的值是（ ）。  
+int x = 2, k = 0;  
+switch (x) {  
+    case 1: k += 1;  
+    case 2: k += 2;  
+    case 3: k += 3; break;  
+    default: k += 4;  
+}
+
+- **A**　2
+- **B**　5
+- **C**　9
+- **D**　6
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】x=2 命中 case 2，注意 case 2 末尾没有 break，会向下穿透到 case 3 遇到 break 才停。 x=2 与 case 2 匹配，进入执行 `k += 2` → k = 2。 case 2 没有 break，穿透进入 case 3，执行 `k += 3` → k = 5。 遇到 break; 退出 switch，不执行 default。最终 k = 5。 【通用方法】switch 读题口诀：先定位入口，再一路向下滑，见 break 或 } 才刹车！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+下列关于 switch 语句的叙述中，错误的是（ ）。
+
+- **A**　switch 后的表达式可以是 float 类型
+- **B**　case 后面的值必须是互不相同的常量或常量表达式
+- **C**　default 可以省略，也可以放在任意位置
+- **D**　case 冒号后面可以写多条语句而不必用花括号括起来
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "A" -> "答对了。【第一眼判断】直接检查 switch 10 条语法考点第 2 条：数据类型限制。 A 错误：switch 表达式的值必须是整型（int）或字符型（char），不能是浮点型 float/double。 B、C、D 均符合 switch 语法规则。 【通用方法】switch 禁浮点、禁变量 case、必带 {}，default 位置随意、case 多句免 {}。"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 选读 · 5.1 真假判断与 if
+
+**回看范围**　5.2 的嵌套配对和三目表达式不必先学。原题要比较区间条件和按值分派，或控制表达式含关系运算时，再查 5.1。
+
+**独立完成**　不看输出，能独立标出原程序的进入点、经过的语句和退出点。能解释没有匹配标签时如何处理，以及缺少中断时为何还会继续。
+
+**卡住时**　表达式本身算错按 50-1 回关系与逻辑。入口错查取值和标签。入口对却多走或少走，留在 5.3 查中断位置。
+
+**原练习能核对什么**　试算覆盖原例的继续执行与中断，不足以验证复杂条件选型或所有分支语法。
+
+## 关联练习
+
+- 选读　[5.1 真假判定（0&lt;a&lt;2 陷阱）与 if 单/双/多分支](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch5.truth_if)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-15)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch5.switch)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。

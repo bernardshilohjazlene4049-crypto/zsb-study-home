@@ -1,0 +1,86 @@
+# 6.2 for 循环执行流程与四类省略含义（for(;;);）
+
+## 动手试算
+
+C 语言　/　第六章 循环结构与流程控制　·　[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-17)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch6.for_loop)
+
+模拟 for (i=0; i&lt;x; i+=2)，列出循环体每次看到的 i。取 x ≥ 1。
+
+选中代码格，按 **Ctrl + Enter** 运行。第一行的 x 是输入，可以修改。这里用 Elixir 演示规则，算例不连接外部服务。
+
+```elixir
+x = 5
+solve = fn x ->
+  Enum.to_list(0..(x-1)//2)
+end
+solve.(x)
+```
+
+## 换个条件
+
+这次把 x 换成 **6**。先预测结果，再用下面的代码核对。先运行上一格。数字直接填，文字加英文双引号，是和否分别填 true 和 false。
+
+```elixir
+next_x = 6
+guess = nil
+actual = solve.(next_x)
+cond do
+  is_nil(guess) -> "先把 nil 改为你的预测。想直接核对，填 :show。"
+  guess == :show -> {"结果", actual}
+  guess == actual -> {"正确", actual}
+  true -> {"再看一次输入与计算步骤", guess, "实际结果", actual}
+end
+```
+
+**怎么判断**　严格小于 x，边界值本身不进入循环。每次执行循环体后才加 2。
+
+## 原课自测 1
+
+执行循环语句 int i, s = 0; for (i = 1; i &lt;= 4; i++) s += i; 后，变量 i 和 s 的值分别是（ ）。
+
+- **A**　i = 4, s = 10
+- **B**　i = 5, s = 10
+- **C**　i = 4, s = 6
+- **D**　i = 5, s = 15
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "B" -> "答对了。【第一眼判断】按 ①→②→④→③→② 追踪，尤其注意让循环退出的最后一次步进 i++！ i=1: s=1 → i=2；i=2: s=3 → i=3；i=3: s=6 → i=4；i=4: s=10 → i=5。 i=5 时判 5 <= 4 为假退出循环，故最终 i = 5, s = 10。 【通用方法】正常退出的 for 循环，循环变量最终值永远是“第一个让条件变假的值”！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 原课自测 2
+
+在 C 语言语句 for ( ; ; ) 中，关于省略表达式 2 的含义，正确的是（ ）。
+
+- **A**　编译语法错误，必须补齐三个表达式
+- **B**　循环条件恒为假，循环执行 0 次
+- **C**　循环条件恒为真，无退出语句时构成死循环
+- **D**　只执行一次循环体后自动结束
+
+把选项字母填入 choice 的引号中。
+
+```elixir
+choice = ""
+case String.upcase(String.trim(choice)) do
+  "" -> "在引号中填入选项字母，再运行这一格。"
+  "C" -> "答对了。【第一眼判断】直接考 for 省略表达式 2 的必背含义。 for 语句中只要保留两个分号 ;; 三个表达式均可省略；省略表达式 2 代表循环条件恒为真（等价 while(1)）。 【通用方法】记死：for 缺分号报错，缺表达式 2 恒为真！"
+  _ -> "再试一次，或点击页首的「回到原课」。"
+end
+```
+
+## 关联练习
+
+- [6.1 while 与 do-while 循环对比及死循环判定](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch6.while_dowhile)
+- [循环中的跳转](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/exam%3Aloop)
+
+## 回到学习站
+
+[回到原课](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/c/notes.html#point-17)　·　[本站练习页](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/topic/c.ch6.for_loop)
+
+在这份个人笔记中可以保存改动。回原课作答或自评，学习进度以站内记录为准。
