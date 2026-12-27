@@ -34,7 +34,7 @@ function read(k,d=null){
  try{const val=localStorage.getItem(PREFIX+k);return val===null?d:JSON.parse(val);}catch{return d}
 }
 function put(k,v){
- try{localStorage.setItem(PREFIX+k,JSON.stringify(v));cache.delete(k);return true}
+ try{localStorage.setItem(PREFIX+k,JSON.stringify(v));cache.delete(k);dispatchEvent(new Event('qike:change'));return true}
  catch{cache.set(k,v);if(get('notice'))get('notice').textContent='浏览器存储不可用，练习记录仅在当前页面保留。';return false}
 }
 function keys(){
@@ -420,7 +420,7 @@ function inspectBackup(source,actual){
  if(!reading&&notes.length)wrap.append(more('查看笔记差异',notes.map(g=>more(C.bank[C.groups[g][0]].topic,pair(noteText(now.notes[g]),noteText(source.exam.notes[g]))))));
  if(!reading&&stars.length)wrap.append(more('收藏状态不同',note(stars.map(g=>C.bank[C.groups[g][0]].topic).join('、'))));
  if(!reading&&plan)wrap.append(more('对照复习计划',pair((now.plan.target||'日期未定')+' · '+now.plan.minutes+' 分钟',(source.exam.plan.target||'日期未定')+' · '+source.exam.plan.minutes+' 分钟')));
- if(!reading&&skipped.length)wrap.append(more('课堂中内容不同的位置',note(skipped.map(k=>{const num=k.match(/^(?:progress\/unit|drafts)\/(\d+)/)?.[1];return (num?book.get(+num)?.title+' · ':'')+k}).join('，'))));
+ if(!reading&&skipped.length)wrap.append(more('课堂中内容不同的位置',note(skipped.map(k=>{if(k.startsWith('experiment/'))return '互动实验 · '+book.get(+k.slice(11)).title;const num=k.match(/^(?:progress\/unit|drafts)\/(\d+)/)?.[1];return (num?book.get(+num)?.title+' · ':'')+k}).join('，'))));
  return wrap;
 }
 
@@ -458,19 +458,20 @@ function journal(){
      stat.replaceChildren('已补入 '+count+' 条课堂记录及 '+examCount+' 条备考记录，原有记录优先。'+(found?'有同名或同编号内容不同，先看下方对照再刷新。':'')+(conflict?'备份中另有一份未交卷，本次未导入这份未交卷。完成本机练习后可再次导入。':'')+(window.ExamCore.alert()?'备考记录尚未写入，请先导出备份。不要直接刷新。':''),window.ExamCore.alert()?'':btn('刷新查看',()=>location.reload(),'text-btn'));
     }catch{stat.textContent='没有导入。请选择本版自习室导出的完整 JSON 文件。'}
   });
-  return {title:'我的学习记录',sub:'只保存在本机浏览器',nodes:[
+  return {title:'我的学习记录',sub:window.QikeCloud?.connected()?'本机优先保存 · 已连接云同步':'本机浏览器保存 · 可选云同步',nodes:[
    h('div',{class:'journal-stat'},h('b',{},done.length+' / '+units.length),text('课已自评完成，另有 '+inProgress.length+' 课留有草稿。')),
    note('阅读和查看答案不计为掌握。已核对正确的客观题 '+listed.filter(z=>z.q.state==='pass').length+' 道，自评通过 '+listed.filter(z=>z.q.state==='self').length+' 道。'),
    section('备考与错题',note('限时练习与课堂自评单独记录。导出同时包含两类记录，可导入上一版课堂备份。'),controls(btn('错题复测',()=>{modal.close();window.QExam.nav('book')},'btn'),btn('成绩记录',()=>{modal.close();window.QExam.nav('history')},'btn plain'))),
+   section('互动实验',note(window.QikeLabs?.progress()||'先预测，再验证，最后独立做一道。'),btn('打开实验目录',()=>{modal.close();location.hash='#/labs'},'journal-link')),
    section('隔天复习',byLesson(due,'mix','独立完成一课后，次日会出现在这里。换材料完成后移出。')),
    section('还要再练',retries.length?retries.map(id=>entry(library[id],true)):note('需要再练的自测会留在这里。')),
    section('回补清单',repairs.length?repairs.map(r=>btn(book.get(r.unit).title+' · '+r.error,()=>{modal.close();window.studyRepair?.(r)},'journal-link')):note('暂无待补的错因。')),
    section('接着写',byLesson(inProgress,'','还没有写到一半的课程。')),
    done.length&&more('已自评完成的课',byLesson(done,'mix','')),
-   section('备份与恢复',note('移动网站目录或更换浏览器前，请先导出。导入只补充缺失记录，不覆盖已有内容。'),controls(file,btn('选择备份导入',()=>input.click()),input),stat,review),h('a',{href:'使用说明.html',target:'_blank',rel:'noopener',class:'book-inline'},'查看离线使用说明 ↗')]};
+   section('备份与恢复',note('移动网站目录或更换浏览器前，请先导出。导入只补充缺失记录，不覆盖已有内容。'),controls(file,btn('选择备份导入',()=>input.click()),input,window.QikeCloud&&btn('云同步与手机配对',()=>{modal.close();window.QikeCloud.open()})),stat,review),h('a',{href:'使用说明.html',target:'_blank',rel:'noopener',class:'book-inline'},'查看离线使用说明 ↗')]};
  });
 }
-const allowedKey=k=>/^(?:drafts|repairs|progress|practice|lab)\/[^<>]{1,240}$/.test(k)&&!/(?:__proto__|constructor|prototype)/.test(k)&&k!=='progress/trips';
+const allowedKey=k=>/^(?:drafts|repairs|progress|practice|lab|experiment)\/[^<>]{1,240}$/.test(k)&&!/(?:__proto__|constructor|prototype)/.test(k)&&k!=='progress/trips';
 function validRecord(k,v){
  if(!allowedKey(k)||v==null||JSON.stringify(v).length>150000)return false;
  const obj=!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -479,6 +480,7 @@ function validRecord(k,v){
  if(k.startsWith('drafts/'))return book.has(id)&&typeof v==='string';
  if(k.startsWith('repairs/'))return obj&&book.has(v.unit)&&book.has(v.target)&&['todo','ok','retry'].includes(v.state)&&book.get(v.unit).fixes.some(f=>f.error===v.error);
  if(k.startsWith('practice/'))return obj&&(!('helpAt'in v)||Number.isSafeInteger(v.helpAt)&&v.helpAt>0)&&(!('outcome'in v)||['pass','self','retry'].includes(v.outcome))&&!!library[k.slice(9,k.lastIndexOf('/'))]&&['pass','self','retry','draft'].includes(v.state)&&(typeof v.draft==='string'||(Array.isArray(v.draft)&&v.draft.every(z=>typeof z==='string')));
+ if(k.startsWith('experiment/'))return k==='experiment/'+id&&book.has(id)&&!!window.QikeExperimentModels?.valid(id,v);
  if(k.startsWith('lab/'))return book.has(id)&&obj&&typeof v.code==='string'&&typeof v.stdin==='string'&&v.code.length<=12000;
  if(k==='progress/last')return obj&&book.has(v.id)&&okStep(v.step);
  if(k==='progress/mode')return ['learn','weak','sprint'].includes(v);
@@ -487,6 +489,15 @@ function validRecord(k,v){
  return false;
 }
 const learningRecords=()=>Object.fromEntries(keys().filter(k=>k.startsWith('progress/unit/')||k.startsWith('practice/')).map(k=>[k,read(k)]));
-window.studyShelf={learningRecords,open,book:id=>pageNotes(book.get(id)),journal,catalog,practice};
+function experiment(id){
+ const k='experiment/'+id,value=read(k);
+ return validRecord(k,value)?value:null;
+}
+function saveExperiment(id,value){
+ const k='experiment/'+id;
+ if(!validRecord(k,value))return false;
+ return put(k,value);
+}
+window.studyShelf={experiment,saveExperiment,validRecord,hasUnsaved:()=>cache.size>0,learningRecords,open,book:id=>pageNotes(book.get(id)),journal,catalog,practice};
 })();
 

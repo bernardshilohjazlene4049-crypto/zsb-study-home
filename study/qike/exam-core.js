@@ -493,7 +493,8 @@ function save(){
      warning='其他标签页已修改记录。已暂停写入以保护两份进度，请先导出本页再刷新。';locked=true;warn();return false;
    }
    const text=JSON.stringify(db);
-   localStorage.setItem(key,text);raw=text;warning='';warn();return true;
+   localStorage.setItem(key,text);raw=text;warning='';warn();
+   window.dispatchEvent?.(new Event('qike:change'));return true;
  }catch(e){warning='写入失败，可能是空间不足。请先导出备份，本页可以继续作答。';warn();return false;}
 }
 addEventListener('storage',e=>{
@@ -502,6 +503,21 @@ addEventListener('storage',e=>{
  locked=true;warning='另一页的备考记录有更新。当前页只在内存中保留，请导出后刷新。';warn();
 });
 addEventListener('beforeunload',e=>{if(warning&&db.rev){e.preventDefault();e.returnValue='';}});
+// Keep the shared db reference used by the exam screens. The sync controller
+// checks for a safe view, local edits and competing tabs before replacing it.
+function readyForSync(){
+ return !locked&&!offline&&!warning&&localStorage.getItem(key)===raw&&
+   (raw===null?JSON.stringify(db)===JSON.stringify(fresh()):JSON.stringify(db)===JSON.stringify(JSON.parse(raw)));
+}
+function replaceForSync(x){
+ if(!readyForSync()||!validate(x)||x.rev!==db.rev)throw Object.assign(Error('CHANGED'),{code:'CHANGED'});
+ const next={...x,rev:db.rev+1};
+ if(!validate(next))throw Error('invalid revision');
+ const text=JSON.stringify(next);
+ localStorage.setItem(key,text);
+ for(const k of Object.keys(db))delete db[k];
+ Object.assign(db,next);raw=text;
+}
 function merge(x){
  if(!x)return 0;
  if(!validate(x))throw Error('备考记录格式不正确');
@@ -956,5 +972,5 @@ function paperTime(r){
 
 const kindLabels={choice:'单选',multi:'多选',input:'填空',write:'分步自评',c:'C 编程',sql:'SQL 查询'};
 window.ExamCore={stationSpecs,stationTime,stationIds,stationOffice,stationFileAnswer,startStation,admit,seventhStatus,startSeventh,comparable,earnedStats,archived,sealMarks,byPractice,practiceEnd,practiceStart,startDay,paperWhen,seenBefore,priorContact,noteExposure,noteSet,differences,variantsFor,recalled,sprintPlan,paperSource,paperName,beginLog,paperHistory,paperRound,knownBefore,noteKey,paperTime,forms,available,sourceTask,beginForm,scorePart,sections,roundInfo,priorities,comparison,db,key,units,bank,groups,areas,papers,zoneNames,kindLabels,sched,day,today,dateStr,cnDay,stamp,clean,
- validate,merge,save,alert:()=>warning,answered,objective,formatHint,formatFeedback,isLab,mark,summary,create,remaining,finish,historyStats,next,eligible,pool,ordered,balanced,daily,diagnostic,fromLessons,studyWeek,exposure,effort,freshSet};
+ validate,merge,save,readyForSync,replaceForSync,alert:()=>warning,answered,objective,formatHint,formatFeedback,isLab,mark,summary,create,remaining,finish,historyStats,next,eligible,pool,ordered,balanced,daily,diagnostic,fromLessons,studyWeek,exposure,effort,freshSet};
 })();

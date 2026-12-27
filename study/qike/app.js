@@ -39,10 +39,19 @@ function namespace(prefix) {
       catch (e) { return fallback; }
     },
     set(key, value) {
-      try { localStorage.setItem(prefix + key, JSON.stringify(value)); memory.delete(key); return true; }
+      try {
+        const text = JSON.stringify(value);
+        if (localStorage.getItem(prefix + key) !== text) {
+          localStorage.setItem(prefix + key, text);
+          dispatchEvent(new Event('qike:change'));
+        }
+        memory.delete(key);
+        return true;
+      }
       catch (e) { memory.set(key, value); storageFailed(); return false; }
     },
-    remove(key) { memory.delete(key); try { localStorage.removeItem(prefix + key); } catch (e) { /* 仅内存可用 */ } },
+    hasUnsaved() { return memory.size > 0; },
+    remove(key) { memory.delete(key); try { localStorage.removeItem(prefix + key); dispatchEvent(new Event('qike:change')); } catch (e) { /* 仅内存可用 */ } },
     keys() {
       const found = new Set(memory.keys());
       try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(prefix)) found.add(k.slice(prefix.length)); } }
@@ -54,6 +63,9 @@ function namespace(prefix) {
 const progress = namespace('qike128.revision4.progress/');
 const drafts = namespace('qike128.revision4.drafts/');
 const repairs = namespace('qike128.revision4.repairs/');
+window.hasUnsavedLessons = () => [progress,drafts,repairs].some(space => space.hasUnsaved());
+let syncInvalidated = false;
+addEventListener('qike:applied', () => { syncInvalidated = true; if (current) { renderNav(); renderNotes(); } });
 function storageFailed() { $('notice').textContent = '浏览器没有允许本机保存，关闭页面后输入会丢失。'; }
 
 const record = id => progress.get('unit/' + id, {});
@@ -114,7 +126,7 @@ let hitTopic = '';
 const trips = () => progress.get('trips', []).filter(t => byId.has(t.from) && byId.has(t.to));
 const topTrip = () => { const all = trips(); return all[all.length - 1] || null; };
 function popTrip() { const all = trips(); const t = all.pop(); progress.set('trips', all); return t; }
-function touch() { if (current) { progress.set('last', { id: Number(current.id), step }); renderResume(); } }
+function touch() { if (current) { progress.set('last', { id: Number(current.id), step, at: Date.now() }); renderResume(); } }
 
 function defaultStep(u) {
   const list = stepsOf(u);
@@ -145,7 +157,7 @@ function show(id, o = {}) {
   hitTopic = o.topic || '';
   const wanted = stepsOf(u).some(s => s.key === o.step) ? o.step : null;
   step = wanted || (changed ? defaultStep(u) : step);
-  if (changed || o.rerender) renderLesson(); else { applyStep(); renderTrip(); }
+  if (changed || o.rerender || syncInvalidated) { syncInvalidated = false; renderLesson(); } else { applyStep(); renderTrip(); }
   renderNotes();
   if (!o.keepHash) writeHash(lessonHash(u.id, step), o.replace);
   renderNav();
@@ -194,12 +206,12 @@ function route(first) {
       return shown;
     }
   }
-  const missing = !['','home','courses','library','mistakes','exam'].includes(parts[0]);
+  const missing = !['','home','courses','library','mistakes','exam','labs'].includes(parts[0]);
   if (missing) $('notice').textContent = '没有找到这个位置，已打开可学的一课。';
   if (!first && current) return false;
   const last = progress.get('last', null);
   const start = last && byId.has(last.id) ? last : { id: flat[0].id };
-  return show(start.id, { step: mode === 'sprint' ? null : start.step, replace: true, keepHash: parts[0] === "exam", quiet: first });
+  return show(start.id, { step: mode === 'sprint' ? null : start.step, replace: true, keepHash: ['exam','labs'].includes(parts[0]), quiet: first });
 }
 
 /* 从一课跳去先修或补课，记住原处 */

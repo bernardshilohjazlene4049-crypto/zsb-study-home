@@ -86,7 +86,7 @@ const ICONS = {
 const icon = name => s('svg', { class: 'sn-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: ICONS[name] || ICONS.book }));
 
 /* ---------- 地址与页面 ---------- */
-const PAGES = { exam: () => [window.QExam.render()], home: renderHome, courses: renderCourses, mistakes: renderMistakes, library: renderLibrary };
+const PAGES = { labs: () => [window.QikeLabs.render()], exam: () => [window.QExam.render()], home: renderHome, courses: renderCourses, mistakes: renderMistakes, library: renderLibrary };
 function pageOf(hash) {
   const name = hash.replace(/^#\/?/, '').split('/')[0];
   return name === '' ? 'home' : Object.prototype.hasOwnProperty.call(PAGES, name) ? name : null;
@@ -105,14 +105,15 @@ function setView(name) {
   page.hidden = name === 'lesson';
   if (document.querySelector('.sn-search-toggle')) showSearch(false);
   document.querySelectorAll('.sn-nav a').forEach(a => {
-    a.classList.toggle('on', a.dataset.page === (name === 'lesson' ? 'home' : name));
+    a.classList.toggle('on', a.dataset.page === (name === 'lesson' ? 'home' : name === 'labs' ? 'courses' : name));
     if (a.dataset.page === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (name === 'lesson') return;
   page.className = 'sn-page-' + name;
   page.replaceChildren(...PAGES[name]().flat(Infinity).filter(Boolean));
   document.title = name === 'home' ? '七科自习室' : page.querySelector('h1').textContent + ' · 七科自习室';
-  if (fresh || name==='exam') scrollTo(0, 0);
+  if (fresh || name==='exam' || name==='labs') scrollTo(0, 0);
+  dispatchEvent(new Event('qike:view'));
 }
 function sync() { if (!muted) setView(pageOf(location.hash) || 'lesson'); }
 ['pushState', 'replaceState'].forEach(name => {
@@ -234,6 +235,7 @@ function renderResults() {
   if(hit('独立写 独立复测 换题 隔天')) found.push(['#/exam/solo','独立复测','68 课，每课三道题']);
   if(hit('五场模拟 全卷 考试 模拟考 模考 740 复盘')) found.push(['#/exam/mock/a','五场模拟','四轮限时训练与逐场复盘']);
   if(hit('复习 考试 模拟 试卷 限时 备考 冲刺 练习 复测 诊断')) found.push(['#/exam', '复习备考','诊断、限时组卷与成绩记录']);
+  found.push(...window.QikeLabs.search(hit));
   const examHits=new Set();
   for (const q of Object.values(window.ExamCore.bank)) {
     const sub=window.ExamCore.areas[q.z];
@@ -250,7 +252,7 @@ function renderResults() {
   }
   results.replaceChildren(
     h('p', { role: 'status' }, found.length ? '找到 ' + found.length + ' 处' : '没有找到，换一个更短的词试试。'),
-    ...found.map(([href, text, note, u]) => h('a', { href, onclick: onPlain(() => { showSearch(false); search.value=''; if (u) {setMode('learn');go(u)} else if (href.startsWith('#/exam')) location.hash=href; else if (location.hash === href) window.studyShelf?.open(decodeURIComponent(href.slice(8))); else location.hash = href; }) }, h('b', {}, text), h('small', {}, note))));
+    ...found.map(([href, text, note, u]) => h('a', { href, onclick: onPlain(() => { showSearch(false); search.value=''; if (u) {setMode('learn');go(u)} else if (href.startsWith('#/exam')||href.startsWith('#/labs')) location.hash=href; else if (location.hash === href) window.studyShelf?.open(decodeURIComponent(href.slice(8))); else location.hash = href; }) }, h('b', {}, text), h('small', {}, note))));
   results.hidden = false;
 }
 
@@ -277,7 +279,7 @@ function renderHome() {
         lessonLink(u, { class: 'sn-cta' }, last ? last.step : '', [last ? '继续学习' : '开始学习', arrow()]))),
     window.QExam.dayCard(),
     h('section', { class: 'sn-courses', 'aria-labelledby': 'sn-courses-title' },
-      h('header', {}, h('h2', { id: 'sn-courses-title' }, '我的课程'), h('span', {}, '共 ' + flat.length + ' 课'), h('a', { href: '#/courses' }, '查看全部 ↗')),
+      h('header', {}, h('h2', { id: 'sn-courses-title' }, '我的课程'), h('span', {}, '共 ' + flat.length + ' 课'), window.QikeLabs.homeLink(), h('a', { href: '#/courses' }, '查看全部 ↗')),
       h('ul', { class: 'sn-shelf' }, subjects.filter(x => listOf.get(x.id).length).map(x => h('li', {}, lessonLink(entryOf(x), {}, '', [book(x), h('b', {}, shortName(x)), h('small', {}, progressText(listOf.get(x.id)))]))))),
     h('section', { class: 'sn-entries', 'aria-label': '复习方式' },
       entry('补弱项', '从选过的错因继续', 'target', startWeak), entry('课堂回补', '继续未独立完成的课', 'timer', startSprint), window.QExam.shortcut(), entry('限时组卷', '选一份 A 或 B 卷', 'book', () => window.QExam.nav('papers')))
@@ -292,7 +294,7 @@ const subjectBlocks = row => subjects.map(x => h('section', { class: 'sn-subject
   h('header', {}, book(x), h('div', {}, h('h2', {}, x.name), h('p', {}, x.intro), h('small', {}, progressText(listOf.get(x.id))))),
   h('ol', { class: 'sn-rows' }, listOf.get(x.id).map(row))));
 function renderCourses() {
-  return [heading('全部课程', subjects.length + ' 科，共 ' + flat.length + ' 课'), subjectBlocks(u => unitRow(u))];
+  return [heading('全部课程', subjects.length + ' 科，共 ' + flat.length + ' 课'), window.QikeLabs.coursesLink(), subjectBlocks(u => unitRow(u))];
 }
 function renderLibrary() {
   return [heading('资料库', '按教材页码找到对应的一课，原资料在课内“原材料”处。'), subjectBlocks(u => unitRow(u, '教材第 ' + u.page + ' 页'))];
@@ -419,6 +421,8 @@ function decorateLesson(u) {
     h('button', { type: 'button', id: 'sn-open-catalog', 'aria-expanded': 'false', 'aria-controls': 'chapters', onclick: () => openCatalog() }, '课程目录', icon('list'))));
   const bookLink=h('button',{type:'button',class:'sn-page-ref',onclick:()=>shelf('book', ()=>$('source-title').scrollIntoView({block:'center'}), Number(u.id))}, '教材第 ' + u.page + ' 页', arrow('↗'));
   row.after(bookLink);
+  const experimentLink=window.QikeLabs.entry(Number(u.id));
+  if(experimentLink)practice.append(experimentLink);
   practice.append(window.QExam.lessonEntry(Number(u.id)));
   if(stage?.querySelector('.lesson-art')) window.enhanceReading?.(stage,u);
   const source = lesson.querySelector('.source');
@@ -616,7 +620,7 @@ function solidDemo(box) {
 }
 
 /* ---------- 启动 ---------- */
-const entryHash = pageOf(location.hash)==='exam' ? location.hash : (pageOf(location.hash) ? '#/' + pageOf(location.hash) : '');
+const entryHash = ['exam','labs'].includes(pageOf(location.hash)) ? location.hash : (pageOf(location.hash) ? '#/' + pageOf(location.hash) : '');
 function init() {
   document.body.classList.add('sunny');
   $('shelf-open').hidden=true;
@@ -658,6 +662,7 @@ function init() {
   window.openLesson = id => { const ok = nativeOpen(id); if (ok) setView('lesson'); return ok; };
   addEventListener('storage', e => { if (view !== 'lesson' && view !== 'exam' && (!e.key || e.key.startsWith('qike128.revision4.'))) setView(view); });
 
+  addEventListener('qike:applied', () => { if (view !== 'lesson') setView(view); });
   if (/\/fixes$/.test(location.hash)) openFixes(true);
   if (entryHash) {
     history.replaceState(null, '', entryHash);

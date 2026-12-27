@@ -989,7 +989,7 @@ function unitPage(id,s){
  const applicable=ordered(gs,s).slice(0,12);
  return [to('map/'+z,[ic('back'),areas[z]],'ex-back'),heading(u.title,'教材第 '+u.page+' 页 · '+gs.length+' 组训练'),
   resumePanel(s),to('mastery/'+u.id,'本课掌握度与历次记录 ›','ex-under'),box('ex-unit-intro',box('ex-grow',h('h2','','独立完成的标准'),h('p','',u.check||u.independent)),
-   row(to('#/lesson/'+u.id+'/scene','回到课堂','ex-btn light'),bt('练本课 '+applicable.length+' 题',()=>start(applicable.map(g=>next(g,s)),u.title+' · 课后测验'),'primary'))),
+   row(to('#/lesson/'+u.id+'/scene','回到课堂','ex-btn light'),window.QikeLabs?.entry(u.id,true),bt('练本课 '+applicable.length+' 题',()=>start(applicable.map(g=>next(g,s)),u.title+' · 课后测验'),'primary'))),
   (s.errors.concat(s.due).some(g=>bank[groups[g][0]].u===u.id)&&to('focus/all/'+z,'查看本方向错题和模拟失分 ›','ex-under')),box('ex-pane st-unit',info('独立复测','基础题和独立题分开记录。隔天换题，检验能否自己写出步骤。',to('solo/all/'+z,'查看本方向 ›','ex-under')),soloLine(C.recalled(s).byUnit[u.id],true),weekEntry(C.seventhStatus().map['solo'+u.id],C.recalled(s).byUnit[u.id])),
   box('ex-group-list',gs.map(g=>groupRow(g,s,true))),writtenUnit(u.id,s),
   detail('做完后再看 · 检查思路',note(u.retry),to('#/lesson/'+u.id+'/fixes','按课堂错因回补'))];
@@ -1110,7 +1110,7 @@ function historyPage(s){
     box('ex-pane',info(sample.length?'最近 '+sample.length+' 份已核卷':'暂无已核卷','仅显示已核完的练习得分率。待核卷请到下方存档继续核分。'),
       box('ex-spark',sample.map((r,i)=>{const a=summary(r),n=Math.round(100*a.earned/a.max);return to('report/'+r.id,[span('',n+'%'),box('ex-bar',h('i',{style:'height:'+n+'%'})),span('',(r.mode==='paperlog'?'纸卷':r.mode==='mock'?'模拟':'练习')+(i+1))],'',{title:r.title})})),
       nextLink('book','查看错题与笔记','plain'))):empty('完成第一份练习后再来看','保留每次原稿、分项结果与错题记录。','','去做诊断'),
-   info('试卷存档','共 '+list.length+' 份',bt('备份与导入',()=>window.studyShelf.journal(),'line')),
+   info('试卷存档','共 '+list.length+' 份',box('ex-actions',bt('备份与导入',()=>window.studyShelf.journal(),'line'),window.QikeCloud&&bt('云同步',()=>window.QikeCloud.open(),'line'))),
    box('ex-history',list)];
 }
 function guide(){
@@ -1136,7 +1136,7 @@ function guide(){
    h('p','','限时练习到时收卷。单选、填空和多选按题核对，多选需全部选对且不多选。公式题会忽略空格与字母大小写，简答按列出的常见写法核对。遇到合理的其他译法或写法，可以标注在错因笔记。'),
    h('p','','分步题按自评点计分。技能专项与上机实操中的作品题，只写方案记 0 分并留在待复测。五场模拟技能卷按书面步骤自评。C 和 SQL 在本地教学引擎中按测试用例核验，全部通过才得本题分。遇到解释器限制可单独自评。前端练习适合个人自测，没有监考和防篡改功能。'),
    note('备考覆盖课堂主线，未覆盖每个细分考点、完整词表或所有题型。可打开原课堂与 128 页教材补习。日期和复习间隔为个人计划，允许提前重练。')),
-  box('ex-pane',info('查看往年文件','查看往年文件需要联网。学习记录保存在当前浏览器，换设备前请导出备份。'),
+  box('ex-pane',info('查看往年文件','查看往年文件需要联网。学习记录默认存到本机，换设备前请同步或导出备份。'),
     row(ref(urls.annual,'省教育厅 2026 科目表 · 附件 2 第 7 行'),ref(urls.common+'#page=2','公共课考试纲要'),ref(urls.profile+'#page=49','专业考试试行纲要'),ref(urls.guide,'2026 招生简章')),
     row(ref('media/handbook.pdf','教材 PDF'),ref('使用说明.html','使用说明与备份')))];
 }
@@ -2464,6 +2464,7 @@ function reportPage(id,pos,s){
       keyLine(q),q.passage&&readingReview(q,r,m),(q.files||q.recall&&window.OfficeCheck.extension(q))&&!db.current&&artifactPanel(q),evaluatePanel(q,r)),
      box('ex-feedback-col',box('ex-pane',h('h2','','补这一步'),note('教材第 '+u.page+' 页 · '+u.title),note(u.first),
        to('#/lesson/'+q.u+'/first',[ic('book'),'回课堂写一步'],'ex-btn line full'),
+       window.QikeLabs?.entry(q.u,true),
        q.ref&&bt('打开原资料',()=>window.studyShelf.open(q.ref),'plain'),
        bt(['换一道同组题',ic('go')],()=>start([next(q.g,s,q.id)],q.topic+' · 变式','retest'),'primary full'),
        s.states[q.g]?.level>1&&note('下次复习　'+dateStr(s.states[q.g].due))),
