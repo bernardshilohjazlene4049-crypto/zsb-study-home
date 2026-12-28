@@ -53,7 +53,8 @@ function pause(){
  modal.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});
  if(dispose){dispose();dispose=null}
 }
-function finish(){pause();content.replaceChildren();document.body.classList.remove('reading');history=[];previous=null;
+// A queued close event from an earlier card must not clear a newly opened one.
+function finish(){if(modal.open)return;pause();content.replaceChildren();document.body.classList.remove('reading');history=[];previous=null;
  const t=launcher;launcher=null;if(t?.isConnected&&document.activeElement===document.body)t.focus({preventScroll:true})}
 modal.addEventListener('close',finish);
 modal.addEventListener('click',e=>{if(e.target===modal){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close()}});
@@ -61,6 +62,7 @@ modal.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
 function show(view,push=true){
  if(modal.open&&push&&previous)history.push({view:previous,scroll:content.scrollTop,focus:document.activeElement?.dataset?.key});
  if(!modal.open){launcher=document.activeElement;history=[];document.body.classList.add('reading')}
+ modal.dataset.originHash=location.hash;
  pause();previous=view;content.replaceChildren();back.hidden=!history.length;
  const {title,sub,nodes}=view();
  heading.textContent=title;trail.textContent=sub;content.append(...nodes.flat(Infinity).filter(Boolean));
@@ -71,7 +73,7 @@ function pop(){const e=history.pop();if(!e)return modal.close();show(e.view,fals
 function goto(id,to='scene'){modal.close();window.studyGo(id,to)}
 function entry(it,withSubject=false){
  const sub=subject.get(it.subject),n=it.kind==='act'?it.steps.length+' 步':it.kind==='exam'?'2 道对比题':it.kind==='task'?'对照两次操作':(it.quizzes.length?it.quizzes.length+' 道自测':'查看讲解');
- return btn([h('span',{class:'kind'},withSubject?sub.short:kinds[it.kind]),h('span',{class:'entry-title'},it.title,h('small',{},withSubject?kinds[it.kind]+' · '+book.get(it.unit).title:n,it.videos?.length?' · 有视频':'')),h('span',{'aria-hidden':'true',class:'entry-arrow'},'›')],()=>open(it.id),'entry',{'data-key':it.id});
+ return btn([h('span',{class:'kind'},withSubject?sub.short:kinds[it.kind]),h('span',{class:'entry-title'},it.title,h('small',{},withSubject?kinds[it.kind]+' · '+book.get(it.unit).title:n,it.videos?.length||window.QikeCBData?.topics[it.id]?.clip?' · 有视频':'')),h('span',{'aria-hidden':'true',class:'entry-arrow'},'›')],()=>open(it.id),'entry',{'data-key':it.id});
 }
 function catalog(startSubject='',initial=''){
  const state={query:initial,subject:startSubject,kind:''};
@@ -85,7 +87,7 @@ function catalog(startSubject='',initial=''){
   const paint=()=>{
    const clean=s=>s.toLowerCase().replace(/[\s·，。]/g,'');
    const needle=clean(state.query);
-   const matched=all.filter(x=>(!state.subject||x.subject===state.subject)&&(!state.kind||x.kind===state.kind||state.kind==='video'&&x.videos?.length)&&(!needle||clean([x.title,x.goal,x.summary,x.keywords,x.trial?.prompt,book.get(x.unit).title,subject.get(x.subject).name].join(' ')).includes(needle)));
+   const matched=all.filter(x=>(!state.subject||x.subject===state.subject)&&(!state.kind||x.kind===state.kind||state.kind==='video'&&(x.videos?.length||window.QikeCBData?.topics[x.id]?.clip))&&(!needle||clean([x.title,x.goal,x.summary,x.keywords,x.trial?.prompt,book.get(x.unit).title,subject.get(x.subject).name].join(' ')).includes(needle)));
    count.textContent='找到 '+matched.length+' 项' + (matched.length?'':'。试试去掉筛选条件，或换个短一点的词。');
    results.replaceChildren(...matched.map(x=>entry(x,true)));
   };paint();
@@ -118,8 +120,9 @@ function fill(u){
  }
  if(group.length>1)for(const k of ['',...group])tabs.append(btn((kinds[k]||'全部')+' '+rows.filter(x=>!k||x.kind===k).length,()=>{active=k;full=false;render()},'filter-btn',{'data-type':k}));
  render();
+ const original=window.QikeComputer?.entry(u.id,'side');
  const lab=['c_language','database'].includes(u.subject)?btn(u.subject==='database'?'SQL 试验台':'运行 C 程序',()=>practice(u),'btn lab-open'):null;
- box.replaceChildren(controls(link('教材第 '+u.page+' 页',u.page),btn('图示与回补指引',()=>pageNotes(u),'text-btn'),lab),tabs,cells,
+ box.replaceChildren(controls(link('教材第 '+u.page+' 页',u.page),btn('图示与回补指引',()=>pageNotes(u),'text-btn'),lab),original,tabs,cells,
    btn('查找本科其他资料',()=>catalog(u.subject),'text-btn all-subjects'),more('补完以后怎么检查',text(u.retry),text(u.check)));
 }
 get('shelf-open').addEventListener('click',()=>catalog());
@@ -300,6 +303,13 @@ function open(id){
  const it=library[id];if(!it)return;
  show(()=>{
   const u=book.get(it.unit),nodes=[];
+  const related=window.QikeComputer?.forCard(it,()=>modal.close());
+  if(related)nodes.push(related);
+  const point=window.QikePoints?.[it.id];
+  if(point){
+   const lab=window.QikeExperimentModels.experiments.find(d=>d.id===point.id);
+   if(lab)nodes.push(btn('改一个条件，判断两次 →',()=>{modal.close();location.hash=window.QikeWorkshopReview.nextUrl(lab,it.id)},'btn plain ws-from-topic'));
+  }
   if(it.kind==='act')nodes.push(activity(it));
   else{
    if(it.summary)nodes.push(h('p',{class:'reader-lead'},it.summary));
@@ -477,6 +487,7 @@ function validRecord(k,v){
  const obj=!!v&&typeof v==='object'&&!Array.isArray(v);
  const okStep=t=>['scene','link','first','fade','independent','mix',''].includes(t);
  const id=Number(k.split('/')[1]);
+ if(/^drafts\/[^/]+\/ws-/.test(k))return book.has(id)&&!!window.QikeWorkshopReview?.valid(k,v);
  if(k.startsWith('drafts/'))return book.has(id)&&typeof v==='string';
  if(k.startsWith('repairs/'))return obj&&book.has(v.unit)&&book.has(v.target)&&['todo','ok','retry'].includes(v.state)&&book.get(v.unit).fixes.some(f=>f.error===v.error);
  if(k.startsWith('practice/'))return obj&&(!('helpAt'in v)||Number.isSafeInteger(v.helpAt)&&v.helpAt>0)&&(!('outcome'in v)||['pass','self','retry'].includes(v.outcome))&&!!library[k.slice(9,k.lastIndexOf('/'))]&&['pass','self','retry','draft'].includes(v.state)&&(typeof v.draft==='string'||(Array.isArray(v.draft)&&v.draft.every(z=>typeof z==='string')));
@@ -498,6 +509,11 @@ function saveExperiment(id,value){
  if(!validRecord(k,value))return false;
  return put(k,value);
 }
-window.studyShelf={experiment,saveExperiment,validRecord,hasUnsaved:()=>cache.size>0,learningRecords,open,book:id=>pageNotes(book.get(id)),journal,catalog,practice};
+function workshop(k,v){
+ if(!/^drafts\/\d+\/ws-/.test(k))return null;
+ if(arguments.length===1)return read(k);
+ return validRecord(k,v)&&put(k,v);
+}
+window.studyShelf={experiment,saveExperiment,workshop,validRecord,hasUnsaved:()=>cache.size>0,learningRecords,open,book:id=>pageNotes(book.get(id)),journal,catalog,practice};
 })();
 

@@ -34,8 +34,37 @@
     var chapter = node && node.closest(".chapter, .topic-section");
     return chapter ? text(chapter.querySelector(".chapter-title, .topic-title")) : "";
   }
-  function emit(detail) {
+  // Keep temporary UI handles out of the persisted learning record.
+  var origins = new WeakMap();
+  var notices = new Map();
+  function emit(detail, container, retry) {
+    origins.set(detail, { container: container, retry: retry });
     document.dispatchEvent(new CustomEvent("zsb:attempt", { bubbles: true, detail: detail }));
+  }
+
+  function showSaveState(detail, failed) {
+    var origin = origins.get(detail);
+    if (!origin) return;
+    var id = detail.questionId, notice = notices.get(id);
+    if (!failed) {
+      if (notice) notice.remove();
+      notices.delete(id);
+      return;
+    }
+    if (origin.retry) origin.retry();
+    if (!notice || !notice.isConnected) {
+      notice = document.createElement("p");
+      notice.className = "zsb-attempt-feedback";
+      notice.setAttribute("role", "alert");
+      notice.style.cssText = "flex:1 0 100%;grid-column:1/-1;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.6";
+      if (origin.container.isConnected) origin.container.after(notice);
+      else document.body.prepend(notice);
+      notices.set(id, notice);
+    }
+    notice.textContent = detail.rating
+      ? "这次自评未能保存。请检查浏览器存储和网络，再点一次自评。"
+      : origin.retry ? "这道题未能保存。请检查浏览器存储和网络，再点一次核对。"
+      : "这道题未能保存。请检查浏览器存储和网络，再点一次选项。";
   }
 
   var queue = Promise.resolve();
@@ -54,9 +83,11 @@
     queue = queue.then(function () {
       return api().then(function (mod) { return mod.recordPageAttempt(input); });
     }).then(function () {
+      showSaveState(d, false);
       document.dispatchEvent(new CustomEvent("zsb:attempt-saved", { detail: { questionId: d.questionId } }));
     }).catch(function (error) {
       console.warn("学习记录未写入", error);
+      showSaveState(d, true);
       document.dispatchEvent(new CustomEvent("zsb:attempt-failed", { detail: { questionId: d.questionId } }));
     });
   });
@@ -445,7 +476,7 @@
           stem: text(card.querySelector(".question-prompt")),
           anchor: anchorOf(card),
           section: sectionOf(card)
-        });
+        }, card);
       });
     });
   });
@@ -469,7 +500,7 @@
           correct: String(item.dataset.answer || "").toUpperCase(),
           stem: text(item.querySelector("h3")),
           anchor: anchorOf(item)
-        });
+        }, item, function () { if (last[key] === value) delete last[key]; });
       });
     });
     var reset = quiz.querySelector(".quiz-reset");
@@ -510,7 +541,7 @@
           stem: box.dataset.zsbStem || text(box.querySelector("[data-zsb-stem]")),
           anchor: box.dataset.zsbPageAnchor || box.id || anchorOf(box),
           section: sectionOf(box)
-        });
+        }, box);
       });
     });
   });

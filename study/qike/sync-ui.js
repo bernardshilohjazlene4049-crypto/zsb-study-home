@@ -306,6 +306,10 @@
     if(c.kind==='values'){
       const [type,id,sub]=c.field.split('/');
       const unit=window.ExamCore.units.get(Number(type==='progress'?sub:id));
+      if(type==='drafts'&&sub?.startsWith('ws-')){
+        const label=sub==='ws-guide'?'学习路线 · 已读材料':sub==='ws-write'?'独立作答':sub==='ws-duo'?'本课对照':window.QikeCBRecords?.byKey.get(c.field)?.name||window.QikePoints?.[sub.slice(3)]?.title;
+        return (label||'实验练习')+' · '+(unit?.title||'课堂');
+      }
       return ({progress:'课堂进度',drafts:'课堂原稿',practice:'随堂练习',lab:'上机代码',experiment:'互动实验',repairs:'错因回补'})[type]+
         ' · '+(unit?.title||c.field.slice(0,55));
     }
@@ -317,7 +321,7 @@
     if(c.missing===side)return '已移除';
     if(v==null)return '没有未交卷';
     if(typeof v==='boolean')return v?'已收藏':'未收藏';
-    if(typeof v==='string')return v||'空白';
+    if(typeof v==='string')return (c.kind==='values'&&window.QikeWorkshopReview?.describe(c.field,v)?.summary)||v||'空白';
     if(c.kind==='plan')return '每天 '+v.minutes+' 分钟 · '+(v.target||'未设考试日期');
     if(c.kind==='notes')return [v.cause,v.text].filter(Boolean).join(' · ')||'未填写';
     if(c.kind==='current'||c.kind==='history'){

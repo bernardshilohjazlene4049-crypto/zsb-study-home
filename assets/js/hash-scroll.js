@@ -126,10 +126,13 @@
       if (document.body) observer.observe(document.body);
     }
 
+    // 复盘、回到顶部等按钮也会发起跳转。点击后让用户的新目标优先。
+    window.addEventListener("click", cancelByUser, { passive: true, capture: true });
     window.addEventListener("wheel", cancelByUser, { passive: true, capture: true });
     window.addEventListener("touchmove", cancelByUser, { passive: true, capture: true });
     window.addEventListener("keydown", onKey, { capture: true });
     cleanups.push(function () {
+      window.removeEventListener("click", cancelByUser, { capture: true });
       window.removeEventListener("wheel", cancelByUser, { capture: true });
       window.removeEventListener("touchmove", cancelByUser, { capture: true });
       window.removeEventListener("keydown", onKey, { capture: true });

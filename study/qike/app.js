@@ -197,10 +197,10 @@ function route(first) {
     if(shown&&window.studyShelf) window.studyShelf.open(topicId);
     return shown;
   }
-  // All downloadable notebooks can link back to their own exercise, including non-chapter cards.
+  // 操作卡与讲义卡都能回到所属课程。只有下载笔记时才需要 slug。
   if (parts[0] === 'topic' && Object.prototype.hasOwnProperty.call(window.LIBRARY?.items||{},topicId)) {
     const item=window.LIBRARY.items[topicId];
-    if (item.slug && byId.has(item.unit)) {
+    if (item && byId.has(item.unit)) {
       const shown=show(item.unit, opt);
       if(shown&&window.studyShelf) window.studyShelf.open(topicId);
       return shown;

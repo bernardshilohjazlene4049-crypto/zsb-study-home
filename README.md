@@ -1,0 +1,64 @@
+# 专升本学习站 · 七科自习室
+
+[开始今天的复习](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/) · [按课找实验](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/labs) · [计算机基础](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/computer) · [模拟考试](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/exam) · [原站讲义与搜索](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/)
+
+这套学习站把七科的 68 节课、原站讲义、操作练习和模拟考试连在一起。第一次来可以从一道做错的题开始。
+
+## 怎么用
+
+| 手头有什么 | 接下来做什么 |
+| --- | --- |
+| 只会照着例题做 | 在互动课堂先写预测，只改一个条件，解释结果为什么变化。合起提示再做迁移题。 |
+| 计算机基础有薄弱点 | 从[计算机基础目录](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/computer)按课找知识点，接着看对应视频，回到同一考点实操。17 章材料分到 12 节课，含 46 段视频、132 项练习。 |
+| 快要考试 | 在[试卷与答题卡](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/开始学习.html)选卷。计时卷刷新后仍按原截止时间计算。先交卷，再按评分点给主观题核分。 |
+| 想离开屏幕练 | 先打印[实验记录单](study/qike/打印试卷/13_68课实验记录单.pdf)，完成后再看[评分参考](study/qike/打印试卷/14_68课评分参考.pdf)。两本按同一课序排版。 |
+| 准备换设备 | 先在“成绩记录 → 备份与导入”导出 JSON。用另一台设备接着学，可按[手机配对说明](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/使用说明.html#sync)启用可选同步。 |
+
+浏览器默认在本机保存。原站、七科课堂和独立离线包有各自的入口与记录范围。更换浏览器、网址或离线目录之前先导出备份。提示“仅本页保留”时先别关闭页面。出现冲突时保留两端导出，核对未交卷与作答时间。请勿在问题报告中附带配对码、恢复密钥、个人答卷或真实备份。
+
+浏览器模拟适合练步骤。遇到需要提交 Office 成品的题，请下载素材、另存并在实际软件中完成。部分视频来自独立视频站，离线学习请使用带媒体的完整离线包。考试范围、报名和日程以当年官方公告为准。
+
+## 在哪里改
+
+| 任务 | 从这里读起 |
+| --- | --- |
+| 调整原站讲义、搜索或导航 | `gs/`、`c/`、`jsj/`、`wl/`、`wy/`、`yy/`、`notes/` 与 [页面外壳](assets/js/site-shell.js)。知识点编号见[目录约定](docs/topic-catalog-v2.md)。 |
+| 修改七科课程或实验 | [课程](study/qike/course.js)、[知识库](study/qike/library.js)、[课堂入口](study/qike/sunny.js)、[实验核心](study/qike/workshop-core.js)和同目录各科 `workshop-*.js`。保留原课号和锚点。 |
+| 维护计算机基础 | [数据](study/qike/computer-data.js)和[路径](study/qike/computer-paths.js)关联知识点、视频与操作。改动后检查深链接、播放断点、返回原课和旧存档。 |
+| 调整交卷、恢复与同步 | [计时和评分](study/qike/exam-core.js)、[记录](study/qike/sync-records.js)、[合并](study/qike/sync-merge.js)、[恢复测试](tools/qike-sync/test/recovery.test.cjs)。服务端单独维护，见[同步说明](tools/qike-sync/README.md)。 |
+| 追溯早期选择 | [初期盘点](docs/audit-stage0.md)、[第一阶段验收](docs/stage1-验收.md)和[早期笔记](gpt_brief.md)是历史快照。当前发布范围以[构建脚本](.github/scripts/build-site.sh)为准。 |
+
+## 在本机复现
+
+使用 Git、Node.js 22、npm、Python 3，以及支持 GNU 工具的 Bash。以下命令在仓库根目录运行。首次构建需要联网获取 Pagefind 1.6.0。构建会重建 `_site/`，请把自己的草稿放在别处。白名单目录只复制已受 Git 跟踪的文件，新增文件要检查是否进入产物。
+
+```bash
+git -c core.quotepath=false status --short
+GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.quotepath GIT_CONFIG_VALUE_0=false bash .github/scripts/build-site.sh
+# 用独立临时目录复现线上的 /zsb-study-home/ 前缀
+preview=$(mktemp -d)
+ln -s "$PWD/_site" "$preview/zsb-study-home"
+python3 -m http.server 8080 --bind 127.0.0.1 --directory "$preview"
+```
+
+打开 [本机首页](http://127.0.0.1:8080/zsb-study-home/) 或 [本机七科](http://127.0.0.1:8080/zsb-study-home/study/qike/)。在 Windows 上可以用 WSL 运行上面的命令。用隔离的测试浏览器和虚构答卷，避免影响自己的进度。按 Ctrl+C 停止预览。
+
+## 改动后怎样检查
+
+```bash
+# 与站点检查工作流采用同一批测试文件
+node --test $(sed -n 's/^ *run: node --test //p' .github/workflows/check.yml)
+node --test tests/learning-uplift-c.mjs tests/study-workshop.mjs
+(cd tools/qike-sync && node --test)
+node .github/scripts/site-budget.mjs
+git diff --check
+git diff --cached --check
+```
+
+高风险改动可先单跑 `node --test tools/qike-sync/test/recovery.test.cjs`，复现存储写入中断、计时截止、重复操作与跨设备合并。测试使用虚构记录，无需账号。完整的链接与可访问性检查见[检查工作流](.github/workflows/check.yml)。新增按钮时同时试键盘、窄屏、无效输入和出错后重试。
+
+## 发布和回退
+
+[Pages 工作流](.github/workflows/pages.yml)生成站点、搜索索引和带提交版本号的离线缓存。发布前核对体积报告，仓库将 800 MiB 设为提醒线，950 MiB 设为失败线。新增大视频前先核对是否已有可复用的原件、字幕和封面。
+
+发布后检查两条工作流、线上 `sw.js` 的版本和实际课堂深链接。若发现问题，先导出学习记录、保留问题版本和复现步骤，再通过回退提交恢复经过验证的版本。静态站发布、同步服务部署和学习记录恢复分别处理。

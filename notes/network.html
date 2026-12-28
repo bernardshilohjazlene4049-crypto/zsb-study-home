@@ -79,8 +79,8 @@
           <div class="interactive-card" data-cidr-calculator>
             <div class="interactive-card__head"><div><h3>CIDR 地址块演示</h3><p>输入课堂例题数值，查看掩码、网络地址、广播地址和 32 位前缀结构。</p></div></div>
             <form class="interactive-form" data-cidr-form>
-              <label>IPv4 地址<input id="cidr-ip" name="ip" value="140.120.84.24" inputmode="decimal" autocomplete="off"></label>
-              <label>前缀长度<input id="cidr-prefix" name="prefix" type="number" min="0" max="32" value="20" inputmode="numeric"></label>
+              <label>IPv4 地址<input required id="cidr-ip" name="ip" value="140.120.84.24" inputmode="decimal" autocomplete="off"></label>
+              <label>前缀长度<input required id="cidr-prefix" name="prefix" type="number" min="0" max="32" value="20" inputmode="numeric"></label>
               <button class="sh-btn sh-btn--primary" type="submit">计算地址块</button>
             </form>
             <div class="interactive-result" data-cidr-result aria-live="polite"></div>
@@ -116,9 +116,9 @@
           <div class="interactive-card" data-fragment-calculator>
             <div class="interactive-card__head"><div><h3>IPv4 分片演示</h3><p>修改总长度、首部长度和 MTU，查看每片数据长度、片偏移和 MF 标志。</p></div></div>
             <form class="interactive-form" data-fragment-form>
-              <label>总长度<input id="fragment-total" name="total" type="number" min="21" max="65535" value="4000"></label>
-              <label>首部长度<input id="fragment-header" name="header" type="number" min="20" max="60" value="20"></label>
-              <label>MTU<input id="fragment-mtu" name="mtu" type="number" min="28" max="65535" value="1500"></label>
+              <label>总长度<input required id="fragment-total" name="total" type="number" min="21" max="65535" value="4000"></label>
+              <label>首部长度<input required id="fragment-header" name="header" type="number" min="20" max="60" value="20"></label>
+              <label>MTU<input required id="fragment-mtu" name="mtu" type="number" min="28" max="65535" value="1500"></label>
               <button class="sh-btn sh-btn--primary" type="submit">计算分片</button>
             </form>
             <div class="interactive-result" data-fragment-result aria-live="polite"></div>

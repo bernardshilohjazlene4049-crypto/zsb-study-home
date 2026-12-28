@@ -30,11 +30,11 @@ const redirectPages = new Set([
   "wy/html5/intro.html"
 ]);
 
-test("原站 152 页和七科自习室 25 页均有绝对 canonical、模块和状态元信息", () => {
+test("原站 152 页和七科自习室 26 页均有绝对 canonical、模块和状态元信息", () => {
   const studyPages = pages.filter((file) => rel(file).startsWith("study/qike/"));
   assert.equal(pages.length - studyPages.length, 152);
-  assert.equal(studyPages.length, 25);
-  const active = new Set(["index.html", "开始学习.html", "使用说明.html", "练习素材/index.html"]);
+  assert.equal(studyPages.length, 26);
+  const active = new Set(["index.html", "开始学习.html", "使用说明.html", "实验记录.html", "练习素材/index.html"]);
   for (const file of studyPages) {
     const name = rel(file).slice("study/qike/".length);
     const content = read(file);
@@ -81,7 +81,15 @@ test("七科自习室在不执行脚本时仍能从目录找到对应的纸笔�
     assert.ok(statSync(destination).isFile(), url);
     links.set(route, url);
   }
-  assert.ok(targets.size >= 34);
+  assert.ok(targets.size >= 104);
+  const printable = read(path.join(studyDir, "实验记录.html"));
+  const lessons = Array.from(printable.matchAll(/<article id="sheet-(\d+)"[^>]*>[\s\S]*?<a class="qr" href="[^"]+#(\/labs\/[a-z0-9-]+)"/g));
+  assert.equal(lessons.length, 68);
+  assert.equal(new Set(lessons.map(m => m[1])).size, 68);
+  assert.equal(new Set(lessons.map(m => m[2])).size, 68);
+  for (const [i, [, , route]] of lessons.entries()) {
+    assert.equal(links.get(route), "打印试卷/13_68课实验记录单.pdf#page=" + (i+1), route);
+  }
   assert.deepEqual(new Set(links.keys()), targets);
 });
 
@@ -185,4 +193,30 @@ test("窄屏回顶按钮仅上滑显示、满足 44px 触控尺寸并为正文�
   const button = styles.match(/\.lg-top-fab\s*\{([^}]+)\}/)?.[1];
   assert.ok(button, "主题保留回顶入口样式");
   assert.doesNotMatch(button, /\b(?:animation|transition)\s*:/, "回顶入口显示时无需额外动画");
+});
+
+test("HTML5 特性检测在禁止读取本地存储的隔离预览中继续显示其余结果", async () => {
+  const {runInNewContext} = await import("node:vm");
+  const page = readFileSync(path.join(root, "wy/html5/browsers.html"), "utf8");
+  const sample = page.match(/<textarea class="tryit-code"[^>]*>([\s\S]*?)<\/textarea>/)[1]
+    .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&#x27;", "'")
+    .replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+  const code = sample.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.match(page, /<iframe class="tryit-preview" sandbox="allow-scripts"/);
+  for (const denied of [true,false]) {
+    const out = {};
+    const doc = {
+      getElementById: () => out,
+      createElement: tag => tag==="video" ? {canPlayType(){}} : {getContext(){}}
+    };
+    const sandbox = {document: doc, window: {}};
+    Object.defineProperty(sandbox.window, "localStorage", {get() {
+      if (denied) throw Object.assign(Error("storage unavailable"),{name:"SecurityError"});
+      return {};
+    }});
+    runInNewContext(code, sandbox, {timeout:500});
+    assert.match(out.textContent,/video: true/);
+    assert.match(out.textContent,/canvas: true/);
+    assert.match(out.textContent,denied ? /localStorage: .*限制/ : /localStorage: true/);
+  }
 });

@@ -86,7 +86,7 @@ const ICONS = {
 const icon = name => s('svg', { class: 'sn-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: ICONS[name] || ICONS.book }));
 
 /* ---------- 地址与页面 ---------- */
-const PAGES = { labs: () => [window.QikeLabs.render()], exam: () => [window.QExam.render()], home: renderHome, courses: renderCourses, mistakes: renderMistakes, library: renderLibrary };
+const PAGES = { computer: () => [window.QikeComputer.render()], labs: () => [window.QikeLabs.render()], exam: () => [window.QExam.render()], home: renderHome, courses: renderCourses, mistakes: renderMistakes, library: renderLibrary };
 function pageOf(hash) {
   const name = hash.replace(/^#\/?/, '').split('/')[0];
   return name === '' ? 'home' : Object.prototype.hasOwnProperty.call(PAGES, name) ? name : null;
@@ -98,6 +98,7 @@ let muted = false;
 
 function setView(name) {
   const fresh = view !== name;
+  if(view==='computer'){window.QikeComputer.dispose();page.replaceChildren()}
   view = name;
   document.body.classList.toggle('sn-class', name === 'lesson');
   document.body.classList.toggle('sn-out', name !== 'lesson');
@@ -105,14 +106,14 @@ function setView(name) {
   page.hidden = name === 'lesson';
   if (document.querySelector('.sn-search-toggle')) showSearch(false);
   document.querySelectorAll('.sn-nav a').forEach(a => {
-    a.classList.toggle('on', a.dataset.page === (name === 'lesson' ? 'home' : name === 'labs' ? 'courses' : name));
+    a.classList.toggle('on', a.dataset.page === (name === 'lesson' ? 'home' : name === 'labs' ? 'courses' : name === 'computer' ? 'library' : name));
     if (a.dataset.page === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (name === 'lesson') return;
   page.className = 'sn-page-' + name;
   page.replaceChildren(...PAGES[name]().flat(Infinity).filter(Boolean));
   document.title = name === 'home' ? '七科自习室' : page.querySelector('h1').textContent + ' · 七科自习室';
-  if (fresh || name==='exam' || name==='labs') scrollTo(0, 0);
+  if (fresh || name==='exam' || name==='labs' || name==='computer') scrollTo(0, 0);
   dispatchEvent(new Event('qike:view'));
 }
 function sync() { if (!muted) setView(pageOf(location.hash) || 'lesson'); }
@@ -235,7 +236,7 @@ function renderResults() {
   if(hit('独立写 独立复测 换题 隔天')) found.push(['#/exam/solo','独立复测','68 课，每课三道题']);
   if(hit('五场模拟 全卷 考试 模拟考 模考 740 复盘')) found.push(['#/exam/mock/a','五场模拟','四轮限时训练与逐场复盘']);
   if(hit('复习 考试 模拟 试卷 限时 备考 冲刺 练习 复测 诊断')) found.push(['#/exam', '复习备考','诊断、限时组卷与成绩记录']);
-  found.push(...window.QikeLabs.search(hit));
+  found.push(...window.QikeComputer.search(hit),...window.QikeLabs.search(hit));
   const examHits=new Set();
   for (const q of Object.values(window.ExamCore.bank)) {
     const sub=window.ExamCore.areas[q.z];
@@ -252,7 +253,7 @@ function renderResults() {
   }
   results.replaceChildren(
     h('p', { role: 'status' }, found.length ? '找到 ' + found.length + ' 处' : '没有找到，换一个更短的词试试。'),
-    ...found.map(([href, text, note, u]) => h('a', { href, onclick: onPlain(() => { showSearch(false); search.value=''; if (u) {setMode('learn');go(u)} else if (href.startsWith('#/exam')||href.startsWith('#/labs')) location.hash=href; else if (location.hash === href) window.studyShelf?.open(decodeURIComponent(href.slice(8))); else location.hash = href; }) }, h('b', {}, text), h('small', {}, note))));
+    ...found.map(([href, text, note, u]) => h('a', { href, onclick: onPlain(() => { showSearch(false); search.value=''; if (u) {setMode('learn');go(u)} else if (href.startsWith('#/exam')||href.startsWith('#/labs')||href.startsWith('#/computer')) location.hash=href; else if (location.hash === href) window.studyShelf?.open(decodeURIComponent(href.slice(8))); else location.hash = href; }) }, h('b', {}, text), h('small', {}, note))));
   results.hidden = false;
 }
 
@@ -297,7 +298,7 @@ function renderCourses() {
   return [heading('全部课程', subjects.length + ' 科，共 ' + flat.length + ' 课'), window.QikeLabs.coursesLink(), subjectBlocks(u => unitRow(u))];
 }
 function renderLibrary() {
-  return [heading('资料库', '按教材页码找到对应的一课，原资料在课内“原材料”处。'), subjectBlocks(u => unitRow(u, '教材第 ' + u.page + ' 页'))];
+  return [heading('资料库', '按教材页码找到对应的一课，原资料在课内“原材料”处。'), window.QikeComputer.banner(), subjectBlocks(u => unitRow(u, '教材第 ' + u.page + ' 页'))];
 }
 function renderMistakes() {
   const all = repairList(), open = all.filter(r => r.state !== 'ok'), fixed = all.filter(r => r.state === 'ok'), last = lastLesson();
@@ -337,14 +338,17 @@ let browse = '';
 const subjectTabs = (active, pick) => subjects.map(x => h('button', { type: 'button', 'aria-pressed': String(x.id === active), onclick: () => pick(x.id) }, icon(x.id), h('span', {}, shortName(x))));
 function renderCatalog() {
   const mode = modeNow(), u = currentUnit();
+  // The legacy chapter button and keyboard shortcuts can open the panel
+  // before the new lesson toolbar has chosen a subject.
+  if (!listOf.has(browse)) browse = u?.subject || subjects[0]?.id;
   chapters.dataset.mode = mode;
   tabsBox.replaceChildren(...subjectTabs(browse, id => { browse = id; renderCatalog(); tabsBox.querySelector('[aria-pressed=true]').focus(); }));
-  const list = listOf.get(browse).filter(x => mode !== 'sprint' || !isDone(x));
+  const list = (listOf.get(browse) || []).filter(x => mode !== 'sprint' || !isDone(x));
   const attrs = x => Object.assign({ 'aria-current': x === u ? 'page' : null }, mode === 'sprint' ? { href: lessonHref(x, x.independent && 'independent'), onclick: onPlain(() => go(x, x.independent && 'independent')) } : {});
   listBox.replaceChildren(list.length ? h('ol', { class: 'sn-rows' }, list.map(x => unitRow(x, '', attrs(x)))) : h('p', {}, '这一科都独立完成了。'));
 }
 function openCatalog(id) {
-  browse = id || currentUnit().subject;
+  browse = id || currentUnit()?.subject;
   renderCatalog();
   $('open-chapters').click();
   requestAnimationFrame(()=>{const a=chapters.querySelector('.sn-list [aria-current=page]'); if(a&&a.offsetTop>chapters.clientHeight-52) a.scrollIntoView({block:'center'})});
@@ -421,6 +425,8 @@ function decorateLesson(u) {
     h('button', { type: 'button', id: 'sn-open-catalog', 'aria-expanded': 'false', 'aria-controls': 'chapters', onclick: () => openCatalog() }, '课程目录', icon('list'))));
   const bookLink=h('button',{type:'button',class:'sn-page-ref',onclick:()=>shelf('book', ()=>$('source-title').scrollIntoView({block:'center'}), Number(u.id))}, '教材第 ' + u.page + ' 页', arrow('↗'));
   row.after(bookLink);
+  const original=window.QikeComputer.entry(u.id,'class');
+  if(original)bookLink.after(original);
   const experimentLink=window.QikeLabs.entry(Number(u.id));
   if(experimentLink)practice.append(experimentLink);
   practice.append(window.QExam.lessonEntry(Number(u.id)));
@@ -620,7 +626,7 @@ function solidDemo(box) {
 }
 
 /* ---------- 启动 ---------- */
-const entryHash = ['exam','labs'].includes(pageOf(location.hash)) ? location.hash : (pageOf(location.hash) ? '#/' + pageOf(location.hash) : '');
+const entryHash = ['exam','labs','computer'].includes(pageOf(location.hash)) ? location.hash : (pageOf(location.hash) ? '#/' + pageOf(location.hash) : '');
 function init() {
   document.body.classList.add('sunny');
   $('shelf-open').hidden=true;

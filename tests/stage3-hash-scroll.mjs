@@ -49,3 +49,43 @@ test("hashId 能解码锚点，无锚点时不处理", async () => {
   assert.equal(api.hashId(), "");
   globalThis.location = prev;
 });
+test("跳转复盘或回到顶部后，旧锚点不能再抢走位置，新锚点仍可正常校正", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const calls = [], tasks = new Set(), listeners = new Map();
+  const dispatch = (type) => {
+    for (const fn of [...(listeners.get(type) || [])]) fn({ type });
+  };
+  const browser = {
+    location: { hash: "#legacy" },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) { listeners.get(type)?.delete(fn); },
+    setTimeout(fn) { tasks.add(fn); return fn; },
+    clearTimeout(fn) { tasks.delete(fn); },
+    document: {
+      images: [], readyState: "complete",
+      getElementById(id) {
+        return { getBoundingClientRect: () => ({}), scrollIntoView: () => calls.push(id) };
+      },
+      querySelectorAll: () => [],
+    },
+  };
+  browser.window = browser;
+  runInNewContext(read(SCRIPT), browser);
+  assert.equal(calls.at(-1), "legacy");
+  const prior = [...tasks];
+  assert.ok(prior.length > 0);
+  dispatch("click"); // 鼠标、键盘或辅助技术激活了另一个导航按钮
+  calls.push("review");
+  for (const fn of prior) fn();
+  assert.equal(calls.at(-1), "review");
+  assert.equal(tasks.size, 0);
+  assert.equal(listeners.get("click")?.size ?? 0, 0);
+  browser.location.hash = "#next";
+  dispatch("hashchange");
+  assert.equal(calls.at(-1), "next");
+  for (const fn of [...tasks]) fn();
+  assert.equal(listeners.get("click")?.size ?? 0, 0);
+});

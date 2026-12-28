@@ -152,7 +152,7 @@
     if (search) find.before(search);
     else if (rel !== "search.html") {
       find.insertAdjacentHTML("beforebegin", '<form class="co-search" role="search" action="' + base() + 'search.html">' +
-        svg("search", 18) + '<input type="search" aria-label="全站搜索" placeholder="搜索考点、讲义或练习" name="q" autocomplete="off" required><kbd aria-hidden="true">/</kbd></form>');
+        svg("search", 18) + '<input type="search" aria-label="全站搜索" placeholder="搜索考点、讲义或练习" name="q" pattern=".*\\S.*" title="请输入搜索内容，不能只填空格" autocomplete="off" required><kbd aria-hidden="true">/</kbd></form>');
     } else {
       find.outerHTML = '<a class="v9-circle" href="'+base()+'study/exam.html#/catalog" aria-label="浏览课程">'+svg("layers",20)+'</a>';
     }

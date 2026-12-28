@@ -35,7 +35,7 @@ const TWO_SCENES = [
     badge: "计算机网络",
     shortTitle: "IPv4 分片",
     title: "IPv4 数据报 MTU 分片切割与片偏移（÷8B）",
-    desc: "原始总长 3820B（首部 20B + 数据 3800B），调节链路 MTU，实时计算每片数据载荷（8 字节整数倍）、MF 标志与片偏移。",
+    desc: "原始总长 3820B（首部 20B + 数据 3800B），调节链路 MTU，实时计算各片数据载荷（仅非末片须按 8 字节对齐）、MF 标志与片偏移。",
     sliderA: { label: "链路 MTU (字节)", min: 620, max: 1500, value: 1420, step: 80 },
     sliderB: { label: "原始数据长度 (字节)", min: 1800, max: 4200, value: 3800, step: 200 },
     href: "wl/ch4/s42.html"
@@ -101,7 +101,7 @@ const MANIM_GALLERY = [
     title: "二维数组 int a[3][4] 行指针两步解引用",
     formula: "*(*(a + 1) + 2) ≡ *(a[1] + 2) ≡ a[1][2]",
     src: "assets/manim/pointer-2d.gif",
-    href: "c/notes.html#sec-8-4"
+    href: "c/notes.html#point-27"
   }
 ];
 
@@ -386,7 +386,7 @@ export function renderMotionStudio({ base = "", subjectId = "" } = {}) {
       const frags = [];
       let rem = totalData, offsetBytes = 0;
       while (rem > 0) {
-        const take = Math.min(rem, maxPayload);
+        const take = rem <= mtu - 20 ? rem : maxPayload;
         frags.push({ len: take + 20, data: take, offset: offsetBytes / 8, mf: rem > take ? 1 : 0 });
         rem -= take;
         offsetBytes += take;
@@ -406,7 +406,7 @@ export function renderMotionStudio({ base = "", subjectId = "" } = {}) {
         curX += wSeg + 6;
         void idx;
       });
-      twoReadout.textContent = `共切分为 ${frags.length} 个分片（每片最大数据 ${maxPayload}B）：` +
+      twoReadout.textContent = `共切分为 ${frags.length} 个分片（非末片最多携带 ${maxPayload}B）：` +
         frags.map((f, i) => `片${i + 1}[总长${f.len}B, MF=${f.mf}, 片偏移=${f.offset}]`).join(" · ");
     }
     twoInstance.update();

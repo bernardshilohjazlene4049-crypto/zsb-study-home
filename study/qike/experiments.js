@@ -3,7 +3,7 @@
  'use strict';
  const M=root.QikeExperimentModels,F=root.QikeFigures;
  const {node,box,span,symbol,cover,show,plane}=F,{experiments:labs,simulate,question,initial,valid,reduce,status,format}=M;
- const shelf=root.studyShelf,core=root.ExamCore;
+ const shelf=root.studyShelf,core=root.ExamCore,W=root.QikeWorkshopReview;
  const byUnit=id=>labs.find(l=>l.id===+id);
  const unit=d=>core.units.get(d.id);
  const subject=d=>core.areas[unit(d).subject]||root.COURSE.subjects.find(x=>x.id===unit(d).subject).name;
@@ -31,7 +31,8 @@
   const found=[];
   if(hit('互动实验 实验室 动手验证 换题练习 预测 调参数'))found.push(['#/labs','互动实验','七科 · 改条件再独立做']);
   labs.forEach(d=>{
-   if(hit([subject(d),unit(d).title,d.title,d.aliases,'互动实验'].join(' ')))found.push([href(d),d.title,subject(d)+' · 互动实验']);
+   if(hit([subject(d),unit(d).title,d.title,d.aliases,'互动实验',root.QikeCompare[d.id].title].join(' ')))found.push([href(d),d.title,subject(d)+' · 互动实验']);
+   for(const t of unit(d).topics)if(hit(t.name+' 条件对照')&&found.length<18)found.push([W.nextUrl(d,t.id),t.name,subject(d)+' · 条件对照']);
   });
   return found;
  }
@@ -52,28 +53,52 @@
   return link(href(d),'xp-class-entry',symbol('science'),box('',node('b','','动手实验 · '+d.title),span('',caption(get(d))+'　约 '+d.minutes+' 分钟')),symbol('next'));
  }
  function catalog(missing){
-  const data=labs.map(d=>({d,s:get(d)})),stats=core.historyStats();
+  const data=labs.map(d=>({d,s:get(d),w:W.lessonStatus(d)})),stats=core.historyStats();
   const weak=new Set(stats.errors.map(g=>core.bank[core.groups[g][0]].u));
-  const revisit=data.filter(x=>status(x.s)==='retry'||status(x.s)==='open').sort((a,b)=>b.s.at-a.s.at)[0];
-  const recommend=revisit||data.find(({d,s})=>weak.has(d.id)&&status(s)!=='done');
+  const pending=[];
+  for(const {d,s,w}of data){
+   if(['retry','open'].includes(status(s)))pending.push({d,at:s.at,url:href(d),label:status(s)==='retry'?'再练实验':'接着上次'});
+   if(w.resume){
+    const labels={'有草稿':'接着写','待补步骤':'补全步骤','已答一项':'继续对照','待再练':'回看对照错题'};
+    pending.push({d,at:w.resume.at,url:w.resume.url,label:labels[w.resume.state]});
+   }
+  }
+  const recommend=pending.sort((a,b)=>b.at-a.at)[0]||data.find(({d,s})=>weak.has(d.id)&&status(s)!=='done');
   const gallery=box('xp-gallery'),info=span('xp-count','');
   info.setAttribute('role','status');
   const switcher=box('xp-filters'),query=node('input',{type:'search',placeholder:'搜实验、课程或考点','aria-label':'筛选实验',maxlength:80});
   const filterList=[['all','全部'],['open','进行中'],['retry','待再练'],['done','换题答对'],['new','未开始']];
   if(data.some(r=>weak.has(r.d.id)))filterList.push(['weak','关联错题']);
-  let selected='all';
-  const reset=()=>{selected='all';query.value='';draw();query.focus()};
+  filterList.push(['pairs','对照有错']);
+  if(data.some(r=>r.w.partial))filterList.push(['partial','对照未完']);
+  filterList.push(['draft','作答未完']);
+  const coursePicker=box('ws-subjects'),areaList=[...new Map(data.map(({d})=>[unit(d).subject,subject(d)])).entries()];
+  const filterState=root.QikeLabFilters||(root.QikeLabFilters={area:'all',selected:'all',query:''});
+  let {selected,area}=filterState;
+  if(!filterList.some(([k])=>k===selected))selected='all';
+  query.value=filterState.query;
+  for(const [code,name] of [['all','全部科目'],...areaList]){
+   coursePicker.append(button('ws-subject',name,()=>{area=code;draw()},{'data-subject':code}));
+  }
+  const reset=()=>{area=selected='all';query.value='';draw();query.focus()};
   function draw(){
    const words=query.value.trim().toLowerCase().split(/\s+/);
-   const visible=data.filter(({d,s})=>(selected==='all'||(selected==='weak'?weak.has(d.id):status(s)===selected))
-    &&words.every(word=>[subject(d),unit(d).title,d.title,d.lead,d.aliases].join(' ').toLowerCase().includes(word)));
+   Object.assign(filterState,{selected,area,query:query.value});
+   const visible=data.filter(({d,s,w})=>(area==='all'||unit(d).subject===area)
+    &&(selected==='all'||(selected==='weak'?weak.has(d.id):selected==='new'?status(s)==='new'&&!w.started:selected==='pairs'?w.miss>0:selected==='partial'?w.partial>0:selected==='draft'?['有草稿','待补步骤'].includes(w.writing):status(s)===selected))
+    &&words.every(word=>[subject(d),unit(d).title,d.title,d.lead,d.aliases,root.QikeCompare[d.id].title,...unit(d).topics.map(t=>t.name)].join(' ').toLowerCase().includes(word)));
+   for(const b of coursePicker.children)b.setAttribute('aria-pressed',String(b.dataset.subject===area));
    for(const b of switcher.children)b.setAttribute('aria-pressed',String(b.dataset.filter===selected));
    info.textContent='共 '+visible.length+' 组';
-   gallery.replaceChildren(...visible.map(({d,s})=>{
-    const report=box('xp-card-info',box('xp-card-meta',span('',subject(d)),span('xp-state is-'+status(s),caption(s))),
-     node('h2','',d.title),p(d.lead),box('xp-card-end',symbol('clock'),span('','约 '+d.minutes+' 分钟'),
+   gallery.replaceChildren(...visible.map(({d,s,w})=>{
+    const match=query.value.trim()?unit(d).topics.find(t=>words.every(z=>(subject(d)+' '+t.name).toLowerCase().includes(z))):null;
+    const specific=selected==='draft'?href(d)+'/write':selected==='pairs'?w.retryURL:selected==='partial'?w.partialURL:null;
+    const dest=specific||(match?W.nextUrl(d,match.id):href(d));
+    const report=box('xp-card-info',box('xp-card-meta',span('',subject(d)),span('xp-state is-'+status(s),w.started&&status(s)==='new'?'实验未做':caption(s))),
+     node('h2','',d.title),p(d.lead),box('ws-card-status',match&&!specific?'直达 · '+match.name:
+      w.started?'对照 '+w.sum+'/'+w.total+(w.miss?' · 错 '+w.miss+' 组':'')+(w.partial?' · 未完 '+w.partial+' 组':'')+' · '+w.writing:unit(d).title+' · '+w.total+' 组对照'),box('xp-card-end',symbol('clock'),span('','约 '+d.minutes+' 分钟'),
       weak.has(d.id)&&span('xp-error-label','本课有错题'),symbol('next')));
-    return link(href(d),'xp-card',cover(d.id),report);
+    return link(dest,'xp-card',cover(d.id),report);
    }));
    if(!visible.length)gallery.append(box('xp-empty',p('没有符合条件的实验。'),button('xp-text','查看全部',reset)));
   }
@@ -82,15 +107,15 @@
   }
   query.oninput=draw;draw();
   const intro=box('xp-intro',box('xp-catalog-title',head('互动实验',1),plane()),
-   p('先做预测，动手改一个条件，再合上演示独立做题。'));
-  const resume=recommend?link(href(recommend.d),'xp-recommend',span('',revisit?'接着上次':'从本课错题开始'),
+   p('七科 68 课 · 先预测，再改条件验证。最后收起提示，写出完整步骤。'));
+  const resume=recommend?link(recommend.url||href(recommend.d),'xp-recommend',span('',recommend.label||'从本课错题开始'),
    node('b','',recommend.d.title),symbol('next')):null;
   return box('xp xp-catalog',link('#/courses','xp-back',symbol('back'),'全部课程'),
    missing&&p('没有找到这组实验，已列出所有可用内容。','xp-message'),
    box('xp-heading',intro,resume),
-   box('xp-tally',progress()),
+   box('xp-tally',progress()),coursePicker,
    box('xp-toolbar',switcher,box('xp-search',symbol('search'),query),info),gallery,
-   box('xp-sheets',node('b','','纸笔练习'),paperLink(sheet,'打印七科记录单'),paperLink(keySheet,'写完后核对答案')));
+   box('xp-sheets',node('b','','纸笔练习'),link('实验记录.html','xp-paper','68 课记录单和参考 ↗'),paperLink(sheet,'七课精选记录单'),paperLink(keySheet,'七课精选答案')));
  }
  const indexLetter=i=>'ABC'[i];
  function choiceList(q,submit){
@@ -105,9 +130,13 @@
   const nav=box('xp-trail',link('#/labs','xp-back',symbol('back'),'互动实验'),span('','/'),
    link('#/lesson/'+d.id+'/scene','xp-unit',subject(d)+' · '+unit(d).title));
   container.dataset.lab=d.slug;
-  const number=labs.indexOf(d)+1;
-  container.append(nav,box('xp-heading',head(d.title,1),phase),storage,body,
-   box('xp-sheets',paperLink(sheet+'#page='+number,'本课纸笔记录单'),link('#/lesson/'+d.id+'/scene','xp-paper','回到课堂'),link('#/labs','xp-paper','实验目录')));
+  const number=d.legacyPage,[,,,view,k]=location.hash.split('/');
+  const other=W.route(d,view,k);
+  container.append(nav,box('xp-heading',head(d.title,1),other?null:phase),W.modes(d,other?view:'main'),storage,body,
+   box('xp-sheets',W.paper(d),number&&paperLink(sheet+'#page='+number,'七课精选 · 本课附加记录单'),link('#/lesson/'+d.id+'/scene','xp-paper','回到课堂'),link('#/labs','xp-paper','实验目录')));
+  const original=window.QikeComputer?.entry(d.id,'experiment');
+  if(original)body.after(original);
+  if(other){container.dataset.mode=view;body.append(other);return container}
   const review=()=>link('#/lesson/'+d.id+'/first','xp-text','回课堂看例题',symbol('next'));
   const drill=()=>link('#/exam/unit/'+d.id,'xp-btn xp-primary','去本课训练',symbol('next'));
   function commit(type,value){
@@ -125,12 +154,12 @@
   }
   const go=(type,value)=>{if(commit(type,value))update(true)};
   function promptPanel(prediction){
-   const quiz=question(d.id,prediction?-1:s.attempts);
-   const intro=box('xp-brief',cover(d.id),box('xp-scenario',node('b','',prediction?'实验条件':'换一个情境'),
-    p(prediction?d.scene:'现在收起模型。先在草稿纸上写下依据，再选答案。每次只记录第一次选择。'),
+   const quiz=question(d.id,prediction?-1:s.attempts),repeat=s.attempts>=5;
+   const intro=box('xp-brief',cover(d.id),box('xp-scenario',node('b','',prediction?'实验条件':repeat?'回顾做过的题':'换一个情境'),
+    p(prediction?d.scene:'每课 5 道题循环练习。先写下判断依据，再选答案。每次只记录第一次选择。'),
     span('xp-duration',symbol('clock'),'约 '+d.minutes+' 分钟 · 实验单独记录')));
    return box('xp-two xp-question',intro,box('xp-prompt',
-    span('xp-kicker',prediction?'凭第一判断作答':'第 '+(s.attempts+1)+' 次独立练习'),head(quiz.stem),
+    span('xp-kicker',prediction?'凭第一判断作答':'第 '+(1+Math.floor(s.attempts/5))+' 轮 · '+(1+s.attempts%5)+' / 5'+(repeat?' · 复练':' · 独立练习')),head(quiz.stem),
     choiceList(quiz,i=>go(prediction?'predict':'answer',i)),
     box('xp-actions',prediction?act('skip','xp-text','先看演示',()=>go('predict',-2)):
      act('back','xp-text',[symbol('back'),'回实验看看'],()=>go('back')),
@@ -138,8 +167,8 @@
   }
   function feedback(){
    const q=question(d.id,s.attempts-1),chosen=q.options[s.answer],correct=q.options.find(x=>x.right);
-   const note=chosen.right?'换题答对了':'这一步再想想';
-   const tip=chosen.right?'你已能在新条件下判断。可以回到分项训练，做一道完整题。':'回实验只改一个条件，观察错误出现在哪一步。';
+   const repeat=s.attempts>5,note=chosen.right?(repeat?'复练答对了':'换题答对了'):'这一步再想想';
+   const tip=chosen.right?(repeat?'这题已经做过。现在合上选项独立写一题，检验能否自己推导。':'这道题判断正确。可以回到分项训练，做一道完整题。'):'回实验只改一个条件，观察错误出现在哪一步。';
    return box('xp-two xp-result',box('xp-brief',cover(d.id),box('xp-scenario',
     node('b','','带进考场的方法'),p(d.rule),span('xp-duration','换题答对 '+s.hits+' / '+s.attempts+' 次 · 不计入模考'))),
     box('xp-prompt',span('xp-kicker'+(chosen.right?'':' is-miss'),note),head(q.stem),
@@ -147,9 +176,10 @@
      !chosen.right&&box('xp-review',node('b','','正确答案　'+correct.text),p(correct.feedback)),
      p(tip,'xp-tip'),box('xp-actions',
        !chosen.right&&act('again','xp-btn xp-primary',[symbol('redo'),'回实验找原因'],()=>go('again')),
-       chosen.right&&drill(),act('next','xp-btn',[symbol('swap'),'换一道题'],()=>go('next')),
+       chosen.right&&drill(),act('next','xp-btn',[symbol('swap'),s.attempts>=5?'下一道复练':'换一道题'],()=>go('next')),
        chosen.right?act('again','xp-text','再看实验',()=>go('again')):review()),
-     !chosen.right&&box('xp-actions',drill())));
+     box('xp-actions',link(href(d)+(chosen.right?'/write':'/point'),'ws-action',chosen.right?'合上选项，独立写一题':'改一个条件，再判断',symbol('next')),!chosen.right&&drill()),
+     W.repair(d,!chosen.right)));
   }
   function workspace(){
    const chart=box('xp-stage'),readout=box('xp-reading'),compare=box('xp-comparison'),controls=box('xp-controls');
@@ -196,7 +226,7 @@
    const wipe=act('clear','xp-text',[symbol('close'),'移除对照'],()=>change('clear'));
    const swap=act('restore','xp-text',[symbol('swap'),'还原这组'],()=>change('adjust',s.pin));
    const pinned=box('xp-pinned'),current=box('xp-current');
-   compare.append(pinned,current,box('xp-actions',swap,wipe));
+   compare.append(pinned,current,box('ws-delta'),box('xp-actions',swap,wipe));
    const reset=act('reset','xp-text',[symbol('redo'),'重置条件'],()=>change('reset'));
    function refresh(){
     const v=simulate(d.id,s.params);
@@ -207,6 +237,8 @@
     if(s.pin){
      const before=simulate(d.id,s.pin);
      const measure=(report,params)=>[span('',format(d.id,params)),node('b','',report.headline)];
+     const changes=d.knobs.filter((k,i)=>s.pin[i]!==s.params[i]).map(k=>k.name);
+     compare.querySelector('.ws-delta').textContent=!changes.length?'已记下。现在只改一个条件试试。':changes.length===1?'只改了「'+changes[0]+'」':('已改 '+changes.length+' 项。想分辨原因，可先还原再单独调整。');
      pinned.replaceChildren(node('small','','已记下'),...measure(before,s.pin));
      current.replaceChildren(node('small','','当前'),...measure(v,s.params));
      pin.replaceChildren(symbol('pin'),'更新对照');

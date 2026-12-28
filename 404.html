@@ -62,7 +62,7 @@ nav a:hover{color:var(--link)}
   <h1>找不到这个页面</h1>
   <p>地址可能有误。输入课程名或考点，找回正在看的内容。</p>
   <form action="./search.html" method="get" role="search">
-    <input name="q" type="search" aria-label="搜索课程与考点" placeholder="试试分组、指针或定积分" enterkeyhint="search" required>
+    <input name="q" type="search" pattern=".*\S.*" title="请输入搜索内容，不能只填空格" aria-label="搜索课程与考点" placeholder="试试分组、指针或定积分" enterkeyhint="search" required>
     <button class="primary" type="submit">搜索</button>
   </form>
   <h2>常用入口</h2>

@@ -1,5 +1,11 @@
 const IPV4_PARTS = 4;
 
+// Empty fields, boolean values and scientific notation are not decimal exam inputs.
+function decimalInteger(value) {
+  if (typeof value === "number") return value;
+  return typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : NaN;
+}
+
 export function ipv4ToInt(address) {
   const parts = String(address).trim().split(".");
   if (parts.length !== IPV4_PARTS) throw new Error("请输入完整的 4 段 IPv4 地址。");
@@ -18,7 +24,7 @@ export function intToIpv4(value) {
 }
 
 export function calculateCidr(address, prefixValue) {
-  const prefix = Number(prefixValue);
+  const prefix = decimalInteger(prefixValue);
   if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
     throw new Error("前缀长度必须是 0–32 的整数。");
   }
@@ -42,14 +48,15 @@ export function calculateCidr(address, prefixValue) {
 }
 
 export function planIpv4Fragments(totalValue, headerValue, mtuValue) {
-  const total = Number(totalValue);
-  const header = Number(headerValue);
-  const mtu = Number(mtuValue);
+  const total = decimalInteger(totalValue);
+  const header = decimalInteger(headerValue);
+  const mtu = decimalInteger(mtuValue);
   if (!Number.isInteger(total) || total < 21 || total > 65535) throw new Error("总长度必须是 21–65535 的整数。");
   if (!Number.isInteger(header) || header < 20 || header > 60 || header % 4 !== 0) {
     throw new Error("IPv4 基本首部长度必须是 20–60 字节，并且是 4 的倍数。");
   }
-  if (!Number.isInteger(mtu) || mtu < header + 8) throw new Error("MTU 至少要能容纳当前首部和 8 字节数据。");
+  if (!Number.isInteger(mtu) || mtu > 65535) throw new Error("MTU 必须是 28–65535 的整数。");
+  if (mtu < header + 8) throw new Error("MTU 至少要能容纳当前首部和 8 字节数据。");
 
   const payload = total - header;
   if (payload <= 0) throw new Error("总长度必须大于首部长度。");
@@ -58,7 +65,8 @@ export function planIpv4Fragments(totalValue, headerValue, mtuValue) {
   let offsetBytes = 0;
   while (offsetBytes < payload) {
     const remaining = payload - offsetBytes;
-    const dataLength = Math.min(maxDataLength, remaining);
+    // RFC 791 §3.2. Only a non-final fragment must use whole eight-byte blocks.
+    const dataLength = remaining <= mtu - header ? remaining : maxDataLength;
     fragments.push({
       number: fragments.length + 1,
       dataLength,
@@ -124,6 +132,13 @@ function bindCalculator(root, formSelector, resultSelector, calculate, render) {
       result.textContent = error instanceof Error ? error.message : "输入有误，请检查。";
     }
   };
+  // Clear stale results even when native validation prevents the submit event.
+  form.addEventListener("input", () => {
+    result.textContent = "输入已更改，请重新计算。";
+  });
+  form.addEventListener("invalid", (event) => {
+    result.textContent = event.target.validationMessage || "请输入有效的整数。";
+  }, true);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     update();

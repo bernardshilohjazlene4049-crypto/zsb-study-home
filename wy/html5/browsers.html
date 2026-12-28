@@ -85,16 +85,25 @@
     </div>
   </div>
   <div class="tryit-grid">
-    <textarea class="tryit-code" spellcheck="false">&lt;p id=&quot;out&quot;&gt;&lt;/p&gt;
+    <textarea class="tryit-code" spellcheck="false">&lt;pre id=&quot;out&quot;&gt;&lt;/pre&gt;
 &lt;script&gt;
+var storage;
+try {
+  var store = window.localStorage;
+  storage = store &amp;&amp; window.Storage &amp;&amp; !(store instanceof window.Storage)
+    ? &#x27;预览使用临时模拟存储，不代表可以跨页保存&#x27;
+    : !!store;
+} catch (err) {
+  storage = &#x27;当前预览限制访问，无法判断浏览器是否支持&#x27;;
+}
 var checks = [
   &#x27;video: &#x27; + (!!document.createElement(&#x27;video&#x27;).canPlayType),
-  &#x27;localStorage: &#x27; + (typeof localStorage !== &#x27;undefined&#x27;),
+  &#x27;localStorage: &#x27; + storage,
   &#x27;canvas: &#x27; + (!!document.createElement(&#x27;canvas&#x27;).getContext)
 ];
 document.getElementById(&#x27;out&#x27;).textContent = &#x27;本环境检测：\n&#x27; + checks.join(&#x27;\n&#x27;);
 &lt;/script&gt;
-&lt;p&gt;思路：用特性检测，而不是只看浏览器名称。&lt;/p&gt;</textarea>
+&lt;p&gt;判断特性时，区分浏览器支持与当前页面的访问权限。&lt;/p&gt;</textarea>
     <iframe class="tryit-preview" sandbox="allow-scripts" title="预览"></iframe>
   </div>
 </div>

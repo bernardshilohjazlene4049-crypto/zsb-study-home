@@ -130,6 +130,7 @@ function ready(){
  // 只同步本机可见控件，不读取其他项目或站点的学习数据。
  const modal=get('study-modal');
  modal.addEventListener('close',()=>{
+   if(modal.open||modal.dataset.originHash!==location.hash)return;
    if(location.hash.startsWith('#/topic/')&&document.body.classList.contains('sn-class')){
      const id=lesson.dataset.unit,step=lesson.querySelector('[aria-selected=true]')?.dataset.step;
      if(id&&step)history.replaceState(null,'','#/lesson/'+id+'/'+step);

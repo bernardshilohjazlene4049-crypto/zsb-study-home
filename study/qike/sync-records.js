@@ -79,6 +79,15 @@
         pick[last.key]=when(last.local)>when(last.remote)?'local':'remote';
         result=root.QikeMerge.merge(base,local,remote,pick);
       }
+      // Merge only independent read/unread flags. Answers and whole-record
+      // deletions still go through the original conflict and backup flow.
+      result.conflicts=result.conflicts.filter(c=>{
+        if(c.kind!=='values'||c.missing||!c.field.endsWith('/ws-guide'))return true;
+        const joined=root.QikeCBGuide?.mergeReading?.(c.field,base?.values[c.field],c.local,c.remote);
+        if(joined==null)return true;
+        result.snapshot.values[c.field]=joined;
+        return false;
+      });
       // If combining time spent across devices would exceed an exam's cap,
       // require an explicit choice of a valid whole attempt.
       const x=result.snapshot;

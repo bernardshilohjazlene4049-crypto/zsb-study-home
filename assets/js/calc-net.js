@@ -82,9 +82,11 @@ const NetCalc = (() => {
     const capacity = Math.floor((mtu - header) / 8) * 8;
     if (!capacity) throw new RangeError('MTU 可容纳的数据太少，无法分片。');
     const fragments = [];
-    for (let sent = 0; sent < data; sent += capacity) {
-      const dataLength = Math.min(capacity, data - sent);
+    for (let sent = 0; sent < data;) {
+      const remaining = data - sent;
+      const dataLength = remaining <= mtu - header ? remaining : capacity;
       fragments.push({ dataLength, totalLength: dataLength + header, offset: sent / 8, MF: Number(sent + dataLength < data) });
+      sent += dataLength;
     }
     return fragments;
   }

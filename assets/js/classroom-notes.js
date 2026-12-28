@@ -693,7 +693,13 @@
       groupFilter?.addEventListener("change", () => { pinnedSourceIds = new Set(); paint(); });
       statusFilter?.addEventListener("change", () => { pinnedSourceIds = new Set(); paint(); });
       searchFilter?.addEventListener("input", () => { pinnedSourceIds = new Set(); paint(); });
-      document.querySelector(".source-library-filters")?.addEventListener("reset", () => setTimeout(() => {
+      const filters = document.querySelector(".source-library-filters");
+      filters?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        pinnedSourceIds = new Set();
+        paint();
+      });
+      filters?.addEventListener("reset", () => setTimeout(() => {
         pinnedSourceIds = new Set();
         rebuildGroups();
         paint();

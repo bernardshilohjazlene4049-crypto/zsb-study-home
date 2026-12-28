@@ -296,3 +296,43 @@ test("CIDR 与 IPv4 分片计算覆盖课堂例题和边界", () => {
   assert.throws(() => planIpv4Fragments(4000, 22, 1500), /4 的倍数/);
   assert.throws(() => planIpv4Fragments(4000, 20, 27), /MTU/);
 });
+
+test("CIDR 必须区分空前缀与合法的 /0，分片输入不得超出页面约定", () => {
+  for (const v of ["", "  ", null, false, undefined, "1e1", "0x10", 1.5]) {
+    assert.throws(() => calculateCidr("192.0.2.1", v), /前缀/);
+  }
+  assert.equal(calculateCidr("192.0.2.1", "0").addressCount, 2 ** 32);
+  assert.equal(calculateCidr("192.0.2.1", 32).addressCount, 1);
+  assert.throws(() => planIpv4Fragments("2e2", 20, 1500), /总长度/);
+  assert.throws(() => planIpv4Fragments(4000, 20, 65536), /MTU/);
+});
+
+test("IPv4 末片可用完整 MTU，两个计算器按独立片数公式核验", async () => {
+  const {default: net} = await import("../assets/js/calc-net.js");
+  // Fixed header and DF=0. The final packet can fill R bytes, earlier ones carry C.
+  // Minimum count is the smallest positive k with data <= R + (k - 1) * C.
+  for (const header of [20,24,60]) {
+    for (let room=8; room<=79; room++) {
+      const mtu=room+header, cap=room-room%8;
+      for (let data=1; data<=2*room+9; data++) {
+        const want=1+Math.max(0,Math.ceil((data-room)/cap));
+        const fromNotes=planIpv4Fragments(data+header,header,mtu).fragments;
+        const fromLesson=net.fragmentPlan(data+header,header,mtu);
+        for (const list of [fromNotes,fromLesson]) {
+          const id=[header,mtu,data].join("/");
+          assert.equal(list.length,want,id);
+          let sent=0;
+          for (const [i,f] of list.entries()) {
+            const last=i===list.length-1;
+            assert.equal(f.offset*8,sent,id);
+            assert.equal(Number(f.moreFragments ?? f.MF),Number(!last),id);
+            assert.ok(f.totalLength===f.dataLength+header && f.totalLength<=mtu,id);
+            assert.ok(f.dataLength>0 && (last || f.dataLength===cap),id);
+            sent+=f.dataLength;
+          }
+          assert.equal(sent,data,id);
+        }
+      }
+    }
+  }
+});

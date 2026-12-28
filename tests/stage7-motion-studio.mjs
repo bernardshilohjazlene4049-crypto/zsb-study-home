@@ -96,3 +96,16 @@ test("全站外壳、关系图白板与指挥塔 3D 空间已按需动态接线"
   assert.match(read("assets/js/tower.js"), /motion\/scenes-3d\.js/);
   assert.match(read("assets/js/shell/system-study.js"), /renderMotionStudio/);
 });
+
+test("互动演示中的讲义和锚点存在，二维数组演示落在指针考点", () => {
+  const src = read("assets/js/motion/interactive-studio.js");
+  const items = [...src.matchAll(/href: "([^"]+\.html(?:#[^"]+)?)"/g)].map(m => m[1]);
+  assert.ok(items.length >= 6);
+  for (const url of items) {
+    const [file, id] = url.split("#");
+    const html = read(file);
+    if (id) assert.ok(html.includes('id="' + id + '"'), url);
+  }
+  assert.match(src, /pointer-2d\.gif",\s*href: "c\/notes\.html#point-27"/);
+  assert.match(read("c/notes.html").split('id="point-27"')[1].split('<h2')[1].split('</h2>')[0], /二维数组与指针/);
+});

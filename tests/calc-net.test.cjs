@@ -93,3 +93,11 @@ test('p48、p47 · 两道分片题', () => {
     { dataLength: 1000, totalLength: 1020, offset: 350, MF: 0 }
   ]);
 });
+
+test('最后一片无需填满 8 字节块，尾部 1–7 字节不能多生成一片', () => {
+  for (let tail=1;tail<=7;tail++) {
+    const room=48+tail;
+    const plan=calc.fragmentPlan(20+48+room,20,20+room);
+    assert.deepEqual(plan.map(x=>[x.dataLength,x.offset,x.MF]),[[48,0,1],[room,6,0]]);
+  }
+});

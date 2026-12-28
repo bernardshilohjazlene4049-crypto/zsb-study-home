@@ -161,5 +161,5 @@
    box('xp-foot','预览等比缩放，按标注的 CSS 像素计算。'));
  }
  const show=(id,v,params)=>({13:slope,26:voice,34:pixels,54:pointer,62:join,74:subnet,85:wrap}[id])(v,params);
- root.QikeFigures={node,box,span,symbol,cover,show,plane};
+ root.QikeFigures={node,box,span,symbol,cover,show,plane,paint:{svg,path,rect,dot,line,text,group,repeat,white,lime,ice,navy,orange,indigo,pink,arrow,sparkle}};
 })(globalThis);

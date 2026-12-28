@@ -42,7 +42,15 @@
  ];
  const experiments=labs.map(([id,slug,title,lead,aliases,minutes,scene,task,rule,defaults,knobs])=>
   ({id,slug,title,lead,aliases,minutes,scene,task,rule,defaults,knobs}));
- const spec=id=>experiments.find(d=>d.id===id);
+ const extension=root.QikeWorkshop;
+ const legacyPages=new Map(experiments.map((d,i)=>[d.id,i+1]));
+ for(const d of experiments)d.legacyPage=legacyPages.get(d.id);
+ if(extension){
+  experiments.push(...extension.items.values());
+  experiments.sort((a,b)=>extension.order.indexOf(a.id)-extension.order.indexOf(b.id));
+ }
+ const byId=new Map(experiments.map(d=>[d.id,d]));
+ const spec=id=>byId.get(id);
  const validParams=(d,p)=>Array.isArray(p)&&p.length===d.knobs.length&&d.knobs.every((k,i)=>k.values.includes(p[i]));
  const clean=n=>+n.toFixed(5);
  const nice=n=>n.toLocaleString('en-US',{maximumFractionDigits:5});
@@ -50,6 +58,7 @@
  function simulate(id,params){
   const d=spec(id);
   if(!d||!validParams(d,params))throw RangeError('不支持的实验条件');
+  if(d.simulate)return d.simulate(params);
   const [a,b,c]=params;
   if(id===13){
    const h=a,t=clean(2+h),s=clean(t*t),slope=clean(4+h);
@@ -114,6 +123,8 @@
  /* Keep the answer-bearing examples out of the exam bank and the global search index.
     Round -1 is the prediction. Later rounds vary the situation as well as option order. */
  function question(id,n){
+  const extended=spec(id)?.question;
+  if(extended)return extended(n);
   const prediction=n===-1, i=prediction?0:n%5;
   function choose(stem,correct,why,bad,whyBad,other,whyOther){
    const options=[{text:String(correct),right:true,feedback:why},{text:String(bad),right:false,feedback:whyBad},
