@@ -6,7 +6,7 @@
   var runSerial = 0;
 
   function consoleBridge(runId) {
-    return "<script>(function(){var id=" + JSON.stringify(runId) + ";function text(v){if(typeof v==='string')return v;try{return JSON.stringify(v)}catch(e){return String(v)}}function send(level,args){try{parent.postMessage({source:'zsb-playground',runId:id,type:'console',level:level,text:Array.prototype.map.call(args,text).join(' ')},'*')}catch(e){}}['log','info','warn','error'].forEach(function(level){var original=console[level];console[level]=function(){send(level,arguments);if(original)original.apply(console,arguments)}});window.addEventListener('error',function(e){send('error',[e.message||'脚本运行错误'+(e.lineno?'（第 '+e.lineno+' 行）':'')])});window.addEventListener('unhandledrejection',function(e){send('error',['未处理的 Promise 错误：'+text(e.reason)])});window.addEventListener('load',function(){send('done',['运行完成'])});})();<\/script>";
+    return "<script>(function(){var id=" + JSON.stringify(runId) + ";function text(v){if(typeof v==='string')return v;try{return JSON.stringify(v)}catch(e){return String(v)}}function send(level,args){try{parent.postMessage({source:'zsb-playground',runId:id,type:level==='done'?'done':'console',level:level,text:Array.prototype.map.call(args,text).join(' ')},'*')}catch(e){}}['log','info','warn','error'].forEach(function(level){var original=console[level];console[level]=function(){send(level,arguments);if(original)original.apply(console,arguments)}});window.addEventListener('error',function(e){send('error',[e.message||'脚本运行错误'+(e.lineno?'（第 '+e.lineno+' 行）':'')])});window.addEventListener('unhandledrejection',function(e){send('error',['未处理的 Promise 错误：'+text(e.reason)])});window.addEventListener('load',function(){send('done',['运行完成'])});})();<\/script>";
   }
 
   function withShim(doc, runId) {
@@ -67,6 +67,25 @@
     });
   }
 
+  // 沙箱的来源被隔离，断网时读不到父页面的图片缓存。预览用内嵌副本，
+  // 编辑器与复制出来的代码仍保留相对路径。lesson-flow 验证两个版本一致。
+  var samplePath = "../../assets/visuals/html-sample.svg";
+  function previewSource(src, original) {
+    if (!original || !original.includes(samplePath) || !src.includes(samplePath)) return src;
+    var svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80" viewBox="0 0 240 80" role="img" aria-labelledby="title">
+  <title id="title">HTML 本地示例图</title>
+  <rect width="240" height="80" rx="10" fill="#eaf1ff"/>
+  <rect x="13" y="13" width="71" height="54" rx="5" fill="white" stroke="#315ebd" stroke-width="2"/>
+  <path d="M13 25h71M21 19h1m6 0h1m6 0h1" stroke="#315ebd" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="m39 39-9 7 9 7m19-14 9 7-9 7m-6-19-7 24" fill="none" stroke="#1b659b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="101" y="52" font-family="system-ui,sans-serif" font-weight="700" font-size="33" fill="#153b80">HTML</text>
+</svg>`;
+    return src.replace(/(<(?:img|iframe)\b[^<>]*?\s)src=(["'])\.\.\/\.\.\/assets\/visuals\/html-sample\.svg\2/gi,
+      function (_, start, quote) {
+        return start + "src=" + quote + "data:image/svg+xml," + encodeURIComponent(svg) + quote;
+      });
+  }
+
   function runOne(box) {
     var ta = box.querySelector(".tryit-code");
     var frame = box.querySelector(".tryit-preview");
@@ -76,14 +95,24 @@
     consoleFor(box).dataset.state = "running";
     writeConsole(box, "", "clear");
     writeConsole(box, "正在运行示例…", "info");
-    frame.srcdoc = wrapHtml(ta.value, runId);
+    frame.srcdoc = wrapHtml(previewSource(ta.value, box.dataset.original), runId);
   }
 
   function initOne(box) {
     if (box.dataset.ready) return;
     box.dataset.ready = "1";
     var ta = box.querySelector(".tryit-code");
-    if (ta && !box.dataset.original) box.dataset.original = ta.value;
+    // 只替换教材自带的示例地址，不改用户输入和恢复的草稿。
+    if (ta && !box.dataset.original) {
+      var sample = ta.defaultValue.replace(
+        /(<img src=")https:\/\/via\.placeholder\.com\/(?:160x80|200x100\.png\?text=HTML|240x80)"/g,
+        '$1../../assets/visuals/html-sample.svg"'
+      ).replace('<iframe src="https://example.com"', '<iframe src="../../assets/visuals/html-sample.svg"')
+       .replace('下方嵌入示例页（若网络受限可能空白）：', '下面用相对路径嵌入本站的 SVG 示例。')
+       .replace('也可嵌入本站相对路径页面。', '也可把 src 换成 https://example.com，联网查看外部网页。');
+      if (ta.value === ta.defaultValue && sample !== ta.value) ta.value = sample;
+      box.dataset.original = sample;
+    }
     if (ta && !ta.hasAttribute("aria-label")) ta.setAttribute("aria-label", "代码");
     var runBtn = box.querySelector(".tryit-run");
     var resetBtn = box.querySelector(".tryit-reset");

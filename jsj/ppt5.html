@@ -243,6 +243,7 @@ $("#simNext").addEventListener("click", () => {
 $("#simClose").addEventListener("click", closeSimulation);
 overlay.addEventListener("click", (event) => { if (event.target === overlay) closeSimulation(); });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape" && currentSimulation) closeSimulation(); });
+if ("IntersectionObserver" in window) {
 const watched = new IntersectionObserver((entries) => {
   const active = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
   if (!active) return;
@@ -250,6 +251,7 @@ const watched = new IntersectionObserver((entries) => {
   $$(".chapter-jump").forEach((link) => link.classList.toggle("is-current", link.getAttribute("href") === "#" + id));
 }, { rootMargin: "-15% 0px -65% 0px", threshold: [0, 0.1] });
 $$(".ppt-card-stack article").forEach((el) => watched.observe(el));
+}
 refreshMistakes().catch(() => toast("错题本没有载入"));
 </script>
 <script src="../assets/js/page-study.js" data-page="ppt5" data-subject="computer_basics"></script>

@@ -84,8 +84,6 @@
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); yaw += e.key === "ArrowLeft" ? -.18 : .18; draw(); }
     if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); pitch = Math.max(-1.24, Math.min(1.24, pitch + (e.key === "ArrowUp" ? .12 : -.12))); draw(); }
   });
-  update();
-
   // 复习记录：只显示真实自评，不生成未来掌握度。
   var QID = "page:gs45:37-4", levels = { again: 0, fuzzy: 1, good: 2 }, names = { again: "不会", fuzzy: "模糊", good: "会" };
   var dayLabel = function (iso) { var d = new Date(iso); return d.getFullYear() + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + String(d.getDate()).padStart(2, "0"); };
@@ -122,5 +120,32 @@
   }
   document.addEventListener("zsb:attempt-saved", function (e) { if (e.detail && e.detail.questionId === QID) refresh(); });
   document.addEventListener("zsb:attempt-failed", function (e) { if (e.detail && e.detail.questionId === QID) { var p = $(".vz-err"); p.hidden = false; p.textContent = "本地记录无法保存，请检查浏览器存储权限"; } });
-  refresh();
+  // 只推迟不可见的空间图和首次历史查询，保留讲义正文、按钮与题号。
+  // 考点第一次打开、长文滚到图旁、直接定位或打印时初始化，同一页只运行一次。
+  var started = false, nearby, changes;
+  var panel = box.closest('.topic-section');
+  function start() {
+    if (started) return;
+    started = true;
+    if (nearby) nearby.disconnect();
+    if (changes) changes.disconnect();
+    update();
+    refresh();
+  }
+  if (!panel || typeof IntersectionObserver !== 'function' || typeof MutationObserver !== 'function') {
+    start();
+  } else {
+    window.addEventListener('beforeprint', start, { once: true });
+    box.addEventListener('focusin', start, { once: true });
+    box.addEventListener('pointerdown', start, { once: true, capture: true });
+    nearby = new IntersectionObserver(function (entries) {
+      if (entries.some(function (e) { return e.isIntersecting; })) start();
+    }, { rootMargin: '400px 0px' });
+    nearby.observe(box);
+    changes = new MutationObserver(function () {
+      if (!panel.hasAttribute('hidden')) start();
+    });
+    changes.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+    if (location.hash === '#' + panel.id || location.hash === '#' + box.id) start();
+  }
 })();

@@ -1971,8 +1971,19 @@ f<sub>xy</sub>=<span class="math-frac"><span class="frac-top">∂</span><span cl
     sections.forEach(s=>observer.observe(s));
   }
 
-  const updateReading=()=>{const el=document.documentElement; const max=el.scrollHeight-innerHeight; const p=max>0?Math.min(100,Math.max(0,scrollY/max*100)):0; if(readingBar)readingBar.style.width=`${p}%`;};
-  addEventListener("scroll",updateReading,{passive:true}); addEventListener("resize",updateReading,{passive:true}); updateReading();
+  let readingFrame=0, shownScale;
+  const updateReading=()=>{
+    cancelAnimationFrame(readingFrame); readingFrame=0;
+    const max=document.documentElement.scrollHeight-innerHeight, scale=max>0?Math.min(1,Math.max(0,scrollY/max)):0;
+    if(!readingBar||scale===shownScale)return;
+    if(shownScale===undefined)readingBar.style.width="100%";
+    shownScale=scale; readingBar.style.transform=`scaleX(${scale})`;
+  };
+  const scheduleReading=()=>{if(!readingFrame)readingFrame=requestAnimationFrame(updateReading);};
+  addEventListener("scroll",scheduleReading,{passive:true}); addEventListener("resize",scheduleReading,{passive:true});
+  // 首次测量放在浏览器完成布局之后，内容增高或切换考点时也会校正。
+  if("ResizeObserver" in window)new ResizeObserver(updateReading).observe(document.body);
+  else addEventListener("load",scheduleReading,{once:true});
 
   document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",()=>{
     const id=a.getAttribute("href").slice(1); const target=document.getElementById(id); if(!target)return;

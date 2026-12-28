@@ -228,7 +228,7 @@ export function bindCodeCopyButtons(root = document, base = "../", subjectId = "
   }
   // 只让超出当前栏宽的代码块进入键盘焦点顺序。切换章节和旋转屏幕后重新计算。
   const snippets = (root || document).querySelectorAll(".c-stem-code, .c-code-wrap pre");
-  if (snippets.length) {
+  if (snippets.length && "ResizeObserver" in window) {
     const size = new ResizeObserver(entries => {
       for (const { target } of entries) {
         if (target.clientWidth && target.scrollWidth > target.clientWidth + 1) target.tabIndex = 0;

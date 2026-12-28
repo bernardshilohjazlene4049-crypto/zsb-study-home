@@ -398,7 +398,7 @@ body{background:radial-gradient(ellipse 830px 350px at 88% 0%,#eff4ff 0%,rgba(24
 
 
 
-.progress-line{pointer-events:none;position:fixed;top:0;left:0;height:2px;width:0;background:var(--sg-accent);z-index:130;transition:width 100ms linear}
+.progress-line{pointer-events:none;position:fixed;top:0;left:0;height:2px;width:100%;background:var(--sg-accent);z-index:130;transform:scaleX(0);transform-origin:left center;transition:transform 100ms linear}
 .site-main{padding:35px 0 70px}
 .page-hero{margin:18px 0 38px;max-width:1020px}
 .hero-eyebrow{font-size:12px;font-weight:700;letter-spacing:.15em;color:var(--sg-accent);margin:0 0 14px}
@@ -3397,17 +3397,20 @@ if('IntersectionObserver' in window){
  },{rootMargin:'-17% 0px -57% 0px',threshold:[0,.01,.2,.5]});
  $$('.chapter').forEach(c=>obs.observe(c));
 }
-const bar=$('.progress-line');let running=false;
-function onScroll(){
- if(running)return;running=true;
- requestAnimationFrame(()=>{
-   const range=document.documentElement.scrollHeight-window.innerHeight;
-   const progress=range>0?Math.max(0,Math.min(100,window.scrollY/range*100)):0;
-   bar.style.width=progress+'%';running=false;
- });
+const bar=$('.progress-line');let frame=0,shown;
+function updateBar(){
+ cancelAnimationFrame(frame);frame=0;
+ const range=document.documentElement.scrollHeight-window.innerHeight;
+ const scale=range>0?Math.max(0,Math.min(1,window.scrollY/range)):0;
+ if(scale===shown)return;
+ shown=scale;bar.style.transform=`scaleX(${scale})`;
 }
+function onScroll(){if(!frame)frame=requestAnimationFrame(updateBar);}
 window.addEventListener('scroll',onScroll,{passive:true});
-window.addEventListener('resize',onScroll,{passive:true});onScroll();
+window.addEventListener('resize',onScroll,{passive:true});
+// 首次测量放在浏览器完成布局之后，内容增高或切换专题时也会校正。
+if('ResizeObserver' in window)new ResizeObserver(updateBar).observe(document.body);
+else window.addEventListener('load',onScroll,{once:true});
 })();
 </script>
 <script src="../study-bridge.js"></script>

@@ -448,7 +448,7 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
     };
     const stop = () => { settling = false; stopAlignment(); };
     // stopAlignment 也取消旧目标的异步字体回调。
-    const observer = new ResizeObserver(align);
+    const observer = "ResizeObserver" in window ? new ResizeObserver(align) : { observe() {}, disconnect() {} };
     layoutObserver = observer;
     observer.observe(active?.node || target);
     // 目录与自测异步插入时，整栏的偏移也可能改变，单独观察题卡高度会遗漏这一类跳动。
@@ -567,7 +567,9 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
   left.addEventListener("click", () => slide(-1));
   right.addEventListener("click", () => slide(1));
   list.addEventListener("scroll", updateOverflow, { passive: true });
-  new ResizeObserver(() => { if (active) showTab(active); else updateOverflow(); }).observe(list);
+  const fitTabs = () => { if (active) showTab(active); else updateOverflow(); };
+  if ("ResizeObserver" in window) new ResizeObserver(fitTabs).observe(list);
+  else addEventListener("resize", fitTabs, { passive: true });
 
   function navigateHash({ focus = false, revealContent = false } = {}) {
     cancelAnimationFrame(routeFrame);
@@ -617,7 +619,7 @@ function mountPointTabs({ sk, cfg, model, tracked, anchorFor, order, rel, linkFo
   addEventListener("hashchange", navigateHash);
   addEventListener("popstate", navigateHash);
 
-  if (cfg.proxy) {
+  if (cfg.proxy && "MutationObserver" in window) {
     proxyObserver = new MutationObserver(() => {
       if (printing) return;
       const visible = panels.find((p) => !p.node.hasAttribute("hidden"));

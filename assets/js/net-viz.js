@@ -298,6 +298,8 @@
     }, { rootMargin: "400px 0px" });
     figs.forEach((f) => io.observe(f));
   } else figs.forEach(init);
+  // 打印前同步补全还没滚动到的图。init 自身幂等，已操作过的图不会重置。
+  addEventListener("beforeprint", () => figs.forEach(init));
   // 供测试逐个初始化
   window.__nvInitAll = () => figs.forEach(init);
 })();

@@ -74,7 +74,7 @@
     ['timeupdate','durationchange','loadedmetadata','volumechange','ended'].forEach(type=>video.addEventListener(type,sync));
     video.addEventListener('ratechange',()=>{const n=video.playbackRate;if(n>=.5&&n<=3){speedButton.textContent=`${n}×`;custom.value=String(n);rates.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.textContent.replace('×',''))===n)))}});
     // Track may be injected by pvideo-captions after the video is created.
-    new MutationObserver(syncCaptions).observe(video,{childList:true});video.textTracks?.addEventListener?.('change',syncCaptions);
+    if('MutationObserver' in window)new MutationObserver(syncCaptions).observe(video,{childList:true});video.textTracks?.addEventListener?.('change',syncCaptions);
     video.playbackRate=sharedRate;sync();players.set(video,{host,show,setRate});if(wasPlaying)video.play().catch(()=>{});
     video.addEventListener('play', () => {
       video.querySelectorAll('track[data-src]').forEach(track => {
@@ -86,7 +86,7 @@
   }
   enhance.count=0;
   function scan(root){if(root.nodeType!==1&&root.nodeType!==9)return;if(root.matches?.('video'))enhance(root);root.querySelectorAll?.(SELECTOR).forEach(enhance)}
-  function start(){scan(document);new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)scan(n)}).observe(document.documentElement,{childList:true,subtree:true})}
+  function start(){scan(document);if('MutationObserver' in window)new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)scan(n)}).observe(document.documentElement,{childList:true,subtree:true})}
   window.zsbLecturePlayer={enhance,scan,setGlobalRate(n){const value=Number(n);if(value<.5||value>3||!Number.isFinite(value))return;writeRate(value);document.querySelectorAll('.zlp video').forEach(v=>v.playbackRate=value)}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
   if('IntersectionObserver' in window){
@@ -106,6 +106,11 @@
       document.querySelectorAll('video[data-poster]').forEach(v => obs.observe(v));
     }
     function whenLayoutStable(fn) {
+      if (!('ResizeObserver' in window)) {
+        if (document.readyState === 'complete') fn();
+        else window.addEventListener('load', fn, { once: true });
+        return;
+      }
       let timer;
       const ro = new ResizeObserver(() => {
         clearTimeout(timer);

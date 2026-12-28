@@ -353,6 +353,23 @@ $$('[data-chapter]').forEach(b=>b.addEventListener('click',event=>{
  const id=b.dataset.chapter;$$('[data-chapter]').forEach(x=>x.classList.toggle('is-active',x===b));$$('.mind-section').forEach(x=>x.hidden=x.id!==`mind-${id}`);
  if(event.isTrusted&&window.innerWidth<980){$('.map-stage').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 }));
+// 讲义外壳未加载时，旧链接也要先显示对应章节，浏览器才能滚到目标。
+function revealLinkedMap(){
+ if(document.body.classList.contains('lx-point-mode'))return;
+ let id=location.hash.slice(1);
+ try{id=decodeURIComponent(id)}catch{return}
+ const target=id&&document.getElementById(id);
+ const panel=target&&target.closest('.map-stage .mind-section');
+ if(!panel||!panel.hidden)return;
+ const button=$$('[data-chapter]').find(b=>'mind-'+b.dataset.chapter===panel.id);
+ if(!button)return;
+ button.click();
+ requestAnimationFrame(()=>{
+  if(!document.body.classList.contains('lx-point-mode')&&!panel.hidden)target.scrollIntoView({block:'start',behavior:'instant'});
+ });
+}
+revealLinkedMap();
+window.addEventListener('hashchange',revealLinkedMap);
 $$('.branch-toggle').forEach(b=>b.addEventListener('click',()=>{const li=b.closest('li'),closed=li.classList.toggle('is-collapsed');b.textContent=closed?'+':'−';b.setAttribute('aria-expanded',closed?'false':'true');b.setAttribute('aria-label',closed?'展开分支':'收起分支')}));
 updateProgress();
 </script>

@@ -52,6 +52,39 @@
   if(compact)return link(href(d),'ex-btn light xp-unit-btn','动手实验');
   return link(href(d),'xp-class-entry',symbol('science'),box('',node('b','','动手实验 · '+d.title),span('',caption(get(d))+'　约 '+d.minutes+' 分钟')),symbol('next'));
  }
+ // 目录缩略图：先放同尺寸的空白底图，接近视口才画。画过的节点在筛选时直接复用。
+ const printShelves=new WeakMap();
+ root.addEventListener('beforeprint',()=>{
+  for(const gallery of document.querySelectorAll('.xp-gallery'))printShelves.get(gallery)?.();
+ });
+ // 精选七课有专属底色，其余按科目取色。画图时会以 cover 的真实类名为准。
+ const featured=new Set([13,26,34,54,62,74,85]);
+ const coverTone=id=>featured.has(id)?'xp-color-'+id:'ws-theme-'+root.COURSE.subjects.findIndex(x=>x.id===core.units.get(id).subject);
+ function coverShelf(gallery){
+  const covers=new Map(),waiting=new Map();
+  const paint=el=>{
+   const id=waiting.get(el);
+   if(id===undefined)return;
+   waiting.delete(el);observer?.unobserve(el);
+   const drawn=cover(id);
+   el.className=drawn.className;
+   el.replaceChildren(...drawn.childNodes);
+  };
+  const observer=typeof root.IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+   for(const e of entries)if(e.isIntersecting)paint(e.target);
+  },{rootMargin:'400px 0px'}):null;
+  // 只跟当前目录关联。离开实验时释放旧目录，重复筛选仍可复用同一批封面。
+  printShelves.set(gallery,()=>{for(const el of waiting.keys())if(el.isConnected)paint(el)});
+  gallery.addEventListener('focusin',e=>paint(e.target.closest('.xp-card')?.querySelector('.xp-cover')));
+  return id=>{
+   if(!observer)return cover(id);
+   if(!covers.has(id)){
+    const el=box('xp-cover '+coverTone(id),node(':svg',{viewBox:'0 0 300 142',focusable:'false','aria-hidden':'true'}));
+    covers.set(id,el);waiting.set(el,id);observer.observe(el);
+   }
+   return covers.get(id);
+  };
+ }
  function catalog(missing){
   const data=labs.map(d=>({d,s:get(d),w:W.lessonStatus(d)})),stats=core.historyStats();
   const weak=new Set(stats.errors.map(g=>core.bank[core.groups[g][0]].u));
@@ -65,6 +98,7 @@
   }
   const recommend=pending.sort((a,b)=>b.at-a.at)[0]||data.find(({d,s})=>weak.has(d.id)&&status(s)!=='done');
   const gallery=box('xp-gallery'),info=span('xp-count','');
+  const thumbnail=coverShelf(gallery);
   info.setAttribute('role','status');
   const switcher=box('xp-filters'),query=node('input',{type:'search',placeholder:'搜实验、课程或考点','aria-label':'筛选实验',maxlength:80});
   const filterList=[['all','全部'],['open','进行中'],['retry','待再练'],['done','换题答对'],['new','未开始']];
@@ -98,7 +132,7 @@
      node('h2','',d.title),p(d.lead),box('ws-card-status',match&&!specific?'直达 · '+match.name:
       w.started?'对照 '+w.sum+'/'+w.total+(w.miss?' · 错 '+w.miss+' 组':'')+(w.partial?' · 未完 '+w.partial+' 组':'')+' · '+w.writing:unit(d).title+' · '+w.total+' 组对照'),box('xp-card-end',symbol('clock'),span('','约 '+d.minutes+' 分钟'),
       weak.has(d.id)&&span('xp-error-label','本课有错题'),symbol('next')));
-    return link(dest,'xp-card',cover(d.id),report);
+    return link(dest,'xp-card',thumbnail(d.id),report);
    }));
    if(!visible.length)gallery.append(box('xp-empty',p('没有符合条件的实验。'),button('xp-text','查看全部',reset)));
   }

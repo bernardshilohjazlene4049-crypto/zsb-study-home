@@ -659,6 +659,36 @@ function demoFor(u) {
 const txt = (x, y, text, attrs) => svg('text', Object.assign({ x, y, 'font-size': 14, fill: '#1f2b2b' }, attrs), text);
 const seg = (x1, y1, x2, y2, stroke, width, extra) => svg('line', Object.assign({ x1, y1, x2, y2, stroke, 'stroke-width': width }, extra));
 
+// 课内图示在挂到当前步骤后读取宽度。隐藏步骤宽度为零，等重新显示再画。
+function watchWidth(pic, redraw) {
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(() => {
+      if (pic.isConnected) redraw();
+      else observer.disconnect();
+    });
+    observer.observe(pic);
+    return;
+  }
+  // 旧浏览器仍可在翻页或改变窗口尺寸时重画。退出当前课就解绑。
+  let frame = 0;
+  const queue = () => {
+    if (!frame) frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (pic.isConnected) redraw();
+      else {
+        removeEventListener('resize', queue);
+        removeEventListener('hashchange', queue);
+        visibility?.disconnect();
+      }
+    });
+  };
+  const visibility = typeof MutationObserver === 'function' ? new MutationObserver(queue) : null;
+  visibility?.observe($('lesson'), { childList: true, attributes: true, attributeFilter: ['hidden'], subtree: true });
+  addEventListener('resize', queue);
+  addEventListener('hashchange', queue);
+  queue();
+}
+
 /* 相框：边宽 x、照片上的可见区间、x 自身的取值范围同步变化 */
 function frameDemo() {
   const W = 20, MAX = W / 2;
@@ -745,7 +775,7 @@ function frameDemo() {
     if (to === undefined) return;
     e.preventDefault(); put(to);
   });
-  new ResizeObserver(() => { const w = Math.round(pic.clientWidth); if (w && w !== width) { width = w; draw(); } }).observe(pic);
+  watchWidth(pic, () => { const w = Math.round(pic.clientWidth); if (w && w !== width) { width = w; draw(); } });
   return [h('p', { class: 'quiet' }, '拖动两侧的红色把手，或选中后按方向键。图中单位为厘米。'), pic, readout,
         h('div',{class:'edge-compare'},check('允许没有边框',false,v=>{allowZero=v;draw()}),button('试试左端点',()=>put(0),'text-btn'),button('试试右端点',()=>put(10),'text-btn'),button('复位',()=>put(3),'text-btn'))];
 }
@@ -844,7 +874,7 @@ function boxDemo() {
     readout.replaceChildren('边框盒宽度：' + v.content + ' + 2×' + v.padding + ' + 2×' + v.border + ' = ', h('b', {}, v.content + 2 * v.padding + 2 * v.border + ' px'), '。红色是 border，外面的 margin 每边 ' + v.margin + ' px，不计入边框盒。');
   };
   paint();
-  new ResizeObserver(() => { const w = Math.round(pic.clientWidth); if (w && w !== width) { width = w; paint(); } }).observe(pic);
+  watchWidth(pic, () => { const w = Math.round(pic.clientWidth); if (w && w !== width) { width = w; paint(); } });
   const set = key => n => { v[key] = n; paint(); };
   return [pic, readout, h('div', { class: 'controls' }, range('padding', 0, 30, v.padding, 1, set('padding')), range('border', 0, 12, v.border, 1, set('border')), range('margin', 0, 28, v.margin, 1, set('margin'))), h('p', { class: 'quiet' }, '这里按默认的 box-sizing: content-box 计算。')];
 }

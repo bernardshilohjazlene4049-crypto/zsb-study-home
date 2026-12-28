@@ -44,7 +44,7 @@
     fitRequest = requestAnimationFrame(() => layoutMap(true));
   }
   if (frame) {
-    new ResizeObserver(() => {
+    if ("ResizeObserver" in window) new ResizeObserver(() => {
       if (Math.abs(frame.clientWidth - frameWidth) < 1) return;
       frameWidth = frame.clientWidth;
       scheduleFit();

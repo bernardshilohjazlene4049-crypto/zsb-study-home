@@ -200,11 +200,22 @@ test("legacy gs45 players and the page study / viz-plane hooks remain intact", (
   assert.match(html, /<script src="\.\.\/assets\/js\/viz-plane\.js"><\/script>/u);
 });
 
-test("removing video blocks and stable practice anchors restores the exact b8b8ef8 page bytes", () => {
+test("reverting the pinned progress script, video blocks and practice anchors restores the exact b8b8ef8 page bytes", () => {
   const questionNumbers = [...html.matchAll(PRACTICE_ANCHOR)].map((match) => match[1]);
   assert.equal(questionNumbers.length, 85);
   assert.equal(new Set(questionNumbers).size, questionNumbers.length);
-  const clean = html.replace(BLOCK, "").replace(PRACTICE_ANCHOR, '<article class="question-card practice-card">');
+  // 进度条是本次唯一替换的内联脚本。先锁定新实现的完整字节，再还原两行旧脚本，
+  // 继续用原先的长度和 SHA-256 逐字节检查全部原讲义、题目和其余脚本。
+  const progress = html.match(/^  let readingFrame=0, shownScale;[\s\S]*?(?=\n\n)/gm);
+  assert.equal(progress?.length, 1);
+  assert.equal(createHash("sha256").update(progress[0], "utf8").digest("hex"),
+    "4675909e677de83ac21463824c3195c72d5ca48f0a94932823e37e088b4a822d");
+  const originalProgress = [
+    "  const updateReading=()=>{const el=document.documentElement; const max=el.scrollHeight-innerHeight; const p=max>0?Math.min(100,Math.max(0,scrollY/max*100)):0; if(readingBar)readingBar.style.width=`${p}%`;};",
+    "  addEventListener(\"scroll\",updateReading,{passive:true}); addEventListener(\"resize\",updateReading,{passive:true}); updateReading();"
+  ].join("\n");
+  const clean = html.replace(progress[0], () => originalProgress)
+    .replace(BLOCK, "").replace(PRACTICE_ANCHOR, '<article class="question-card practice-card">');
   assert.equal(Buffer.byteLength(clean, "utf8"), 245131);
   assert.equal(
     createHash("sha256").update(clean, "utf8").digest("hex"),

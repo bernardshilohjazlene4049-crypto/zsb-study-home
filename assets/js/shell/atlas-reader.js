@@ -154,18 +154,28 @@ export function initReader({sk,shell,reader,examples,pager,tocBtn,subjectId}) {
   if(book)document.body.classList.add("v9-web-reader");
   const progress=el("i",{class:"v9-scroll-progress","aria-hidden":"true"});
   document.querySelector(".v9-head")?.append(progress);
-  let pending=false;
+  let pending=false, shownScale;
   function updateProgress(){
     if(pending)return;
     pending=true;requestAnimationFrame(()=>{
       pending=false;
       const size=document.documentElement.scrollHeight-innerHeight;
-      progress.style.transform="scaleX("+(size>0?Math.min(1,Math.max(0,scrollY/size)):0)+")";
+      const scale=size>0?Math.min(1,Math.max(0,scrollY/size)):0;
+      if(scale===shownScale)return;
+      shownScale=scale;
+      progress.style.transform=`scaleX(${scale})`;
     });
   }
   addEventListener("scroll",updateProgress,{passive:true});
-  new ResizeObserver(updateProgress).observe(root);
-  new MutationObserver(sync).observe(pager,{childList:true});
+  addEventListener("resize",updateProgress,{passive:true});
+  if("ResizeObserver" in window)new ResizeObserver(updateProgress).observe(document.body);
+  else {
+    updateProgress();
+    addEventListener("load",updateProgress,{once:true});
+    document.addEventListener("load",updateProgress,true);
+    document.addEventListener("toggle",updateProgress,true);
+  }
+  if("MutationObserver" in window)new MutationObserver(sync).observe(pager,{childList:true});
   // 资料按钮就地整理，不能克隆视频控件或丢失原有的锚点和事件。
   function organizeLinks() {
     root.querySelectorAll(".math-ch1-mindmap__caption").forEach(tag=>{
@@ -196,7 +206,7 @@ export function initReader({sk,shell,reader,examples,pager,tocBtn,subjectId}) {
   }
   // 只将实际可横向滚动的公式段落加入键盘顺序，切换考点和旋转屏幕时重新判定。
   const observedMath = new WeakSet();
-  const mathObserver = shell.rel.startsWith("gs/") ? new ResizeObserver(entries=>{
+  const mathObserver = shell.rel.startsWith("gs/") && "ResizeObserver" in window ? new ResizeObserver(entries=>{
     for (const {target} of entries) {
       const over = target.clientWidth > 0 && target.scrollWidth > target.clientWidth + 1;
       if (over) target.tabIndex = 0;

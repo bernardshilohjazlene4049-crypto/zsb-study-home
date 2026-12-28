@@ -117,9 +117,20 @@
     unbindTemporary();
     restore();
     active = true;
-    scrollToHash();
-
-    const onLayout = function () { if (active && !userScrolled) scrollToHash(); };
+    // 长讲义的考点栏会直接选中目标。接管前先保留屏外分区的占位，
+    // 避免旧定位器先展开目标前的全部内容。子锚点仍使用原来的校正。
+    const el = targetEl();
+    const page = window.ZSBShell?.rel;
+    const waitForPanels = (page === "c/notes.html" || page === "gs/gs45.html") &&
+      el?.matches(".study-content > .topic-section");
+    const onLayout = function () {
+      if (!active || userScrolled) return;
+      if (waitForPanels && !document.documentElement.dataset.shellReady &&
+          !document.documentElement.classList.contains("shell-failed")) return;
+      scrollToHash();
+    };
+    // 外壳未接管时，finish 仍会在原有校正窗口结束前执行完整定位。
+    onLayout();
     if (typeof ResizeObserver === "function") {
       observer = new ResizeObserver(onLayout);
       observer.observe(document.documentElement);
@@ -138,7 +149,6 @@
       window.removeEventListener("keydown", onKey, { capture: true });
     });
 
-    const el = targetEl();
     const images = el
       ? Array.prototype.filter.call(document.images, function (img) {
         return !!(img.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);

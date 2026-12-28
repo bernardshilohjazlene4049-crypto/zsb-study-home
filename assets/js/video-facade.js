@@ -20,6 +20,11 @@
   }, { rootMargin: '0px' }) : null;
 
   function whenLayoutStable(fn) {
+    if (!('ResizeObserver' in window)) {
+      if (document.readyState === 'complete') fn();
+      else window.addEventListener('load', fn, { once: true });
+      return;
+    }
     let timer;
     const ro = new ResizeObserver(() => {
       clearTimeout(timer);

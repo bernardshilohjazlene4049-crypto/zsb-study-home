@@ -587,6 +587,25 @@ html.lx-lock { overflow: hidden; }
    隐藏分区的盒子也折叠，避免长页留下边框、间距与占位高度。 */
 .lx-point-mode .lx-point-panel[hidden="until-found"] { display: block !important; content-visibility: hidden !important; contain-intrinsic-size: 0 0 !important; height: 0 !important; min-height: 0 !important; padding: 0 !important; margin-block: 0 !important; border: 0 !important; overflow: clip !important; }
 .lx-point-mode .lx-point-panel:not([hidden]) { content-visibility: visible !important; }
+/* 长讲义：外壳接管前或没有外壳时，首屏以外的分区先不排版，占位取各页实测平均高度。
+   打印不受影响。高数第一章有自己的规则，这里排除。 */
+@media screen {
+  body:not(.lx-point-mode, .gs1-page) :is(.study-content > .topic-section ~ .topic-section, .chapter[data-chapter] ~ .chapter[data-chapter], .ppt-card-stack > article ~ article) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--lx-section-size, 2400px);
+  }
+  .chapter[data-chapter] { --lx-section-size: 7000px; }
+  .ppt-card-stack { --lx-section-size: 1400px; }
+  /* 外壳先建立全部面板，下一帧才收起。只在这段间隔跳过后面的面板，避免整章排版。 */
+  body.lx-point-mode:not(.gs1-page) :not(:has(> .lx-point-panel[hidden])) > .lx-point-panel ~ .lx-point-panel {
+    content-visibility: auto !important;
+    contain-intrinsic-block-size: auto 900px;
+  }
+}
+@media screen and (max-width: 820px) {
+  .study-content { --lx-section-size: 3800px; }
+  .chapter[data-chapter] { --lx-section-size: 9400px; }
+}
 .lx-point-mode .lx-point-panel { min-width: 0; scroll-margin-top: calc(var(--sh-header) + 16px); }
 .lx-point-mode .lx-point-panel [id] { scroll-margin-top: calc(var(--sh-header) + 16px); }
 .lx-point-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -615,6 +634,9 @@ html.lx-lock { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .lx-point-tab { transition: none; } .lx-point-tabs { scroll-behavior: auto; } }
 @media print {
+  /* 笔记按普通文档分页。网格间距和屏幕底部留白可能单独挤出空页。 */
+  body.notes-page[data-note-sources] .notes-main { padding-bottom: 0 !important; }
+  body.notes-page[data-note-sources] .notes-content { display: block; }
   .lx-point-mode .lx-point-switch, .lx-point-mode .lx-ch-strip, .lx-point-mode .sys-view-filter, .lx-point-mode .lx-point-pager, .lx-point-mode .lx-bar__actions,
   .lx-point-mode .lx-toc, .lx-point-mode .lx-side, .lx-point-mode .lx-backdrop { display: none !important; }
   .lx-point-mode .lx { display: block; }
