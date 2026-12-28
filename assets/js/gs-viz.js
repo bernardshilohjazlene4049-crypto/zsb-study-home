@@ -1,6 +1,7 @@
 /* 高数第一章可视化讲解：画布、控件和读数。每个 [data-gs-viz] 容器挂一个组件，无外部依赖。 */
 (() => {
   'use strict';
+  const redraws = [];
   const mount = page => {
   const demo = page.querySelector('.gs-demo');
   if (!demo || demo.dataset.ready) return;
@@ -51,8 +52,18 @@
   }
 
   function resize(element, draw) {
-    new ResizeObserver(draw).observe(element);
-    draw();
+    // 隐藏时保留画布。重新显示且实际像素尺寸未变时，无需再画一次。
+    const redraw = force => {
+      const width = element.clientWidth, height = element.clientHeight;
+      if (!width || !height) return;
+      const ratio = window.devicePixelRatio || 1;
+      if (!force && element.width === Math.round(width * ratio) && element.height === Math.round(height * ratio)) return;
+      draw();
+    };
+    redraws.push(redraw);
+    if ('ResizeObserver' in window) new ResizeObserver(() => redraw(false)).observe(element);
+    else addEventListener('resize', () => redraw(false));
+    redraw(true);
   }
 
   function surface(element) {
@@ -467,5 +478,57 @@
   const components = [oddEven, infinity, infinitesimal, important, discontinuities, ivt];
   components[Number(page.dataset.gsViz) - 1]?.();
   };
-  document.querySelectorAll('[data-gs-viz]').forEach(mount);
+
+  const pending = new Set(document.querySelectorAll('[data-gs-viz]'));
+  const observers = [];
+
+  function mountNow(page) {
+    if (!pending.delete(page)) return;
+    mount(page);
+    if (!pending.size) observers.splice(0).forEach(observer => observer.disconnect());
+  }
+
+  // 外壳先加 lx-point-mode，下一帧才收起其他考点。至少有一个考点收起后，才能认出当前考点。
+  function mountCurrent() {
+    if (!document.body.classList.contains('lx-point-mode') || !document.querySelector('.lx-point-panel[hidden]')) return;
+    for (const page of [...pending]) if (!page.closest('[hidden]')) mountNow(page);
+  }
+
+  // 打印事件要同步补全。收起的考点量不到宽度时，短暂展开，量完按原值恢复。
+  function mountForPrint() {
+    const closed = new Map();
+    for (const page of document.querySelectorAll('[data-gs-viz]')) {
+      for (let node = page.closest('[hidden]'); node; node = node.parentElement?.closest('[hidden]')) {
+        closed.set(node, node.getAttribute('hidden'));
+      }
+    }
+    try {
+      // 一次展开，避免交替读取宽度与修改布局。新挂载的图会自行完成首绘。
+      for (const node of closed.keys()) node.removeAttribute('hidden');
+      redraws.forEach(redraw => redraw(true));
+      [...pending].forEach(mountNow);
+    } finally {
+      for (const [node, value] of closed) node.setAttribute('hidden', value);
+    }
+  }
+
+  addEventListener('beforeprint', mountForPrint);
+
+  if ('IntersectionObserver' in window && 'MutationObserver' in window) {
+    // 没有外壳时整页连续显示，图表接近视口才绘制。
+    const nearby = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) mountNow(entry.target);
+    }, { rootMargin: '600px 0px' });
+    const panels = new MutationObserver(mountCurrent);
+    observers.push(nearby, panels);
+    panels.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    for (const page of pending) {
+      nearby.observe(page);
+      const panel = page.closest('.lx-point-panel, .topic-section');
+      if (panel) panels.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    mountCurrent();
+  } else {
+    [...pending].forEach(mountNow);
+  }
 })();

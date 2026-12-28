@@ -10,17 +10,40 @@
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let currentPoint;
   let readingFrame;
+  let shownScale;
 
+  // 先读完全部尺寸，再统一写入。
   function updateReading() {
+    cancelAnimationFrame(readingFrame);
     readingFrame = null;
     const distance = document.documentElement.scrollHeight - innerHeight;
-    const fraction = distance > 0 ? Math.max(0, Math.min(1, scrollY / distance)) : 0;
-    progress.style.width = (fraction * 100) + "%";
+    const scale = distance > 0 ? Math.max(0, Math.min(1, scrollY / distance)) : 0;
+    let active, rail, railLeft;
+    if (!index.classList.contains("lx-hidden")) {
+      const readingLine = index.getBoundingClientRect().top + 130;
+      active = sections.findLast(section => section.getBoundingClientRect().top <= readingLine) || sections[0];
+      if (currentPoint === active.dataset.point) active = null;
+    }
+    if (active) {
+      const list = index.querySelector(".index-list");
+      const link = indexLinks.find(item => item.dataset.indexPoint === active.dataset.point);
+      if (link && list.scrollWidth > list.clientWidth) {
+        const offset = link.getBoundingClientRect().left - list.getBoundingClientRect().left;
+        rail = list;
+        railLeft = list.scrollLeft + offset - (list.clientWidth - link.clientWidth) / 2;
+      }
+    }
 
-    if (index.classList.contains("lx-hidden")) return;
-    const readingLine = index.getBoundingClientRect().top + 130;
-    const active = sections.findLast(section => section.getBoundingClientRect().top <= readingLine) || sections[0];
-    if (currentPoint === active.dataset.point) return;
+    // 保留 CSS 的零宽初始值，兼容离线缓存中仍按百分比设置宽度的旧脚本。
+    if (shownScale === undefined) {
+      progress.style.width = "100%";
+      progress.style.transformOrigin = "left center";
+    }
+    if (scale !== shownScale) {
+      shownScale = scale;
+      progress.style.transform = `scaleX(${scale})`;
+    }
+    if (!active) return;
     currentPoint = active.dataset.point;
     for (const link of indexLinks) {
       const selected = link.dataset.indexPoint === currentPoint;
@@ -28,16 +51,7 @@
       if (selected) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");
     }
-
-    const rail = index.querySelector(".index-list");
-    const link = indexLinks.find(item => item.dataset.indexPoint === currentPoint);
-    if (link && rail.scrollWidth > rail.clientWidth) {
-      const offset = link.getBoundingClientRect().left - rail.getBoundingClientRect().left;
-      rail.scrollTo({
-        left: rail.scrollLeft + offset - (rail.clientWidth - link.clientWidth) / 2,
-        behavior: reducedMotion.matches ? "instant" : "smooth"
-      });
-    }
+    if (rail) rail.scrollTo({ left: railLeft, behavior: reducedMotion.matches ? "instant" : "smooth" });
   }
 
   function scheduleReading() {
@@ -46,9 +60,14 @@
 
   addEventListener("scroll", scheduleReading, { passive: true });
   addEventListener("resize", scheduleReading);
-  addEventListener("load", scheduleReading, { once: true });
-  if ("ResizeObserver" in window) new ResizeObserver(scheduleReading).observe(content);
-  scheduleReading();
+  if ("ResizeObserver" in window) {
+    // 回调在浏览器完成布局后触发，首次测量也在这里，不会提前强制布局。
+    const observer = new ResizeObserver(updateReading);
+    observer.observe(content);
+    observer.observe(document.body);
+  } else {
+    addEventListener("load", scheduleReading, { once: true });
+  }
 
   for (const section of content.querySelectorAll(':scope > .topic-section[id^="point-"]')) {
     const number = section.id.slice("point-".length);

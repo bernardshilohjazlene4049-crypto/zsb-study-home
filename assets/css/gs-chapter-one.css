@@ -288,6 +288,32 @@
   .gs1-page .method-table { font-size: 13px; }
 }
 
+@media screen {
+  /* 整章阅读时保留开头的总流程。锚点定位脚本可以临时展开前面的考点。 */
+  body.gs1-page:not(.lx-point-mode) .study-content > .topic-section ~ .topic-section {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 900px;
+  }
+
+  /* 考点远长于目录与附录。按整章实测的平均高度占位，显示后采用实际高度。 */
+  body.gs1-page:not(.lx-point-mode) .study-content > .topic-section[id^="point-"] {
+    contain-intrinsic-block-size: auto 4200px;
+  }
+
+  /* 考点栏先创建所有面板，下一帧才收起非当前面板。仅在这段间隔内覆盖
+     外壳的强制可见规则，避免先排版整章再折叠。 */
+  body.gs1-page.lx-point-mode .study-content:not(:has(> .lx-point-panel[hidden])) > .topic-section ~ .topic-section {
+    content-visibility: auto !important;
+    contain-intrinsic-block-size: auto 900px;
+  }
+}
+
+@media screen and (max-width: 820px) {
+  body.gs1-page:not(.lx-point-mode) .study-content > .topic-section[id^="point-"] {
+    contain-intrinsic-block-size: auto 6400px;
+  }
+}
+
 @media print {
   .gs1-page .gs1-hero-links, .gs1-page .gs1-point-jumps, .gs1-page .study-index, .gs1-page .lesson-review { display: none; }
   .gs1-page .page-hero, .gs1-page .gs1-hero-formula { display: block; border: 0; background: transparent; box-shadow: none; }
