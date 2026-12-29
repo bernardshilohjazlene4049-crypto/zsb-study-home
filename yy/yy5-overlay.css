@@ -400,6 +400,23 @@ body {
   text-decoration: underline;
 }
 
+/* 讲义视频与目录缩略图共用类名。控制栏收起后仍让画面占满阅读栏。 */
+@media screen {
+  div.chapter-video {
+    display: block;
+  }
+
+  .chapter-video > .video-frame {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .chapter-video > .video-frame .zsb-video > img {
+    width: 100%;
+    height: 100%;
+  }
+}
+
 .video-frame {
   max-width: var(--yy5-reading);
   border: 1px solid rgba(29, 78, 216, .18);

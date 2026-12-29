@@ -207,9 +207,35 @@ function checkStartupHandoff() {
   assert.equal(mock({ page: 'yy/index.html' }).calls[0], 'article');
 }
 
+// 播放器的控制栏离开文档流后，画面仍要占据原来的 16:9 区域。
+async function checkEnglishPlayer(page) {
+  await visit(page, 'yy/yy5.html#topic-4');
+  const frame = page.locator('#video-4 > .video-frame');
+  const video = frame.locator('video');
+  await frame.locator('button').click();
+  await page.mouse.move(1, 1);
+  await page.waitForFunction(() => {
+    const box = document.querySelector('#video-4 > .video-frame');
+    const controls = box?.querySelector('.zlp__controls');
+    return box?.querySelector('video')?.currentTime > 0 && controls &&
+      getComputedStyle(controls).pointerEvents === 'none';
+  });
+  const { width, height } = await video.evaluate(el => ({
+    width: el.clientWidth, height: el.clientHeight
+  }));
+  assert.ok(width >= 240 && Math.abs(width - height * 16 / 9) < 2,
+    '隐藏控制栏后英语视频尺寸异常 ' + width + ' × ' + height);
+  await video.hover();
+  const captions = frame.locator('.zlp__captions');
+  await captions.click();
+  assert.equal(await captions.getAttribute('aria-pressed'), 'true');
+  await captions.click();
+  assert.equal(await captions.getAttribute('aria-pressed'), 'false');
+}
+
 async function main() {
   checkStartupHandoff();
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio'] });
   try {
     for (const width of [390, 1366]) {
       const page = await browser.newPage({
@@ -232,6 +258,7 @@ async function main() {
       await checkPreview(page);
       await checkCatalog(page);
       await checkNotebook(page);
+      await checkEnglishPlayer(page);
       await page.addInitScript(() => {
         delete window.IntersectionObserver;
         delete window.ResizeObserver;
