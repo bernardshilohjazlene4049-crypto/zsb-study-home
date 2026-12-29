@@ -18,7 +18,8 @@ const MEDIA = /\.(mp4|webm|m4v|mov|mp3|m4a)$/i;
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await Promise.allSettled(PRECACHE.map((url) => cache.add(new Request(url, { cache: "reload" }))));
+    // 仍向服务器核对版本，允许用 304 复用当前页面已下载的文件。
+    await Promise.allSettled(PRECACHE.map((url) => cache.add(new Request(url, { cache: "no-cache" }))));
     await self.skipWaiting();
   })());
 });

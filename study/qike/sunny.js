@@ -45,14 +45,42 @@ function repairList() {
 function lastLesson() { const l = read('progress/last', null); return l && byId.has(Number(l.id)) ? { unit: byId.get(Number(l.id)), step: l.step } : null; }
 
 /* ---------- 位图裁切：只引用约定的路径 ---------- */
-const HOME_ART = { file: 'art/reference-home.png', w: 1586, h: 992 };
+// 两张图都由 reference-home.png 裁出：画布和坐标不变，只保留用到的区域，其余填白。
+const HOME_ART = { books: 'art/home-books.png', head: 'art/home-head.png', w: 1586, h: 992 };
+const LEGACY_SHEET = 'art/reference-home.png';
+const probed = new Set();
+const spriteVar = file => file === HOME_ART.books ? '--sn-books' : '--sn-head';
+function probe(file, cls) {
+  if (probed.has(file)) return;
+  probed.add(file);
+  const img = new Image();
+  img.onerror = () => {
+    if (file === HOME_ART.books || file === HOME_ART.head) {
+      // 旧版离线缓存可能仅有完整原图。新图缺失时继续沿用相同坐标。
+      document.body.style.setProperty(spriteVar(file), 'url("' + LEGACY_SHEET + '")');
+      probe(LEGACY_SHEET, cls);
+    } else {
+      document.body.classList.add(cls);
+    }
+    addEventListener('online', () => {
+      probed.delete(file);
+      probe(file, cls);
+    }, { once: true });
+  };
+  img.onload = () => {
+    if (file === HOME_ART.books || file === HOME_ART.head) document.body.style.removeProperty(spriteVar(file));
+    document.body.classList.remove(cls);
+  };
+  img.src = file;
+}
 const BOOK_X = [34, 250, 465, 680, 895, 1110, 1325];
 const BOOK_ORDER = ['math', 'english', 'computer_basics', 'c_language', 'database', 'network', 'web_design'];
-function sprite(x, y, w, ht, cls, name) {
+function sprite(file, x, y, w, ht, cls, name) {
+  probe(file, 'no-home-art');
   const el = h('span', { class: 'sn-sprite ' + cls, 'aria-hidden': 'true', 'data-name': name });
   Object.assign(el.style, {
     aspectRatio: w + ' / ' + ht,
-    backgroundImage: 'url("' + HOME_ART.file + '")',
+    backgroundImage: 'var(' + spriteVar(file) + ', url("' + file + '"))',
     backgroundSize: HOME_ART.w / w * 100 + '% ' + HOME_ART.h / ht * 100 + '%',
     backgroundPosition: x / (HOME_ART.w - w) * 100 + '% ' + y / (HOME_ART.h - ht) * 100 + '%'
   });
@@ -60,13 +88,24 @@ function sprite(x, y, w, ht, cls, name) {
 }
 function book(subject) {
   const known = BOOK_ORDER.indexOf(subject.id);
-  return sprite(BOOK_X[known < 0 ? subjects.indexOf(subject) % BOOK_X.length : known], 592, 203, 211, 'sn-book', subject.short || subject.name);
+  return sprite(HOME_ART.books, BOOK_X[known < 0 ? subjects.indexOf(subject) % BOOK_X.length : known], 592, 203, 211, 'sn-book', subject.short || subject.name);
 }
-[[HOME_ART.file, 'no-home-art'], ['art/banner.png', 'no-banner']].forEach(([file, cls]) => {
-  const img = new Image();
-  img.onerror = () => document.body.classList.add(cls);
-  img.src = file;
-});
+const probeBanner = () => probe('art/banner.png', 'no-banner');
+// 直接进入课堂、试卷和实验时按需取图。已有离线服务的设备只补缺少的首页资源，且不占用首屏带宽。
+addEventListener('load', async () => {
+  try {
+    if (!navigator.serviceWorker?.controller || !window.caches || !navigator.onLine || navigator.connection?.saveData) return;
+  } catch { return; }
+  for (const file of [HOME_ART.books, 'art/banner.png']) {
+    if (probed.has(file)) continue;
+    try {
+      if (await caches.match(file) || probed.has(file)) continue;
+      const img = new Image();
+      img.fetchPriority = 'low';
+      img.src = file;
+    } catch { /* 浏览器禁用缓存时，仍可在打开首页时加载。 */ }
+  }
+}, { once: true });
 
 const ICONS = {
   math: 'M4 3v17h17M6 17c5 0 5-11 13-12',
@@ -210,10 +249,10 @@ function renderHeader() {
   box.addEventListener('focusout', e => { if (e.relatedTarget && !box.contains(e.relatedTarget)) results.hidden = true; });
   const toggle = h('button', { type: 'button', class: 'sn-search-toggle', 'aria-label': '搜索', 'aria-expanded': 'false', 'aria-controls': 'sn-search', onclick: () => { showSearch(toggle.getAttribute('aria-expanded') !== 'true'); } }, icon('search'));
   $('top').append(
-    h('a', { class: 'sn-brand', href: '#/home', 'aria-label': '七科自习室，回到首页' }, sprite(54, 11, 74, 52, 'sn-logo', ''), h('span', {}, '七科自习室')),
+    h('a', { class: 'sn-brand', href: '#/home', 'aria-label': '七科自习室，回到首页' }, sprite(HOME_ART.head, 54, 11, 74, 52, 'sn-logo', ''), h('span', {}, '七科自习室')),
     h('nav', { class: 'sn-nav', 'aria-label': '主导航' }, NAV.map(([key, name, act]) => h('a', { href: '#/' + key, 'data-page': key, onclick: act ? onPlain(act) : null }, name))),
     box, toggle,
-    h('a', { class: 'sn-avatar', href: '#/mistakes', 'aria-label': '我的学习记录', title: '我的学习记录', onclick: onPlain(openMistakes) }, sprite(1480, 9, 54, 54, '', '我')));
+    h('a', { class: 'sn-avatar', href: '#/mistakes', 'aria-label': '我的学习记录', title: '我的学习记录', onclick: onPlain(openMistakes) }, sprite(HOME_ART.head, 1480, 9, 54, 54, '', '我')));
 }
 function showSearch(on) {
   document.body.classList.toggle('sn-search-open', on);
@@ -269,6 +308,7 @@ function entryOf(subject) {
   return last && last.unit.subject === subject.id ? last.unit : list.find(u => !isDone(u)) || list[0];
 }
 function renderHome() {
+  probeBanner();
   const last = lastLesson(), u = last ? last.unit : flat[0];
   const entry = (name, note, pic, act) => h('button', { type: 'button', onclick: act }, icon(pic), h('b', {}, name), h('span', {}, note), arrow('›'));
   return [
