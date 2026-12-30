@@ -6,6 +6,21 @@
   const software=k=>k==='ops'?'excel':k==='method'?'ppt':k;
   const start={word:1,excel:25,ppt:'1.4',ops:'1',method:1};
   const ns='qike.paper.selfcheck.v1/';
+  const paper=root.QikePaperMerge,cloud=root.QikePaperPage;
+  let cursor=null,queueMode='all';
+  const pending=new Set();
+  // Navigation is a separate, optional position. Merely opening a QR code
+  // (especially an answer) must not record a pass or overwrite another device.
+  function remember(t,m,index=0){
+    if(!paper||!t||unavailable)return;
+    const at=Date.now();
+    const entry={id:key(t),mode:m,step:m==='write'?0:index,at};
+    if(!paper.valid(paper.cursor,entry))return;
+    try{
+      localStorage.setItem(paper.last,JSON.stringify(entry));cursor=entry;
+      root.dispatchEvent(new Event('qike:change'));
+    }catch{ /* Never invalidate a saved check because the optional pointer did not fit. */ }
+  }
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const paths={
     book:'M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -49,22 +64,36 @@
   const sourcePage=t=>t.kind==='word'?'#word':t.kind==='method'?'#steps/'+t.source.sec+'/'+t.source.id:'#'+key(t);
   const questionName=t=>t.method?'第 '+t.n+' 条':t.kind==='ppt'?t.n:'第 '+t.n+' 题';
   function loadRecords(){
-    if(unavailable)return;
     try{
+      cursor=null;
+      if(paper){
+        try{
+          const value=JSON.parse(localStorage.getItem(paper.last));
+          if(paper.valid(paper.cursor,value))cursor=value;
+        }catch(e){if(!(e instanceof SyntaxError))throw e}
+      }
       for(const t of list){
+        if(pending.has(key(t)))continue;
         let entry;
         try{entry=clean(JSON.parse(localStorage.getItem(ns+key(t))),t)}
         catch(err){if(!(err instanceof SyntaxError))throw err}
         if(entry)records.set(key(t),entry);else records.delete(key(t));
       }
+      unavailable=pending.size>0;
     }catch{unavailable=true}
   }
   function saveRecord(repeat){
     const r={date:day(),next:repeat?day(new Date(),1):null,missed:[...self().missed]};
     records.set(key(q),r);
-    try{localStorage.setItem(ns+key(q),JSON.stringify(r));unavailable=false}catch{unavailable=true}
+    try{
+      localStorage.setItem(ns+key(q),JSON.stringify(r));pending.delete(key(q));unavailable=pending.size>0;
+      const group=all[q.kind],pos=group.indexOf(q);
+      const next=repeat?q:group.slice(pos+1).concat(group.slice(0,pos)).find(t=>!records.has(key(t)))||q;
+      remember(next,'write');
+      root.dispatchEvent(new Event('qike:change'));
+    }catch{pending.add(key(q));unavailable=true}
     notice=r.next?'已放入明天的重练清单。':'已核对这道题。';
-    if(unavailable)notice='本机存储不可用。记录只在当前页面有效。';
+    if(pending.has(key(q))){notice='本机存储不可用。记录只在当前页面有效。';root.dispatchEvent(new Event('qike:change'))}
     paint(false,'#pt-notice');
   }
   function queued(){
@@ -96,6 +125,7 @@
       '<div class="pt-morelinks">'+link(sourcePage(q),icon('book',17)+'原题与讲义')+
         (q.kind==='ppt'?link('#steps/'+q.source.sec,icon('pages',17)+'原网页 35 条方法'):q.kind==='excel'?link('#ops/'+(q.source.op||'v20').slice(1),icon('pages',17)+'原表 31 条命令'):'')+'</div></nav>'+
       '<div class="pt-review">'+btn('queue',icon('retry',19)+'重练清单 <strong>'+future.length+'</strong>','pt-queue')+
+      (future.some(t=>records.get(key(t)).missed.length)?btn('wrong','只看错题 · '+future.filter(t=>records.get(key(t)).missed.length).length,'pt-onlywrong'):'')+
       (due?'<p>今天有 '+due+' 题到期</p>':'')+'</div>';
   }
   function printLink(){
@@ -293,7 +323,7 @@ function slideStrip(){
     },500);
   }
   function toggleTimer(){
-    if(self().since===null){self().since=Date.now();runTimer()}else stopTimer();
+    if(self().since===null){remember(q,'write');self().since=Date.now();runTimer()}else stopTimer();
     get('.pt-clock').outerHTML=clockControl();get('.pt-clock').focus({preventScroll:true});
   }
   function writePanel(){
@@ -346,7 +376,7 @@ function answerEvidence(){
   }
   function infoLine(){
     if(unavailable)return '本机存储不可用，核对记录只在当前页面有效。';
-    if(mode==='check')return '自主核对，不计入成绩。记录仅保存在当前浏览器。';
+    if(mode==='check')return '自主核对，不计入成绩。开启云同步后可换设备重练。';
     if(mode==='write')return '按纸笔考试练习，可自行计时。';
     if(q.method)return '按原网页练方法，具体作答以卷面给出的对象和参数为准。';
     if(q.kind==='word')return '按站内练习整理。实际命令可在 Word 2016 中核对。';
@@ -363,6 +393,7 @@ function answerEvidence(){
       '<section id="pt-right" class="pt-panel" aria-label="学习与练习">'+(mode==='learn'?stepsPanel():mode==='write'?writePanel():checkPanel())+'</section></div>'+
       '<div class="pt-info">'+icon('help',16)+esc(infoLine())+'</div></main></div>'+
       '<dialog class="pt-popup" aria-labelledby="pt-pop-title"></dialog>';
+    cloud?.mount();
     document.title=q.title+' · '+subject[q.kind]+' 操作题训练 · 七科自习室';
     if(newPage){get('#pt-main').focus({preventScroll:true});window.scrollTo(0,0)}
     const toc=get('.pt-toc'),el=toc.querySelector('[aria-current]');
@@ -374,6 +405,7 @@ function answerEvidence(){
   function setStep(index,origin){
     if(index<0||index>=q.steps.length)return;
     step=index;
+    remember(q,'learn',index);
     get('#pt-figure').innerHTML=figure()+pathGuide();
     get('#pt-right').innerHTML=stepsPanel();
     const mobile=matchMedia('(max-width:830px)').matches;
@@ -398,15 +430,75 @@ function answerEvidence(){
     dlg.addEventListener('close',()=>{if(!dlg.open)dlg.replaceChildren()},{once:true});
     return dlg;
   }
-  function showQueue(){
-    const a=queued(),today=day(),tomorrow=day(new Date(),1);
+  function renderQueue(focus=false){
+    const allDue=queued(),wrong=allDue.filter(t=>records.get(key(t)).missed.length);
+    const a=queueMode==='wrong'?wrong:allDue,today=day(),tomorrow=day(new Date(),1);
     const due=a.filter(t=>records.get(key(t)).next<=today).length;
     const body=a.map(t=>{
       const r=records.get(key(t)),date=r.next<=today?'今天':r.next===tomorrow?'明天':r.next;
-      return '<a href="'+route(t,'write')+'" class="pt-task" data-repeat="1">'+fileIcon(t.kind)+'<span><b>'+esc(t.title)+'</b><small>'+subject[t.kind]+' · '+questionName(t)+(r.missed.length?' · 漏 '+r.missed.length+' 项':'')+'</small></span><em>'+date+'</em>'+icon('more',15)+'</a>';
+      const reason=r.missed.length?'漏 '+r.missed.length+' 项':'主动重练';
+      return '<a href="'+route(t,'write')+'" class="pt-task" data-repeat="1">'+fileIcon(t.kind)+'<span><b>'+esc(t.title)+'</b><small>'+subject[t.kind]+' · '+questionName(t)+' · '+reason+'</small></span><em>'+date+'</em>'+icon('more',15)+'</a>';
     }).join('');
-    openDialog('重练清单','<p>'+(!a.length?'还没有待重练的题。在“对答案”里标出漏项并保存，第二天就能从这里重写。':'今天到期 '+due+' 题，也可以提前重写。核对正确后会移出清单。')+'</p>'+body+'<p class="pt-muted">'+(unavailable?'当前浏览器禁止存储，离开页面后记录会消失。':'核对记录只存在当前浏览器，按本机日期安排。')+'</p>');
+    const target=get('.pt-queue-body');
+    if(!target)return;
+    const active=document.activeElement,previous=target.contains(active)?active.getAttribute('href'):null;
+    const resume=cursor?list.find(t=>key(t)===cursor.id):null;
+    const line=resume?'<a class="pt-resume" href="'+paper.route(cursor)+'">'+icon('next',17)+'<span>接着练 · '+subject[resume.kind]+' · '+esc(resume.title)+(cursor.mode==='learn'?' · 第 '+(cursor.step+1)+' 步':' · 自己写')+'</span></a>':'';
+    target.innerHTML='<div class="pt-summary"><b>已核对 '+records.size+' / '+list.length+'</b>'+
+      btn('filter','错题 '+wrong.length,'pt-filter','aria-pressed="'+(queueMode==='wrong')+'"')+'</div>'+line+
+      '<p class="pt-queue-count" role="status">'+(!a.length?(queueMode==='wrong'?'当前没有未改正的错题。':'在「对答案」中标出漏项并保存，就会在这里看到重练安排。'):
+        (queueMode==='wrong'?'未改正的错题 ':'待重练 ')+a.length+' 题，今天到期 '+due+' 题。通过后移出清单。')+'</p>'+body+
+      '<p class="pt-muted">'+(unavailable?'本机存储不可用，未保存的记录只在当前页面有效。':(cloud?.status()||'')+'按当前设备日期安排。')+'</p>';
+    if(focus||active?.matches('[data-action="filter"]'))target.querySelector('button').focus({preventScroll:true});
+    else if(previous)([...target.querySelectorAll('a')].find(a=>a.getAttribute('href')===previous)||target.querySelector('button')).focus({preventScroll:true});
   }
+  function showQueue(filter='all'){
+    loadRecords();queueMode=filter;
+    openDialog('重练清单','<div class="pt-queue-body"></div>');
+    renderQueue();
+  }
+  // Refresh only saved facts. Do not replace an editor, steal focus, restart
+  // the stopwatch, reveal answers or discard an in-progress self-assessment.
+  function refreshRecords(){
+    if(!active)return;
+    const prior=JSON.stringify(records.get(key(q)));
+    loadRecords();
+    for(const side of host.querySelectorAll('.pt-side,.pt-drawer[open]')){
+      const tmp=document.createElement('div');tmp.innerHTML=sidebar();
+      for(const selector of ['.pt-progress','.pt-meter','.pt-review']){
+        const el=side.querySelector(selector);if(!el)continue;
+        const old=el.contains(document.activeElement)?document.activeElement.dataset.action:null;
+        el.innerHTML=tmp.querySelector(selector).innerHTML;
+        if(old)(el.querySelector('[data-action="'+old+'"]')||el.querySelector('button'))?.focus({preventScroll:true});
+      }
+      const rows=tmp.querySelectorAll('.pt-q');
+      side.querySelectorAll('.pt-q').forEach((node,i)=>{
+        if(rows[i]&&node.innerHTML!==rows[i].innerHTML)node.innerHTML=rows[i].innerHTML;
+      });
+    }
+    if(get('.pt-popup[open] .pt-queue-body'))renderQueue();
+    const recent=records.get(key(q));
+    if(mode==='check'&&prior!==JSON.stringify(recent)){
+      get('.pt-recent')?.remove();
+      if(notice){
+        notice='';self().missed.clear();
+        get('#pt-right').innerHTML=checkPanel();
+      }else if(recent?.missed.length){
+        const note=document.createElement('p');
+        note.className='pt-recent';note.textContent='上次漏了'+recent.missed.map(i=>'「'+q.steps[i][0]+'」').join('、');
+        get('#pt-result').before(note);
+      }
+    }
+  }
+  let refreshTimer;
+  root.addEventListener('qike:applied',refreshRecords);
+  root.addEventListener('storage',e=>{
+    if(e.key===null||paper?.field(e.key)){
+      clearTimeout(refreshTimer);refreshTimer=setTimeout(refreshRecords,45);
+    }
+  });
+  root.addEventListener('focus',refreshRecords);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRecords()});
   function play(){
     if(q.kind!=='excel')return;
     const sec=q.source.sec,start=q.clip;
@@ -432,10 +524,16 @@ function answerEvidence(){
     }
     if(q!==t)step=0;
     q=t;last.set(k,q);mode=m==='write'||m==='check'?m:'learn';
+    const requested=location.hash.split('/')[4];
+    if(mode==='learn'&&/^[1-9]\d?$/.test(requested)&&Number(requested)<=q.steps.length)step=Number(requested)-1;
     active=true;notice='';
     if(!work.has(key(q)))work.set(key(q),{draft:'',elapsed:0,since:null,missed:new Set()});
     document.body.classList.add('pt-on');host.hidden=false;
     loadRecords();paint(true);
+    if(mode==='write'&&(requested==='wrong'||requested==='queue')){
+      history.replaceState(history.state,'',route(q,'write'));
+      showQueue(requested==='wrong'?'wrong':'all');
+    }
   }
   function leave(){
     if(!active)return;
@@ -443,12 +541,14 @@ function answerEvidence(){
   }
   function redo(t){
     stopTimer();closeDialog();
-    work.delete(key(t));
+    work.delete(key(t));remember(t,'write');
     if(location.hash===route(t,'write'))enter(t.kind,t.n,'write');
     else location.hash=route(t,'write');
   }
   host.addEventListener('input',ev=>{
-    if(ev.target.id==='pt-draft')self().draft=ev.target.value;
+    if(ev.target.id!=='pt-draft')return;
+    if(!self().draft&&ev.target.value)remember(q,'write');
+    self().draft=ev.target.value;
   });
   host.addEventListener('change',ev=>{
     const input=ev.target;
@@ -461,6 +561,10 @@ function answerEvidence(){
   host.addEventListener('click',ev=>{
     const el=ev.target.closest('button,a');if(!el)return;
     const action=el.dataset.action;
+    if(!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey&&!ev.altKey&&el.hash?.startsWith('#train/')&&!el.dataset.repeat){
+      const [,kind,id,m]=el.hash.split('/'),t=find(kind,id);
+      if(m==='learn'||m==='write')remember(t,m,t===q?step:0);
+    }
     if(el.dataset.repeat){
       if(ev.ctrlKey||ev.metaKey||ev.shiftKey)return;
       ev.preventDefault();ev.stopPropagation();
@@ -469,7 +573,8 @@ function answerEvidence(){
     if(action==='skip'){ev.preventDefault();get('#pt-main').focus()}
     if(action==='menu')openDialog('练习目录',sidebar(),'pt-drawer');
     if(action==='dismiss'||action==='closeMenu')closeDialog();
-    if(action==='queue'){closeDialog();showQueue()}
+    if(action==='queue'||action==='wrong'){closeDialog();showQueue(action==='wrong'?'wrong':'all')}
+    if(action==='filter'){queueMode=queueMode==='all'?'wrong':'all';renderQueue(true)}
     if(action==='clock')toggleTimer();
     if(action==='step'){
       const index=Number(el.dataset.index);
@@ -490,6 +595,7 @@ function answerEvidence(){
   });
   root.addEventListener('pagehide',()=>{if(active){stopTimer();closeDialog()}});
   root.addEventListener('pageshow',event=>{
+    if(event.persisted)refreshRecords();
     if(event.persisted&&active&&mode==='write'&&get('.pt-clock'))get('.pt-clock').outerHTML=clockControl();
   });
   // 浏览器直接打印时也生成空白答题纸。题干照旧，纸面不带学习提示、草稿或自查结果。
@@ -510,5 +616,5 @@ function answerEvidence(){
     host.append(paper);
   });
   root.addEventListener('afterprint',()=>get('.pt-printpage')?.remove());
-  root.PaperDesk={enter,leave};
+  root.PaperDesk={enter,leave,showQueue,hasUnsaved:()=>pending.size>0};
 })(window);

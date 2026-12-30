@@ -3,6 +3,7 @@
 (function(root){
   'use strict';
   const prefix = 'qike128.revision4.';
+  const paper = root.QikePaperMerge;
   const include = key => /^(?:drafts\/|repairs\/|practice\/|lab\/|experiment\/|progress\/(?:last$|unit\/))/.test(key);
   const fail = code => {throw Object.assign(Error(code),{code})};
   const obj = x => x && typeof x === 'object' && !Array.isArray(x);
@@ -21,14 +22,23 @@
       if (!obj(x) || !obj(x.values) || !obj(x.exam) || Object.keys(x).length!==2 ||
         Object.keys(x.exam).some(k=>!examFields.has(k)) || !core.validate(x.exam)) fail('FORMAT');
       const items=Object.entries(x.values);
-      if (items.length>6000 || items.some(([k,v])=>!include(k)||!shelf.validRecord(k,v))) fail('FORMAT');
+      if (items.length>6000 || items.some(([k,v])=>k.startsWith('paper/') ? !paper?.valid(k,v) : !include(k)||!shelf.validRecord(k,v))) fail('FORMAT');
       return x;
     }
     function capture(){
+      if(root.PaperDesk?.hasUnsaved())fail('PAPER_UNSAVED');
       if (shelf.hasUnsaved() || root.hasUnsavedLessons?.() || !core.readyForSync()) fail('UNSAVED');
       const values = {};
       for (let i=0;i<store.length;i++) {
         const name = store.key(i);
+        const field=paper?.field(name);
+        if(field){
+          let value;
+          try{value=JSON.parse(store.getItem(name))}catch{fail('PAPER_INVALID')}
+          if(!paper.valid(field,value))fail('PAPER_INVALID');
+          values[field]=value;
+          continue;
+        }
         if (!name?.startsWith(prefix)) continue;
         const key = name.slice(prefix.length);
         if (include(key)) values[key]=JSON.parse(store.getItem(name));
@@ -42,7 +52,7 @@
       for(const field of new Set([...Object.keys(before.values),...Object.keys(after.values)])) {
         const old = before.values[field], value = after.values[field];
         if(same(old,value)) continue;
-        const key=prefix+field, raw=store.getItem(key);
+        const key=paper?.name(field)||prefix+field, raw=store.getItem(key);
         if(old===undefined ? raw!==null : raw===null || !same(JSON.parse(raw),old)) fail('CHANGED');
         ops.push({key,raw,next:value===undefined?null:JSON.stringify(value)});
       }
@@ -88,6 +98,9 @@
         result.snapshot.values[c.field]=joined;
         return false;
       });
+      // Paper checks have their own conflict keys and step bounds. Unrelated
+      // lesson and exam choices remain subject to the usual three-way merge.
+      paper?.integrate(result,base,local,remote,pick);
       // If combining time spent across devices would exceed an exam's cap,
       // require an explicit choice of a valid whole attempt.
       const x=result.snapshot;

@@ -48,10 +48,31 @@ async function device(c){
   records.capture=()=>copy(local);
   records.apply=(before,after)=>{assert.deepEqual(before,local);local=copy(after);applied++};
   const setup=()=>sync.start({store,records,send:c.send,canApply:()=>safe});
-  const d={api:await setup(),restart:async()=>{d.api=await setup()},safe:v=>{safe=v},get:()=>copy(local),
+  const d={api:await setup(),anotherTab:setup,restart:async()=>{d.api=await setup()},safe:v=>{safe=v},get:()=>copy(local),
     change:f=>f(local),session:()=>copy(session),applied:()=>applied,failNext:()=>{failAt=writes+1}};
   return d;
 }
+test('已打开的练习标签可接入同一浏览器刚配好的空间，停用或换空间后不能继续发送',async()=>{
+  const c=cloud(),a=await device(c),tab=await a.anotherTab();
+  assert.equal(await tab.followPairing(),false);
+  assert.equal(c.requests.length,0);
+  await a.api.create();
+  const sent=c.requests.length;
+  assert.equal(await tab.followPairing(),true);
+  assert.equal(await tab.followPairing(),false);
+  assert.equal(c.requests.length,sent);
+  await tab.sync();
+  await a.api.sync();
+  await a.api.retire();
+  let count=c.requests.length;
+  await assert.rejects(tab.sync(),e=>e.code==='TAB');
+  assert.equal(c.requests.length,count);
+  await a.api.create();
+  count=c.requests.length;
+  assert.equal(await tab.followPairing(),false);
+  await assert.rejects(tab.sync(),e=>e.code==='TAB');
+  assert.equal(c.requests.length,count);
+});
 test('未启用零请求，配对合并后两端重开一致，网络载荷没有原文或恢复密钥',async()=>{
   const c=cloud(),a=await device(c),b=await device(c);
   assert.equal(c.requests.length,0);assert.equal(a.api.info().connected,false);

@@ -2,7 +2,6 @@
    Each write has an expected revision, and each local checkpoint has a CAS tag. */
 (function(root){
   'use strict';
-  const seal=root.QikeSeal, recordsApi=root.QikeRecords;
   const fail=code=>{throw Object.assign(Error(code),{code})};
   const knownError=e=>{if(typeof e?.code==='string')throw e;fail('FORMAT')};
   function transport(url,fetcher=fetch){
@@ -54,7 +53,28 @@
     return {load:()=>transact('readonly'),write:(next,tag)=>transact('readwrite',next,tag)};
   }
   async function start({store,records,send,canApply=()=>true,onApply=()=>{}}){
+    const seal=root.QikeSeal,recordsApi=root.QikeRecords;
     let state=await store.load(), sessionKey, lastConflict;
+    // A companion training tab can advance the same checkpoint. Only follow
+    // an intact, newer tag in this very pairing, never a replacement vault.
+    async function refreshTab(){
+      const next=await store.load();
+      if(next?.tag===state?.tag)return;
+      if(!state?.rev||!next?.rev||next.rev<state.rev||!state.secret||
+         state.secret!==next.secret||state.prepared||next.prepared||next.initial||!next.base)fail('TAB');
+      state=next;lastConflict=null;
+    }
+    // An already-open but unpaired tab may have missed the browser's first
+    // completed pairing. Never switch an existing session, accept an unfinished
+    // checkpoint or send a request from this read-only check.
+    async function followPairing(){
+      if(state)return false;
+      const next=await store.load();
+      if(state||!next?.rev||!next.secret||!next.device||!next.base||!next.tag||
+         next.initial||next.prepared)return false;
+      state=next;sessionKey=null;lastConflict=null;
+      return true;
+    }
     async function checkTab(){
       if((await store.load())?.tag!==state?.tag)fail('TAB');
     }
@@ -120,7 +140,7 @@
     }
     async function offer(){
       if(!state?.rev)fail('OFF');
-      await checkTab();
+      await refreshTab();
       const code=seal.create('pair'), pair=await seal.keys(code,'pair');
       const box=await seal.wrap(pair.key,'pair',await recovery());
       const offered=await send(pair.token,{op:'offer',box});
@@ -172,9 +192,10 @@
     async function sync(choices){
       if(!state)fail('OFF');
       if(state.prepared)fail('INTERRUPTED');
-      await checkTab();
+      await refreshTab();
       const keys=await auth(), {key,token}=keys;
       if(state.initial){
+        await checkTab();
         const initial=state.initial;
         try{
           const reply=await send(token,{op:'create',box:initial});
@@ -238,7 +259,7 @@
       }
       return {status:'again'};
     }
-    return Object.freeze({info,create,join,offer,offered,cancel,forget,retire,recovery,backup,sync,resume});
+    return Object.freeze({info,followPairing,create,join,offer,offered,cancel,forget,retire,recovery,backup,sync,resume});
   }
   root.QikeSync=Object.freeze({start,transport,storage});
 })(typeof window==='undefined'?globalThis:window);

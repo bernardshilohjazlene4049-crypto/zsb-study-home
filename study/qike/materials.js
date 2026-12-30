@@ -28,18 +28,20 @@ const human=s=>s===undefined?'':s===null?'NULL':s===true?'真':s===false?'假':t
 const list=xs=>h('ul',{class:'itemized'},xs.map(x=>h('li',{},human(x))));
 const codeRow=xs=>h('div',{class:'code-row'},xs.map(x=>h('span',{},human(x))));
 const PREFIX='qike128.revision4.';
+const paper=window.QikePaperMerge;
+const storageKey=k=>paper?.name(k)||PREFIX+k;
 const cache=new Map();
 function read(k,d=null){
  if(cache.has(k))return cache.get(k);
- try{const val=localStorage.getItem(PREFIX+k);return val===null?d:JSON.parse(val);}catch{return d}
+ try{const val=localStorage.getItem(storageKey(k));return val===null?d:JSON.parse(val);}catch{return d}
 }
 function put(k,v){
- try{localStorage.setItem(PREFIX+k,JSON.stringify(v));cache.delete(k);dispatchEvent(new Event('qike:change'));return true}
+ try{localStorage.setItem(storageKey(k),JSON.stringify(v));cache.delete(k);dispatchEvent(new Event('qike:change'));return true}
  catch{cache.set(k,v);if(get('notice'))get('notice').textContent='浏览器存储不可用，练习记录仅在当前页面保留。';return false}
 }
 function keys(){
  let names=new Set(cache.keys());
- try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(PREFIX))names.add(k.slice(PREFIX.length))}}catch{}
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);const field=paper?.field(k);if(field)names.add(field);else if(k?.startsWith(PREFIX)&&!k.startsWith(PREFIX+'paper/'))names.add(k.slice(PREFIX.length))}}catch{}
  return Array.from(names);
 }
 const dayKey=ms=>{const d=new Date(ms);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
@@ -125,6 +127,7 @@ function fill(u){
  box.replaceChildren(controls(link('教材第 '+u.page+' 页',u.page),btn('图示与回补指引',()=>pageNotes(u),'text-btn'),lab),original,tabs,cells,
    btn('查找本科其他资料',()=>catalog(u.subject),'text-btn all-subjects'),more('补完以后怎么检查',text(u.retry),text(u.check)));
 }
+if(!window.QikePaperPage){
 get('shelf-open').addEventListener('click',()=>catalog());
 get('notebook-open').addEventListener('click',()=>journal());
 window.addEventListener('lessonchange',e=>{current=book.get(+e.detail.id);if(current)fill(current)});
@@ -132,6 +135,7 @@ window.addEventListener('studystep',e=>{step=e.detail.step});
 document.addEventListener('keydown',e=>{
  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!modal.open&&!document.body.classList.contains('locked')&&!e.target.closest('textarea,input,select,[contenteditable]')){e.preventDefault();catalog()}
 });
+}
 function table(labels,rows){
  if(!Array.isArray(rows)||!rows.length)return note('没有记录。');
  let vals=rows.map(r=>Array.isArray(r)?r:Object.values(r));
@@ -430,7 +434,7 @@ function inspectBackup(source,actual){
  if(!reading&&notes.length)wrap.append(more('查看笔记差异',notes.map(g=>more(C.bank[C.groups[g][0]].topic,pair(noteText(now.notes[g]),noteText(source.exam.notes[g]))))));
  if(!reading&&stars.length)wrap.append(more('收藏状态不同',note(stars.map(g=>C.bank[C.groups[g][0]].topic).join('、'))));
  if(!reading&&plan)wrap.append(more('对照复习计划',pair((now.plan.target||'日期未定')+' · '+now.plan.minutes+' 分钟',(source.exam.plan.target||'日期未定')+' · '+source.exam.plan.minutes+' 分钟')));
- if(!reading&&skipped.length)wrap.append(more('课堂中内容不同的位置',note(skipped.map(k=>{if(k.startsWith('experiment/'))return '互动实验 · '+book.get(+k.slice(11)).title;const num=k.match(/^(?:progress\/unit|drafts)\/(\d+)/)?.[1];return (num?book.get(+num)?.title+' · ':'')+k}).join('，'))));
+ if(!reading&&skipped.length)wrap.append(more('课堂中内容不同的位置',note(skipped.map(k=>{if(k==='paper/last')return '操作题 · 继续练习';if(k.startsWith('paper/selfcheck/'))return paper.label(k);if(k.startsWith('experiment/'))return '互动实验 · '+book.get(+k.slice(11)).title;const num=k.match(/^(?:progress\/unit|drafts)\/(\d+)/)?.[1];return (num?book.get(+num)?.title+' · ':'')+k}).join('，'))));
  return wrap;
 }
 
@@ -445,9 +449,12 @@ function journal(){
   const byLesson=(arr,step,empty)=>arr.length?arr.map(({u,r})=>btn(subject.get(u.subject).short+' · '+u.title+'　›',()=>goto(u.id,step||r.step||'first'),'journal-link')):note(empty);
   const file=btn('导出学习记录',()=>{
     const values=Object.fromEntries(keys().filter(allowedKey).map(k=>[k,read(k)]));
+    if(Object.entries(values).some(([k,v])=>k.startsWith('paper/')&&!paper.valid(k,v))){
+     stat.textContent='操作题记录异常，未导出。请重新核对异常的题目后再试。';return;
+    }
     const blob=new Blob([JSON.stringify({format:'qike128-local-1',saved:new Date().toISOString(),values,exam:window.ExamCore.db},null,2)],{type:'application/json'});
     const href=URL.createObjectURL(blob),a=h('a',{href,download:'七科自习室_学习记录_'+new Date().toISOString().slice(0,10)+'.json'});a.click();setTimeout(()=>URL.revokeObjectURL(href),5000);
-    stat.textContent='已请求导出 '+Object.keys(values).length+' 条课堂记录和 '+window.ExamCore.db.history.length+' 份已交练习，含备考计划、未交卷、笔记和代码，请妥善保管。';
+    stat.textContent='已请求导出 '+Object.keys(values).length+' 条课堂记录和 '+window.ExamCore.db.history.length+' 份已交练习，含操作题进度、错题、重练安排、备考计划、未交卷、笔记和代码，请妥善保管。';
   },'btn');
   const input=h('input',{type:'file',accept:'.json,application/json',hidden:true,'aria-label':'选择学习记录备份'});
   input.addEventListener('change',async()=>{
@@ -481,8 +488,9 @@ function journal(){
    section('备份与恢复',note('移动网站目录或更换浏览器前，请先导出。导入只补充缺失记录，不覆盖已有内容。'),controls(file,btn('选择备份导入',()=>input.click()),input,window.QikeCloud&&btn('云同步与手机配对',()=>{modal.close();window.QikeCloud.open()})),stat,review),h('a',{href:'使用说明.html',target:'_blank',rel:'noopener',class:'book-inline'},'查看离线使用说明 ↗')]};
  });
 }
-const allowedKey=k=>/^(?:drafts|repairs|progress|practice|lab|experiment)\/[^<>]{1,240}$/.test(k)&&!/(?:__proto__|constructor|prototype)/.test(k)&&k!=='progress/trips';
+const allowedKey=k=>!!paper?.name(k)||/^(?:drafts|repairs|progress|practice|lab|experiment)\/[^<>]{1,240}$/.test(k)&&!/(?:__proto__|constructor|prototype)/.test(k)&&k!=='progress/trips';
 function validRecord(k,v){
+ if(k.startsWith('paper/'))return paper?.valid(k,v)===true;
  if(!allowedKey(k)||v==null||JSON.stringify(v).length>150000)return false;
  const obj=!!v&&typeof v==='object'&&!Array.isArray(v);
  const okStep=t=>['scene','link','first','fade','independent','mix',''].includes(t);

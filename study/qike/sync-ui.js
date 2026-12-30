@@ -2,9 +2,13 @@
 (()=>{
   'use strict';
   const site='https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/';
+  const paper=window.QikePaperPage,checks=window.QikePaperMerge;
   const err={
+    PAPER_UNSAVED:'有操作题未能写入本机，已暂停同步。请留出浏览器空间，重新核对后再同步。',
+    PAPER_INVALID:'有一条操作题记录格式异常，已保留原数据并暂停同步。请在操作题记录中重新核对异常题目。',
     CONFIG:'此版本还没有连接云端服务。你可以照常在本机学习或用文件备份。',
     LOCAL:'请在浏览器打开在线版使用云同步。离线文件仍可导出和导入学习记录。',
+    ASSET:'同步组件未加载完整。请先保留本页草稿，联网刷新后重试。',
     UNSUPPORTED:'请使用支持加密和本地存储的新版浏览器，并允许保存网站数据。',
     UPGRADE:'这份记录使用了压缩。请更新浏览器再试。',
     NETWORK:'暂时连不上云端。请保留此浏览器的数据，联网后会重试。',
@@ -69,6 +73,7 @@
   const connected=()=>!!api?.info().connected;
   const activeOffer=()=>ticket && ticket.until>Date.now();
   function safeView(){
+    if(paper)return !document.querySelector('dialog[open]:not(#qike-cloud)');
     return !document.querySelector('dialog[open]:not(#qike-cloud)') &&
       /^(?:#?\/?(?:home|courses|library|mistakes|labs)?|#\/exam\/?(?:history)?)$/.test(location.hash) &&
       !document.querySelector('#sn-page input:focus,#sn-page textarea:focus,[contenteditable=true]:focus');
@@ -77,6 +82,7 @@
     status=s;if(!trigger)return;
     trigger.dataset.state=s;
     triggerLabel.textContent=labels[s];
+    paper?.display(s,labels[s]);
     const label='云同步'+(labels[s]==='云同步'?'':'，'+labels[s]);
     trigger.title=label;trigger.setAttribute('aria-label',label);
   }
@@ -118,7 +124,7 @@
   function handleError(e){
     issue=err[e?.code]?e.code:'FORMAT';
     if(api?.info().prepared)issue='INTERRUPTED';
-    if(['TAB','UNSAVED','STORAGE','INTERRUPTED','FORMAT','MISSING','RETIRED','SIZE','QUOTA','HISTORY_LIMIT','VALUES_LIMIT'].includes(issue))blocked=true;
+    if(['TAB','PAPER_INVALID','PAPER_UNSAVED','UNSAVED','STORAGE','INTERRUPTED','FORMAT','MISSING','RETIRED','SIZE','QUOTA','HISTORY_LIMIT','VALUES_LIMIT'].includes(issue))blocked=true;
     setStatus(connected()?(issue==='NETWORK'?'offline':'error'):'off');
   }
   function lock(job){
@@ -159,6 +165,7 @@
   }
   function fileBackup(){
     close();
+    if(paper){paper.backup();return}
     window.studyShelf.journal();
   }
   async function copyText(s){
@@ -188,7 +195,7 @@
   async function loadQR(){
     if(typeof window.qrcode==='function')return;
     await new Promise((ok,no)=>{
-      const asset=el('script');asset.src='vendor/qrcode.js';asset.onload=ok;asset.onerror=no;document.head.append(asset);
+      const asset=el('script');asset.src=(paper?'../qike/':'')+'vendor/qrcode.js';asset.onload=ok;asset.onerror=no;document.head.append(asset);
     });
   }
   async function showQR(slot,pair){
@@ -255,15 +262,15 @@
     };
     return [scanned?flag('已识别一次性配对码。请确认这是你自己设备上的二维码。','good'):
       [txt(recover?'使用原设备保存的恢复密钥连接旧空间。请勿在公共电脑上使用。':'在已开启云同步的设备上选择「配对新设备」。可以用相机扫码，或在这里输入配对码。'),field],
-      txt('确认后，本机已有的课堂进度、原稿、笔记和考试记录会与云端合并。冲突由你选择。'),
+      txt('确认后，本机已有的课堂进度、原稿、笔记、考试记录和操作题记录会与云端合并。操作题的临时草稿不会上传。冲突由你选择。'),
       flag('记录在浏览器加密后发送到 Netlify。此浏览器会保存配对信息并自动同步。'),
       big(recover?'恢复并合并':'确认配对并合并',submit,recover?'key':'phone'),
       !recover&&button('改用恢复密钥',()=>go('restore'),'text')];
   }
   function uploadPage(){
     return [title('先从常用设备开始'),txt('开启后，浏览器会自动同步这些内容。'),
-      el('ul','ck-list',el('li','','复习计划、课堂进度、互动实验、草稿和练习代码'),el('li','','未交卷、成绩、错题、收藏和笔记')),
-      flag('在浏览器加密后，密文保存在 Netlify。配对信息保存在本机。不会上传 Office 原文件。'),
+      el('ul','ck-list',el('li','','复习计划、课堂进度、互动实验、草稿和练习代码'),el('li','','未交卷、成绩、错题、收藏和笔记'),el('li','','操作题练习位置、已核对进度、漏项和重练清单')),
+      flag('在浏览器加密后，密文保存在 Netlify。配对信息保存在本机。不会上传操作题的临时草稿或 Office 原文件。'),
       txt('请在自己的设备上开启。保留恢复密钥或另一台已配对设备，避免清除浏览器数据后失去访问能力。'),
       big('创建并显示二维码',create,'qr'),button('我已有学习空间',()=>go('join'),'text')];
   }
@@ -303,6 +310,7 @@
   }
   function conflictName(c){
     const kind={notes:'错题笔记',stars:'收藏状态',plan:'复习计划',history:'已交试卷',current:'未交试卷',exam:'备考记录'};
+    if(c.kind==='paper')return '操作题 · '+checks.label(c.field);
     if(c.kind==='values'){
       const [type,id,sub]=c.field.split('/');
       const unit=window.ExamCore.units.get(Number(type==='progress'?sub:id));
@@ -319,6 +327,8 @@
   function preview(c,side){
     const v=c[side];
     if(c.missing===side)return '已移除';
+    if(c.kind==='paper')return v.date+' · '+(v.missed.length?'漏写第 '+v.missed.map(i=>i+1).join('、')+' 项':v.next?'主动重练':'已核对通过')+
+      (v.next?' · '+v.next+' 重练':'');
     if(v==null)return '没有未交卷';
     if(typeof v==='boolean')return v?'已收藏':'未收藏';
     if(typeof v==='string')return (c.kind==='values'&&window.QikeWorkshopReview?.describe(c.field,v)?.summary)||v||'空白';
@@ -332,7 +342,7 @@
     }
     if(c.kind==='values'&&c.field.startsWith('experiment/')){
       const id=Number(c.field.split('/')[1]);
-      return [window.QikeLabs.caption(v),window.QikeExperimentModels.format(id,v.params),
+      return [window.QikeLabs?.caption(v)||'互动实验',window.QikeExperimentModels.format(id,v.params),
         '换题答对 '+v.hits+' / '+v.attempts+' 次',when(v.at)].join(' · ');
     }
     if(v.code)return v.code;
@@ -380,10 +390,53 @@
       el('div','ck-commit',count,commit)];
   }
   function homeAndSync(){
+    if(paper){close();return}
     location.hash='#/home';
     setTimeout(()=>{if(details){mode='conflict';render(true)}else now()},100);
   }
   const linkItem=(label,glyph,action)=>button([el('span','',label),icon('arrow')],action,'item',glyph);
+  function paperSummary(){
+    if(!checks)return null;
+    let s;
+    try{s=checks.summary(localStorage)}catch{return null}
+    if(!s.checked&&!s.resume&&!s.invalid.length&&!paper)return null;
+    const counts=el('div','ck-paper-counts');
+    const panel=el('section','ck-paper',el('strong','','操作题 · 已核对 '+s.checked+' / '+checks.keys().length),counts);
+    const list=(id,kind,text)=>{
+      if(!id){counts.append(el('span','',text));return}
+      const a=el('a','',text);
+      a.href=(paper?'':'../originals/index.html')+'#train/'+id+'/write/'+kind;
+      if(paper)a.addEventListener('click',event=>{
+        if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+        event.preventDefault();close();
+        window.PaperDesk.showQueue(kind==='wrong'?'wrong':'all');
+      });
+      counts.append(a);
+    };
+    list(s.firstWrong,'wrong','错题 '+s.wrong+' 道');
+    list(s.firstPending,'queue','重练清单 '+s.pending+' 道');
+    const add=(hash,label)=>{
+      const a=el('a','',label);
+      a.href=(paper?'':'../originals/index.html')+hash;
+      a.addEventListener('click',()=>{
+        close();
+        if(paper&&location.hash===hash)window.PaperDesk?.enter(...hash.split('/').slice(1,4));
+      });
+      panel.append(a);
+    };
+    if(s.invalid.length){
+      const k=s.invalid[0];
+      if(k===checks.cursor)panel.append(txt('上次位置异常，请在操作题中切换一步，重新记下位置。'));
+      else add('#train/'+k.slice(checks.prefix.length)+'/write','重新核对异常记录 · '+checks.label(k));
+    }
+    if(s.resume){
+      const v=s.resume;
+      add(checks.route(v),'接着练 · '+checks.label(checks.prefix+v.id)+(v.mode==='write'?' · 自己写':' · 第 '+(v.step+1)+' 步'));
+    }else if(!s.invalid.length){
+      add('#train/excel/25/learn','打开操作题练习');
+    }
+    return panel;
+  }
   function mainPage(){
     if(!api)return [txt(err[issue]||'正在检查本机存储…'),
       issue==='LOCAL'&&el('a','ck-online','打开在线学习站'),button('文件备份与导入',fileBackup,'line','history')];
@@ -391,7 +444,7 @@
       const hero=el('div','ck-hero',el('div','ck-headline','随时换设备，接着学'),
         txt('电脑起笔，手机接着写。'),el('div','ck-devices',el('span','ck-screen',icon('check')),el('i',''),el('span','ck-phone',icon('check'))));
       hero.querySelector('.ck-devices').setAttribute('aria-hidden','true');
-      return [hero,txt('当前仅保存在本机。在常用设备上开启一次，另一台用相机扫码连接。'),
+      return [hero,paperSummary(),txt('当前仅保存在本机。在常用设备上开启一次，另一台用相机扫码连接。'),
         big('开启云同步',()=>go('create'),'cloud'),button('连接已有设备',()=>go('join'),'line','phone'),
         row(button('用恢复密钥连接',()=>go('restore'),'text'),button('文件备份与导入',fileBackup,'text'))];
     }
@@ -400,7 +453,7 @@
       status==='saved'?'已交卷，另有草稿副本':status==='pending'?'本机已保存，等待同步':status==='offline'?'离线学习中':status==='error'?'同步已暂停':'正在核对学习记录';
     const meta=el('div','ck-summary',el('div','ck-badge',icon(status==='synced'?'check':'cloud')),el('div','',title(label),
       txt('上次同步 · '+when(latest||data.when)+(data.rev?'  ·  第 '+data.rev+' 版':''))));
-    const content=[meta];
+    const content=[meta,paperSummary()];
     if(details)content.push(big('核对不同的记录',()=>go('conflict')));
     else if(status==='defer')content.push(txt('当前页面原稿已保留。回首页后再合并，限时考试仍会计时。'),big('回首页并同步',homeAndSync));
     else if(!data.prepared)content.push(row(big('立即同步',()=>now(),'refresh'),
@@ -436,8 +489,18 @@
     const online=panel.querySelector('.ck-online');if(online)online.href=site;
     if(focus){dlg.scrollTop=0;heading.focus({preventScroll:true})}
   }
+  let following;
+  function followPairing(){
+    if(following)return following;
+    if(!api?.followPairing||connected()||busy||blocked||invitation||dlg.open)return;
+    following=lock(()=>api.followPairing()).then(linked=>{
+      if(linked){issue='';setStatus('pending');now(true)}
+    }).catch(()=>handleError({code:'STORAGE'})).finally(()=>{following=null});
+    return following;
+  }
   async function open(){
     await dbReady;
+    await followPairing();
     if(!dlg?.isConnected)return;
     const token=window.takeStudyPair?.();
     if(token)invitation=token;
@@ -457,21 +520,22 @@
       if(!window.QIKE_SYNC_URL||location.origin!==new URL(site).origin){issue='CONFIG';return}
       if(!window.isSecureContext||!window.crypto?.subtle||!window.indexedDB||!window.QikeSeal||
         !window.QikeRecords||!window.QikeMerge||!window.QikeSync){issue='UNSUPPORTED';return}
+      if(!checks){issue='ASSET';return}
       const records=window.QikeRecords.connect(localStorage,window.ExamCore,window.studyShelf);
-      const store=await window.QikeSync.storage(),send=window.QikeSync.transport(window.QIKE_SYNC_URL);
+      const store=paper?.store||await window.QikeSync.storage(),send=window.QikeSync.transport(window.QIKE_SYNC_URL);
       api=await window.QikeSync.start({records,store,send,canApply:safeView,onApply:()=>dispatchEvent(new Event('qike:applied'))});
       if(api.info().prepared){issue='INTERRUPTED';blocked=true}
     }catch{issue='STORAGE'}
     finally{setStatus(!connected()?'off':blocked?'error':'pending')}
   }
   function init(){
-    const anchor=document.querySelector('#top .sn-avatar');
+    const anchor=paper?.trigger||document.querySelector('#top .sn-avatar');
     if(!anchor||!window.ExamCore||!window.studyShelf)return;
-    triggerLabel=el('span','','云同步');
-    trigger=el('button','ck-trigger',icon('cloud'),triggerLabel,el('i',''));
+    triggerLabel=paper?anchor.querySelector('span'):el('span','','云同步');
+    trigger=paper?anchor:el('button','ck-trigger',icon('cloud'),triggerLabel,el('i',''));
     trigger.type='button';trigger.id='qike-cloud-button';
     trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','qike-cloud');
-    trigger.addEventListener('click',open);anchor.before(trigger);
+    if(!paper){trigger.addEventListener('click',open);anchor.before(trigger)}
     heading=el('h2','','云同步');heading.id='ck-heading';heading.tabIndex=-1;
     const back=button('',()=>go('main'),'back','back'),dismiss=button('',close,'close','close');
     back.setAttribute('aria-label','云同步首页');dismiss.setAttribute('aria-label','关闭云同步');
@@ -489,15 +553,28 @@
     invitation=window.takeStudyPair?.();
     dbReady=setup();
     dbReady.then(()=>{
+      if(!paper&&new URLSearchParams(location.search).get('panel')==='backup'&&!invitation){
+        history.replaceState(null,'',location.pathname+location.hash);fileBackup();return;
+      }
       if(invitation)open();
       else if(connected()&&!blocked)now(true);
     });
     const check=()=>{
-      if(!connected()||document.visibilityState==='hidden')return;
+      if(document.visibilityState==='hidden')return;
+      if(!connected()){followPairing();return}
       if(dirty||status==='offline'||Date.now()-seen>15000)now(true);
     };
     addEventListener('qike:link',open);
-    addEventListener('qike:change',schedule);
+    if(paper)document.addEventListener('close',ev=>{
+      if(ev.target!==dlg&&status==='defer'&&!dlg.open&&safeView())now(true);
+    },true);
+    addEventListener('qike:change',()=>{
+      if(issue==='PAPER_INVALID'||issue==='PAPER_UNSAVED'){blocked=false;issue=''}
+      schedule();
+    });
+    addEventListener('storage',e=>{
+      if(checks?.field(e.key))schedule();
+    });
     addEventListener('online',check);
     addEventListener('offline',()=>{if(connected()){issue='NETWORK';setStatus('offline');if(dlg.open&&mode==='main')render()}});
     addEventListener('focus',check);addEventListener('pageshow',check);

@@ -500,9 +500,20 @@ function save(){
 addEventListener('storage',e=>{
  if(e.key!==key&&e.key!==null)return;
  if(e.newValue===raw)return;
+ // The paper desk mounts validation only. It has no editable exam form or
+ // exam draft and can adopt a fully validated change from the classroom.
+ if(window.QikePaperPage&&!locked&&!offline&&!warning&&e.key===key&&e.newValue!==null){
+   try{
+     const updated=JSON.parse(e.newValue);
+     if(validate(updated)&&localStorage.getItem(key)===e.newValue){
+       for(const k of Object.keys(db))delete db[k];
+       Object.assign(db,updated);raw=e.newValue;return;
+     }
+   }catch{}
+ }
  locked=true;warning='另一页的备考记录有更新。当前页只在内存中保留，请导出后刷新。';warn();
 });
-addEventListener('beforeunload',e=>{if(warning&&db.rev){e.preventDefault();e.returnValue='';}});
+addEventListener('beforeunload',e=>{if(!window.QikePaperPage&&warning&&db.rev){e.preventDefault();e.returnValue='';}});
 // Keep the shared db reference used by the exam screens. The sync controller
 // checks for a safe view, local edits and competing tabs before replacing it.
 function readyForSync(){

@@ -519,3 +519,33 @@
   .pt-printpage .pt-landscape{max-width:340px;grid-template-columns:repeat(3,minmax(0,1fr))}
   .pt-printpage .pt-strip{max-width:580px}
 }
+/* Shared study vault and paper review. Keep progress visible on a phone. */
+#qike-cloud{--sans:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;--teal:#157052;height:fit-content;--ink:#18253f}
+#training #qike-cloud-button{margin:0;min-height:42px;padding:0 12px;border-radius:10px;line-height:1.4}
+#training #qike-cloud-button span{display:inline}
+#training .pt-onlywrong{width:100%;min-height:35px;font-size:13px;background:#fff4e6;color:#944215;justify-content:center}
+.pt-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;font-size:15px}
+#training .pt-filter{min-height:38px;border:1px solid #d8e0f4;color:#234bba;padding:0 13px;font-size:14px}
+#training .pt-filter[aria-pressed=true]{background:var(--a);border-color:var(--a);color:white}
+#training .pt-resume{background:#eef3ff;color:#193fab;padding:11px 12px;border-radius:10px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.pt-resume svg{flex:none}
+.pt-queue-count,.pt-queue-body>.pt-muted{font-size:14px;color:var(--sub);margin:10px 0}
+.pt-cloud-help{max-width:min(410px,92vw);height:fit-content;margin:auto;padding:24px}
+.pt-cloud-help p{margin-bottom:14px;line-height:1.8}
+.pt-cloud-help a,.pt-cloud-help button{display:inline-block;padding:10px 12px;border:none;border-radius:9px;background:#edf3ff;color:#143a9b}
+.pt-cloud-help button{float:right;color:white;background:#224dd4}
+@media(max-width:970px){
+ .pt-header .pt-crumb{display:none}
+ #training #qike-cloud-button{width:auto;padding:0 11px;gap:5px;font-size:13px}
+}
+@media(max-width:570px){
+ #training #qike-cloud-button{padding:0 9px}
+ #training #qike-cloud-button svg{width:17px;height:17px}
+ .pt-header .pt-brand{font-size:15px}
+}
+@media(max-width:370px){
+ #training #qike-cloud-button{padding:0 7px}
+ #training #qike-cloud-button svg{display:none}
+ #training .pt-topright .pt-return svg{display:none}
+ .pt-header .pt-brand{font-size:14px;gap:3px}
+}

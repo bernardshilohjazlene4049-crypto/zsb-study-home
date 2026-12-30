@@ -109,3 +109,10 @@ body:has(#qike-cloud[open]){overflow:hidden}
   .ck-dialog .ck-row{gap:6px}
   .ck-dialog .ck-btn{font-size:14px;padding-inline:9px}
 }
+.ck-dialog .ck-paper{display:grid;gap:4px;padding:13px 15px;color:#163969;border-radius:14px;background:#f0f5ff}
+.ck-dialog .ck-paper strong{font-size:15px}
+.ck-dialog .ck-paper-counts{display:flex;align-items:center;gap:0 16px;flex-wrap:wrap;font-size:14px}
+.ck-dialog .ck-paper-counts a{padding-block:9px}
+.ck-dialog .ck-paper a{display:block;font:600 14px/1.55 var(--sans);color:#1944bd;text-decoration:underline;text-underline-offset:3px;padding-block:6px;overflow-wrap:anywhere}
+.ck-dialog .ck-paper a:focus-visible{outline:3px solid #2154df;outline-offset:2px;border-radius:4px}
+.ck-dialog .ck-paper .ck-note{margin:0}
