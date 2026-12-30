@@ -1412,13 +1412,14 @@ function paintBudget(r,el){
 }
 function jumpTools(r,close){
  const buttons=[['跳到未答',k=>!answered(bank[k],r.a[k])],['跳到存疑',k=>r.flags[k]]];
- const msg=h('span',{role:'status',class:'mk-jump-status'});
+ const msg=h('span',{role:'status','aria-live':'polite',class:'mk-jump-status'});
  return box('mk-jumps',buttons.map(([label,match])=>bt(label,()=>{
-  for(let n=1;n<=r.ids.length;n++){
+  if(db.current!==r||expired())return;
+  for(let n=1;n<r.ids.length;n++){
    const j=(r.pos+n)%r.ids.length;
    if(match(r.ids[j])){if(close)close();switchPos(r,j);return}
   }
-  msg.textContent='没有'+label.slice(2)+'的题';
+  msg.textContent=match(r.ids[r.pos])?'当前已是唯一'+label.slice(2)+'的题':'没有'+label.slice(2)+'的题';
  },'line small')),msg);
 }
 
@@ -1857,10 +1858,16 @@ function logPage(r){
  const confirmLog=()=>{
   if(db.current!==r||!time.reportValidity())return;
   if(!saveDay()){if(paperDate.reportValidity())paperClock.reportValidity();return}
-  const t=st(),long=r.ids.filter(k=>(bank[k].rules||isLab(bank[k]))&&answered(bank[k],r.a[k])).length;
-  confirmBox('核对卷别后登记？',[h('p','ex-confirm-line',f.title+'　·　'+t.count+' / '+r.ids.length+' 题'),note('存疑 '+t.marks+' 题。还有 '+long+' 题要对照纸上原稿核分。'),
-    note(t.blank?'未录入的 '+t.blank+' 题会按未作答记零分，并加入错题复测。':'登记后保留本次原稿，不可修改已录入的选项。'),
-    note(C.paperWhen(r)+'。纸卷与站内限时首考分开保存。')],'确认登记',()=>complete(r),t.blank?['去第一处空白',()=>jump(firstOpen())]:null);
+  const long=r.ids.filter(k=>(bank[k].rules||isLab(bank[k]))&&answered(bank[k],r.a[k])).length;
+  openSubmitCheck(r,{
+   isLog:true,
+   onJump:idx=>jump(idx),
+   onConfirm:()=>complete(r),
+   extraNotes:[
+    long?note('还有 '+long+' 道主观或代码题，登记后按纸上原稿核分。'):null,
+    note(C.paperWhen(r)+'。纸卷与站内限时首考分开保存。')
+   ]
+  });
  };
  const quit=()=>confirmBox('放弃这次纸卷录入？',note('仅清除这一份未登记的草稿，已有成绩和课堂记录会保留。'),'放弃草稿',()=>{
    if(db.current===r){db.current=null;save();nav(paperUrl(r.paperId),'replace');repaint()}
@@ -2044,13 +2051,17 @@ function paceNotice(r){
  paintFinal(r,banner);return banner;
 }
 function paintFinal(r,el){
- if(!r?.form||!el)return;
+ if(!r?.limit||!el)return;
  const sec=remaining(r);
- const level=sec<=300?2:sec<=900?1:0;
+ const warnSec=r.limit>=20?900:r.limit>=10?300:120;
+ const urgentSec=r.limit>=20?300:120;
+ const level=sec<=urgentSec?2:sec<=warnSec?1:0;
  el.hidden=level===0;
  if(!level)return;
- const st=statusRun(r);
- const msg=(level===2?'最后 5 分钟':'最后 15 分钟')+' · '+(st.blank?'先查 '+st.blank+' 道空白':st.marks?'回看 '+st.marks+' 道存疑':'检查题号、单位和答案')+'。';
+ const ck=C.inspectRun(r);
+ const lead=level===2?(urgentSec===300?'最后 5 分钟':'最后 2 分钟'):(warnSec===900?'最后 15 分钟':'最后 5 分钟');
+ const task=ck.blank.length?'先查 '+ck.blank.length+' 道空白':ck.alerts.length?'核对 '+ck.alerts.length+' 道格式提醒':ck.flagged.length?'回看 '+ck.flagged.length+' 道存疑':'检查题号、单位和答案';
+ const msg=lead+' · '+task+'。';
  if(el.textContent!==msg)el.textContent=msg;
  el.classList.toggle('urgent',level===2);
 }
@@ -2164,7 +2175,7 @@ function statusRun(r){
 function updateCard(r){
  if(!r||db.current!==r||!isExam()||nowPage()!=='run')return;
  const st=statusRun(r);
- if(r.form)paintFinal(r,document.querySelector('[data-ex-final]'));
+ if(r.limit)paintFinal(r,document.querySelector('[data-ex-final]'));
  for(const n of all('[data-ex-total]'))n.textContent=st.count+' / '+r.ids.length;
  for(const n of all('[data-ex-marks]'))n.textContent='未答 '+st.blank+' · 存疑 '+st.marks;
  for(const n of all('progress[data-ex-count]'))n.value=st.count;
@@ -2180,7 +2191,9 @@ function updateCard(r){
 }
 function switchPos(r,pos){
  if(db.current!==r||expired())return;
- collectTime();timeEntry=null;r.pos=bounds(pos,r.ids.length-1);save();
+ const target=bounds(pos,r.ids.length-1);
+ if(target===r.pos)return;
+ collectTime();timeEntry=null;r.pos=target;save();
  const view=find('exam-app');
  const dist=view?.querySelector('.ex-passage')?.scrollTop||0;
   const readingMode=view?.querySelector('.mk-reader')?.getAttribute('data-mode');
@@ -2242,8 +2255,12 @@ function answerControls(q,r){
    el.value=r.a[k]??q.template??'';
    function updated(){
      const letter=q.seventh&&q.u===31;
-     let n=numWords(letter?el.value.replace(/[（(]\s*[1-4]\s*[)）]/g,' ').replace(/\b([ap])\.\s*m\./gi,'$1m'):el.value);
-     meter.textContent=letter?'已写 '+n+' 词 · 建议 80–110 词，标号 (1)–(4) 不计':q.counter==='words'?'已写 '+n+' 词':q.short?(n>3?'已超出三个词，请精简。':'已写 '+n+' / 3 词'):long?el.value.length+' / 8000 字符':C.formatHint(q);
+     const shortCount=q.short?C.shortWordCount(el.value):0;
+     let n=q.short?shortCount:numWords(letter?el.value.replace(/[（(]\s*[1-4]\s*[)）]/g,' ').replace(/\b([ap])\.\s*m\./gi,'$1m'):el.value);
+     const issue=q.kind==='input'&&!q.short?C.inspectAnswer(q,el.value,r):null;
+     const warn=q.short?shortCount>3:!!issue;
+     meter.classList.toggle('ex-meter-warn',warn);
+     meter.textContent=letter?'已写 '+n+' 词 · 建议 80–110 词，标号 (1)–(4) 不计':q.counter==='words'?'已写 '+n+' 词':q.short?(shortCount>3?'已超出 3 词上限（当前 '+shortCount+' 词），交卷将记 0 分，请精简。':'已写 '+shortCount+' / 3 词'):long?el.value.length+' / 8000 字符':issue?issue.message+'。':C.formatHint(q);
    }
    updated();
    el.addEventListener('input',()=>{updated();store(el.value)});
@@ -2254,7 +2271,7 @@ function answerControls(q,r){
     const kind=q.recall&&window.OfficeCheck.extension(q);
     if(kind)out.append(note('请保留 .'+kind+' 可编辑副本。交卷后可在本题解析页选择文件，检查结构并按原稿核分。'));
     const check=h('input',{type:'checkbox',name:'performed',checked:r.performed[k]});
-    check.addEventListener('change',()=>{if(db.current===r&&!expired()){r.performed[k]=check.checked;save()}});
+    check.addEventListener('change',()=>{if(db.current===r&&!expired()){r.performed[k]=check.checked;save();updateCard(r)}});
     out.append(h('label','ex-check',check,'我已实际制作并核验成品'),note('只写方案可以比对步骤。完成并核验成品后才计实操分。'));
    }
    if(lab)out.append(sampleControls(q,el,r));
@@ -2262,16 +2279,101 @@ function answerControls(q,r){
  }
  return out;
 }
+function openSubmitCheck(r,{isLog=false,onJump,onConfirm,extraNotes=[]}){
+ if(db.current!==r||(!isLog&&expired()))return;
+ const ck=C.inspectRun(r);
+ if(!ck)return;
+ let submitting=false;
+ const d=h('dialog',{class:'ex-dialog ex-submit-dialog','aria-labelledby':'ex-submit-title','data-submit-check':''});
+ const close=()=>d.close();
+ const go=idx=>{
+  close();
+  if(db.current!==r||(!isLog&&expired()))return;
+  onJump(idx);
+ };
+ const finishNow=()=>{
+  if(submitting)return;
+  submitting=true;
+  close();
+  if(db.current!==r)return;
+  onConfirm();
+ };
+ const numBtn=(item,kind,label)=>h('button',{
+  type:'button',
+  class:'ex-check-num is-'+kind,
+  'data-check-jump':String(item.index),
+  'data-check-kind':kind,
+  'aria-label':'回到第 '+item.no+' 题（'+label+(item.pts?'，'+item.pts+' 分':'')+'）',
+  onclick:()=>go(item.index)
+ },String(item.no));
+ const numGrid=(items,kind,label,groupId)=>{
+  const head=items.length>18?items.slice(0,12):items;
+  const tail=items.length>18?items.slice(12):[];
+  return [
+   h('div',{class:'ex-check-nums',role:'group','aria-labelledby':groupId},head.map(it=>numBtn(it,kind,label))),
+   tail.length?h('details','ex-check-more',h('summary','','展开其余 '+tail.length+' 题'),h('div',{class:'ex-check-nums',role:'group','aria-label':'其余'+label+'题号'},tail.map(it=>numBtn(it,kind,label)))):null
+  ];
+ };
+ const titleText=isLog?(ck.needsReview?'登记前检查':'核对卷别后登记？'):(ck.needsReview?'交卷前检查':'确认交卷？');
+ const headBar=box('ex-check-head',h('h2',{id:'ex-submit-title',tabindex:'-1',autofocus:true},titleText),
+  !isLog&&r.limit?span('ex-check-clock',ic('clock'),h('b',{role:'timer','data-ex-timer':'',class:'ex-digits'+(remaining(r)<=120?' urgent':'')},fmtTime(remaining(r)))):null);
+ const stats=box('ex-check-summary'+(ck.alerts.length?'':' three'),
+  box('ex-check-stat',span('',isLog?'已录':'已答'),strong(ck.answered+' / '+ck.total)),
+  box('ex-check-stat'+(ck.blank.length?' is-warn':''),span('',isLog?'未录':'未答'),strong(ck.blank.length+' 题'),ck.blankPoints?span('ex-check-sub','共 '+ck.blankPoints+' 分'):null),
+  box('ex-check-stat'+(ck.flagged.length?' is-flag':''),span('','存疑'),strong(ck.flagged.length+' 题')),
+  ck.alerts.length?box('ex-check-stat is-alert',span('','需核对'),strong(ck.alerts.length+' 题')):null);
+ const body=h('div',{class:'ex-check-body',tabindex:0,role:'region','aria-label':'逐题检查'});
+ if(ck.alerts.length){
+  body.append(box('ex-check-group',
+   h('h3',{id:'ex-ck-alerts'},'建议先核对这 '+ck.alerts.length+' 题（点条目直达）'),
+   h('div',{class:'ex-check-alerts',role:'group','aria-labelledby':'ex-ck-alerts'},ck.alerts.map(it=>h('button',{
+    type:'button',class:'ex-check-alert-item','data-check-jump':String(it.index),'data-check-kind':'alert',
+    'aria-label':'回到第 '+it.no+' 题：'+it.message,onclick:()=>go(it.index)
+   },span('ex-check-ord','第 '+it.no+' 题'),span('ex-check-reason',it.message),ic('go'))))));
+ }
+ if(ck.blank.length){
+  let partInfo=ck.parts.filter(p=>p.blank).map(p=>p.name+' '+p.blank+' 题（'+p.blankPoints+' 分）').join(' · ');
+  if(!partInfo){
+   const byArea=new Map();
+   for(const it of ck.blank){const cur=byArea.get(it.area)||{n:0,pts:0};cur.n++;cur.pts+=it.pts;byArea.set(it.area,cur)}
+   if(byArea.size>1)partInfo=[...byArea].map(([name,v])=>name+' '+v.n+' 题（'+v.pts+' 分）').join(' · ');
+  }
+  body.append(box('ex-check-group',
+   h('h3',{id:'ex-ck-blank'},(isLog?'未录入':'未作答')+' · '+ck.blank.length+' 题（共 '+ck.blankPoints+' 分，点题号直达）'),
+   partInfo?h('details','ex-check-more ex-check-parts',h('summary','',isLog?'按部分查看未录分值':'按部分查看未答分值'),note(partInfo)):null,
+   ...numGrid(ck.blank,'blank',isLog?'未录入':'未作答','ex-ck-blank')));
+ }
+ if(ck.flagged.length){
+  body.append(box('ex-check-group',
+   h('h3',{id:'ex-ck-flag'},'标记存疑 · '+ck.flagged.length+' 题（点题号回看）'),
+   ...numGrid(ck.flagged,'flag','标记存疑','ex-ck-flag')));
+ }
+ body.append(
+  note(ck.blank.length?(isLog?'未录入的 '+ck.blank.length+' 题会按未作答记零分，并加入错题复测。':'还有 '+ck.blank.length+' 题未答。交卷后按零分记录，并加入待订正。'):(isLog?'登记后保留本次原稿，不可修改已录入的选项。':'全部题目已作答。交卷后保存本次原稿，进入分项分析和核对。')),
+  ...(!isLog&&r.limit?[note('检查期间倒计时继续，到时将自动收卷。')]:[]),
+  ...extraNotes.filter(Boolean));
+ const confirmText=isLog?(ck.needsReview?'仍要登记':'确认登记'):(ck.needsReview?'仍要交卷':'确认交卷');
+ const actions=box('ex-row ex-check-actions',
+  bt(ck.needsReview?'返回继续':'返回',close,'light',{'data-check-cancel':''}),
+  ck.needsReview&&ck.firstAttention>=0?bt(ck.firstLabel,()=>go(ck.firstAttention),'primary',{'data-check-primary-jump':String(ck.firstAttention)}):null,
+  bt(confirmText,finishNow,ck.needsReview?'line ex-danger-line':'primary',{'data-check-confirm':''}));
+ d.append(headBar,stats,body,actions);
+ d.addEventListener('close',()=>d.remove(),{once:true});
+ document.body.append(d);d.showModal();
+}
 function submit(r){
  if(db.current!==r||expired())return;
  if(r.mode==='station'&&r.ids.some(k=>activeReads.has(r.id+'#'+k)))return confirmBox('正在读取成品',note('请等读完后再交卷。倒计时仍在继续，文件未读完时到时会按上次收件结果计分。'),'知道了',()=>{});
- const st=statusRun(r);
- const first=()=>r.ids.findIndex(k=>!answered(bank[k],r.a[k]));
- confirmBox('确认交卷？',[
-  h('p','ex-confirm-line','共 '+r.ids.length+' 题，已答 '+st.count+' 题，标记存疑 '+st.marks+' 题。'),
-  note(st.blank?'还有 '+st.blank+' 题未答。交卷后按零分记录，并加入待订正。':'交卷后保存本次原稿，进入分项分析和核对。'),
-  r.limit?note('确认期间倒计时继续。'):null
- ],'确认交卷',()=>complete(r),st.blank?['去第一道未答题',()=>switchPos(r,first())]:null);
+ openSubmitCheck(r,{
+  isLog:false,
+  onJump:idx=>{
+   if(idx!==r.pos)return switchPos(r,idx);
+   const control=find('ex-response')||find('exam-app')?.querySelector('.ex-pick input:checked, .ex-pick input, .ex-qa input, .ex-qa textarea, .ex-qa button');
+   control?.focus?.({preventScroll:true});
+   control?.scrollIntoView?.({block:'center'});
+  },
+  onConfirm:()=>complete(r)
+ });
 }
 function complete(r){
  if(db.current!==r)return;
@@ -2294,7 +2396,8 @@ function expired(){
 }
 function tick(){
  const r=db.current;if(!r||expired())return;
- if(r.form){paintBudget(r,document.querySelector('[data-mk-budget]'));paintFinal(r,document.querySelector('[data-ex-final]'))}
+ if(r.form)paintBudget(r,document.querySelector('[data-mk-budget]'));
+ if(r.limit)paintFinal(r,document.querySelector('[data-ex-final]'));
  all('[data-ex-timer]').forEach(node=>{
    const left=remaining(r),t=fmtTime(left);
    if(node.textContent!==t)node.textContent=t;
@@ -2312,6 +2415,10 @@ function runPage(){
  const r=db.current;
  if(!r)return [heading('当前没有未交卷的练习'),db.history[0]?nextLink('report/'+db.history[0].id,'查看最近一次结果','primary'):nextLink('','返回今日复习','primary')];
  if(r.mode==='paperlog')return logPage(r);
+ if(remaining(r)<=0){
+  setTimeout(()=>expired(),0);
+  return [heading('已到时，正在收卷…','正在保存本次原稿并转入结果页。')];
+ }
  const i=r.pos,k=r.ids[i],q=bank[k],st=statusRun(r);
  const flag=bt([ic('flag'),'存疑'],()=>{
    if(db.current!==r||expired())return;
@@ -2320,28 +2427,33 @@ function runPage(){
  const timer=h('b',{role:'timer','data-ex-timer':'',class:'ex-digits'},fmtTime(remaining(r)));
  const sidebar=box('ex-side-inner',row(h('h2','','答题卡'),span('ex-count',h('strong',{'data-ex-total':''},st.count+' / '+r.ids.length))),
   h('progress',{'data-ex-count':'',max:r.ids.length,value:st.count,'aria-label':'作答进度'}),
-  r.form&&jumpTools(r),quickGrid(r),box('ex-legend',span('','已答'),span('','存疑'),span('','未答')),
+  r.ids.length>1&&jumpTools(r),quickGrid(r),box('ex-legend',span('','已答'),span('','存疑'),span('','未答')),
   h('p',{class:'ex-note','data-ex-marks':''},'未答 '+st.blank+' · 存疑 '+st.marks),
   bt('交卷并核对',()=>submit(r),'primary full'),to('','保存并离开','ex-back'),
   note(r.limit?'离开页面仍计时，时间用完自动交卷。':'不限时，可以稍后回来。'));
  const content=h('div',{class:'ex-qa','data-ex-id':k},box('ex-qmeta',chips(tag('第 '+(i+1)+' 题','blue'),areaTag(q.z),tag(titleOf(k)),tag((r.mode==='station'?20:q.pts)+' 分')),flag),
-     r.form&&[mockPace(r),paceNotice(r)],q.recall&&note('独立复测 · 合上资料，写完再对照给分点。'+(q.practical?'需实际制作并核验成品。':'')),r.mode==='station'?stationPrompt(q):prompt(q),answerControls(q,r),studyMode(q,r),
+     r.form&&mockPace(r),r.limit>0&&paceNotice(r),q.recall&&note('独立复测 · 合上资料，写完再对照给分点。'+(q.practical?'需实际制作并核验成品。':'')),r.mode==='station'?stationPrompt(q):prompt(q),answerControls(q,r),studyMode(q,r),
      box('ex-action-bar',bt([ic('back'),'上一题'],()=>switchPos(r,i-1),'line',{disabled:i===0}),span('ex-note',dual(i+1)+' / '+dual(r.ids.length)),i<r.ids.length-1?bt(['下一题',ic('go')],()=>switchPos(r,i+1),'primary'):bt('检查并交卷',()=>submit(r),'primary')));
  const mobileNav=bt([ic('list'),'答题卡'],()=>{
-   const dialog=h('dialog',{class:'ex-dialog ex-mob-nav'+(r.form?' mk-sheet-dialog':''),'aria-label':'题号导航'},h('h2','','答题卡'),r.form&&jumpTools(r,()=>dialog.close()),quickGrid(r),note('蓝色为已答，橙角为存疑。'),row(bt('返回作答',()=>dialog.close(),'line'),bt('交卷',()=>{dialog.close();submit(r)},'primary')));
+   const tall=r.form||r.ids.length>15;
+   const dialog=h('dialog',{class:'ex-dialog ex-mob-nav'+(tall?' mk-sheet-dialog':''),'aria-label':'题号导航'},h('h2','','答题卡'),r.ids.length>1&&jumpTools(r,()=>dialog.close()),quickGrid(r),note('蓝色为已答，橙角为存疑。'),row(bt('返回作答',()=>dialog.close(),'line'),bt('交卷',()=>{dialog.close();submit(r)},'primary')));
    dialog.querySelectorAll('[data-qnav]').forEach(b=>b.addEventListener('click',()=>dialog.close()));
    dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
    const active=dialog.querySelector('[aria-current=step]');
-   if(active&&r.form){active.focus({preventScroll:true});active.scrollIntoView({block:'nearest',inline:'nearest'})}
+   if(active&&tall){active.focus({preventScroll:true});active.scrollIntoView({block:'nearest',inline:'nearest'})}
  },'line small ex-mobile');
  return [box('ex-running-top',to('',[ic('back'),span('','暂离')],'ex-back',{'aria-label':'保存并暂离'}),h('h1',{tabindex:'-1'},r.title),h('span',{'data-save':'',class:'ex-note'},C.alert()?'仅本页保留':'已保存到本机'),span('ex-clock',ic('clock'),timer),mobileNav),
    box('ex-work'+(r.form?' mk-running':'')+(q.passage?' reading':''),q.passage?h('section','ex-read-grid',r.form?readerView(q,r):activeArticle(q,r),content):content,h('aside','ex-side',sidebar))];
 }
 function keyboard(e){
  if(!isExam()||nowPage()!=='run'||!db.current||db.current.mode==='paperlog'||e.isComposing||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
- if(['INPUT','TEXTAREA','SELECT','BUTTON','A'].includes(e.target.tagName))return;
+ if(['INPUT','TEXTAREA','SELECT','BUTTON','A'].includes(e.target.tagName)||e.target.isContentEditable)return;
  const r=db.current;
- if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();switchPos(r,r.pos+(e.key==='ArrowLeft'?-1:1))}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  const nextPos=r.pos+(e.key==='ArrowLeft'?-1:1);
+  if(nextPos<0||nextPos>=r.ids.length)return;
+  e.preventDefault();switchPos(r,nextPos);
+ }
  if(/^[a-fA-F]$/.test(e.key)){
    const input=find('exam-app')?.querySelectorAll('.ex-pick input')[e.key.toUpperCase().charCodeAt(0)-65];
    if(input){e.preventDefault();input.click()}
@@ -2370,6 +2482,8 @@ function storeNote(q,r){
 function ruleSet(q){
  return q.rules|| (q.kind==='sql'?['只查询指定表和列，字段顺序正确','正确处理空值、重复行及等号边界','分组、比较和筛选的时机正确','逐组核对行数、值与排序']:['输入与输出格式正确','算法实现了题目要求','处理零、最小值和最大值等边界','程序可以终止并通过额外输入']);
 }
+// 按作答对象隔离临时勾选。切题可恢复，刷新或载入另一份记录不会串分。
+const gradeDrafts=new WeakMap();
 function evaluatePanel(q,r){
  const k=q.id,hasAnswer=answered(q,r.a[k]);
  if(!hasAnswer)return null;
@@ -2384,23 +2498,44 @@ function evaluatePanel(q,r){
  const rs=ruleSet(q),pts=r.self[k]||[],controls=[];
  const a=h('p',{class:'ex-note',role:'status'});
  let verified=q.practical?h('input',{type:'checkbox',name:'verified',checked:r.performed[k]}):null;
+ const hasGrade=own(r.self,k);
+ const savedPts=hasGrade?[...pts].sort((x,y)=>x-y).join(','):null;
+ const savedVer=verified?!!r.performed[k]:null;
+ let drafts=gradeDrafts.get(r);
+ if(!drafts){drafts=new Map();gradeDrafts.set(r,drafts)}
+ const baseline=JSON.stringify([savedPts,savedVer,!!r.manual[k]]);
+ const draft=drafts.get(k);
+ if(draft?.baseline!==baseline)drafts.delete(k);
+ const checked=drafts.get(k)?.picked||pts;
+ if(verified&&drafts.has(k))verified.checked=draft.verified;
+ const syncRubric=()=>{
+  const picked=controls.flatMap((c,i)=>c.checked?[i]:[]);
+  const dirty=picked.join(',')!==(savedPts??'')||!!verified&&verified.checked!==savedVer;
+  if(dirty)drafts.set(k,{baseline,picked,verified:verified?.checked});
+  else drafts.delete(k);
+  a.classList.toggle('ex-rubric-dirty',!!dirty);
+  const points=verified&&!verified.checked?'尚未核验成品，实操计 0 分':'预计 '+C.scorePart(q,picked)+' 分';
+  a.textContent=dirty?'已选 '+picked.length+' 项，'+points+'。尚未保存，请确认自评。切题保留勾选，刷新会清空。':'';
+ };
  const list=rs.map((t,i)=>{
-   const input=h('input',{type:'checkbox',name:'point-'+i,checked:pts.includes(i)});controls.push(input);
-   input.onchange=()=>{a.textContent='已选 '+controls.filter(v=>v.checked).length+' 项，共 '+C.scorePart(q,controls.flatMap((c,i)=>c.checked?[i]:[]))+' 分，确认后计入成绩。'};
+   const input=h('input',{type:'checkbox',name:'point-'+i,checked:checked.includes(i)});controls.push(input);
+   input.onchange=syncRubric;
    return h('label','ex-check',input,span('',t,q.weights&&strong('　'+q.weights[i]+' 分')));
  });
- const hasGrade=own(r.self,k);
+ if(verified)verified.onchange=syncRubric;
+ if(drafts.has(k))syncRubric();
  const nextOne=()=>r.ids.findIndex(id=>mark(r,id).flag==='pending');
  return box('ex-rubric',h('h3','',q.weights?'按原稿给分 · 满分 '+q.pts+' 分':'照原稿给分 · 每项 1 分'),note('只勾选原稿里已经写出的步骤。不同的正确做法可按同一标准核对。'),
   list,verified&&h('label','ex-check',verified,strong('我已经完成并核验实际成品')),verified&&note('只写思路可保留自评项，实操分记 0 并排入复测。完成成品后可回来勾选并更新自评。'),
   row(bt(hasGrade?'更新自评':'确认自评',()=>{
     r.self[k]=controls.map((c,i)=>c.checked?i:-1).filter(i=>i>=0);
     if(verified)r.performed[k]=verified.checked;
-    C.sealMarks(r,k);save();repaint(false);
-    const region=find('ex-grade-status');if(region){region.textContent='已保存自评，本题 '+mark(r,k).points+' / '+q.pts+' 分。';region.focus({preventScroll:true})}
+    drafts.delete(k);
+    C.sealMarks(r,k);const saved=save();repaint(false);
+    const region=find('ex-grade-status');if(region){region.textContent=(saved?'已保存自评，':'自评未写入本机，仅本页保留，')+'本题 '+mark(r,k).points+' / '+q.pts+' 分。';region.focus({preventScroll:true})}
    },'primary small'),
    hasGrade&&nextOne()>=0&&nextLink('report/'+r.id+'/'+nextOne(),'下一道待核题','line small'),
-   isLab(q)&&r.tests[k]&&bt('恢复测试计分',()=>{delete r.self[k];delete r.manual[k];C.sealMarks(r,k);save();repaint(false)},'line small')),
+   isLab(q)&&r.tests[k]&&bt('恢复测试计分',()=>{drafts.delete(k);delete r.self[k];delete r.manual[k];C.sealMarks(r,k);save();repaint(false)},'line small')),
    a,h('span',{id:'ex-grade-status',tabindex:-1,role:'status',class:'ex-sr'}),r.manual[k]&&note(r.mode==='paperlog'?'纸面代码仅作人工核分，本次未运行程序。':'已切换为自评，本题将从自动核验成绩中分开。'));
 }
 function keyLine(q,explain=true){
@@ -2581,7 +2716,19 @@ function startUI(){
   repaint(false);
  });
 }
-window.QExam={dayCard,homePlan,refreshHomeCard,gradeProducts,render,shortcut,lessonEntry,homeTitle,nav};
+// 从错题本仅传考点，不提前挑选或预览保留卷里的新题。
+function practiceGroup(g){
+ if(db.current)return nav('run');
+ const s=historyStats(),st=s.states[g],v=C.seventhStatus().map[g];
+ if(v?.protected||v?.pending.length)return askSeventh(g);
+ if(!st||!(st.level===1||st.due<=today()))return nav('book');
+ const k=next(g,s);
+ if(!bank[k])return nav('book');
+ const previous=db.history.find(r=>r.id===st.run);
+ if(previous?.mode==='station'&&own(C.stationSpecs,g))return confirmStation([k]);
+ return start([k],bank[k].topic+' · 错题复测','retest');
+}
+window.QExam={practiceGroup,dayCard,homePlan,refreshHomeCard,gradeProducts,render,shortcut,lessonEntry,homeTitle,nav};
 // Let the classroom router restore the initial file URL before expiry redirects it.
 document.addEventListener('DOMContentLoaded',()=>setTimeout(startUI,0),{once:true});
 })();

@@ -31,6 +31,7 @@ const PREFIX='qike128.revision4.';
 const paper=window.QikePaperMerge;
 const storageKey=k=>paper?.name(k)||PREFIX+k;
 const cache=new Map();
+const needsRetry=v=>v?.state==='retry'||v?.state==='draft'&&v.outcome==='retry';
 function read(k,d=null){
  if(cache.has(k))return cache.get(k);
  try{const val=localStorage.getItem(storageKey(k));return val===null?d:JSON.parse(val);}catch{return d}
@@ -213,7 +214,8 @@ function quiz(it,q,j){
  const ask=h('fieldset',{class:'exercise'},title,fields,actions,result);
  const formName='ex-'+j;let draft=prior.draft??(options?[]:'');
  const save=extra=>put(key,{...read(key,{}),draft,...extra});
- const changed=()=>{result.replaceChildren();save({state:'draft'});buttons()};
+ const draftState=()=>needsRetry(read(key))?{state:'draft',outcome:'retry'}:{state:'draft'};
+ const changed=()=>{result.replaceChildren();save(draftState());buttons()};
  if(options){
   if(!Array.isArray(draft))draft=[];
   options.forEach((o,n)=>{
@@ -225,11 +227,20 @@ function quiz(it,q,j){
   const area=h(self?'textarea':'input',{'aria-label':'第 '+(j+1)+' 题我的答案',placeholder:self?'先写出判断依据，再核对。':'输入答案',rows:3,maxlength:6000,value:typeof draft==='string'?draft:'',oninput:e=>{draft=e.target.value;changed()}});
   fields.append(area);
  }
- const standard=s=>s.trim().normalize('NFKC').replace(/\s+/g,' ').toLowerCase();
+ const standard=s=>String(s).trim().normalize('NFKC').replace(/\s+/g,' ');
+ const same=(a,b)=>{
+  if(options)return a===b;
+  if(it.subject==='math'&&window.ExamCore){
+   // 只让数值型数学自测复用试卷的精确判断；不执行表达式。
+   return window.ExamCore.objective({kind:'input',stem:q.stem||q.text||'',u:it.unit,z:it.subject,ans:[String(a)]},b);
+  }
+  if(it.subject==='web_design')return standard(a)===standard(b);
+  return standard(a).toLowerCase()===standard(b).toLowerCase();
+ };
  function buttons(){
   actions.replaceChildren(btn(self?'写完了，核对答案':'检查答案',checkAnswer,'btn'));
   if(q.hint)actions.append(btn('给个提示',()=>{save({state:read(key,{})?.state||'draft',helpAt:Date.now()});result.replaceChildren(note(q.hint))},'text-btn'));
-  if(prior.state==='retry'||read(key,{}).state==='retry')actions.append(btn('看解析',()=>explain(false),'text-btn'));
+  if(needsRetry(read(key,{})))actions.append(btn('看解析',()=>explain(false),'text-btn'));
  }
  function explain(ok){
   const full=answer.map(a=>q.options?a+'　'+(options.find(o=>o.id===a)?.text||''):a).join('、');
@@ -247,7 +258,7 @@ function quiz(it,q,j){
   }
   if(self)return explain(false);
   const values=Array.isArray(draft)?draft:[draft];
-  const ok=values.length===answer.length&&answer.every(a=>values.some(b=>options?a===b:standard(a)===standard(b)));
+  const ok=values.length===answer.length&&answer.every(a=>values.some(b=>same(a,b)));
   const last=read(key,{});
   const at=Date.now();save({state:ok?'pass':'retry',outcome:ok?'pass':'retry',tried:at,attempts:(last.attempts||0)+1,helpAt:ok?last.helpAt:at});
   if(ok)return explain(true);
@@ -257,7 +268,7 @@ function quiz(it,q,j){
  }
  function reset(){
   draft=options?[]:'';fields.querySelectorAll('input,textarea').forEach(n=>{if(options)n.checked=false;else n.value=''});
-  result.replaceChildren();result.className='feedback';prior.state='';save({state:'draft'});buttons();fields.querySelector('input,textarea')?.focus();
+  result.replaceChildren();result.className='feedback';save(draftState());buttons();fields.querySelector('input,textarea')?.focus();
  }
  buttons();
  if(prior.state==='pass'||prior.state==='self')result.append(note('上次'+(prior.state==='pass'?'核对正确':'已自评通过')+'。本次可清空重试。'),btn('清空这道题',reset,'text-btn'));
@@ -303,7 +314,7 @@ function media(it){
  toggle.addEventListener('toggle',()=>{if(toggle.open&&!player.firstElementChild)pick(it.videos[0],0);else if(!toggle.open)player.querySelector('video')?.pause()});
  return toggle;
 }
-function open(id){
+function open(id,questionIndex){
  const it=library[id];if(!it)return;
  show(()=>{
   const u=book.get(it.unit),nodes=[];
@@ -328,7 +339,18 @@ function open(id){
    if(!original&&it.example?.q&&it.example?.a)nodes.push(section('例题',text(it.example.q),more('对照例题解析',text(it.example.a))));
    if(it.other)nodes.push(text('换个条件 · '+it.other));
    const qs=it.quizzes||it.questions;
-   if(qs?.length)nodes.push(section(it.kind==='exam'?'条件变了，结论会变吗':'自己做一遍',qs.map((q,j)=>quiz(it,q,j))));
+   if(qs?.length){
+    const fields=qs.map((q,j)=>quiz(it,q,j));
+    nodes.push(section(it.kind==='exam'?'条件变了，结论会变吗':'自己做一遍',fields));
+    if(Number.isInteger(questionIndex)&&fields[questionIndex]){
+     const field=fields[questionIndex];
+     requestAnimationFrame(()=>{
+      if(!modal.open||!field.isConnected)return;
+      field.scrollIntoView({block:'center'});
+      field.querySelector('input,textarea')?.focus({preventScroll:true});
+     });
+    }
+   }
    if(it.rule)nodes.push(more('对照这组题的规律',text(it.rule)));
    if(it.trial)nodes.push(trial(it));
   }
@@ -444,7 +466,7 @@ function journal(){
   const done=states.filter(z=>z.r.done||z.r.mix),inProgress=states.filter(z=>!z.r.done&&!z.r.mix&&z.d.length),due=done.filter(z=>dayKey(z.r.done||z.r.mix)<now&&!z.r.mix);
   const repairs=keys().filter(k=>k.startsWith('repairs/')).map(k=>read(k)).filter(r=>r&&r.state!=='ok'&&book.has(r.unit));
   const listed=keys().filter(k=>k.startsWith('practice/')).map(k=>({id:k.slice(9,k.lastIndexOf('/')),q:read(k)})).filter(z=>library[z.id]&&z.q);
-  const retries=[...new Set(listed.filter(z=>z.q.state==='retry').map(z=>z.id))];
+  const retries=[...new Set(listed.filter(z=>needsRetry(z.q)).map(z=>z.id))];
   const stat=note();stat.setAttribute('role','status');const review=h('div',{class:'v4-review-import'});
   const byLesson=(arr,step,empty)=>arr.length?arr.map(({u,r})=>btn(subject.get(u.subject).short+' · '+u.title+'　›',()=>goto(u.id,step||r.step||'first'),'journal-link')):note(empty);
   const file=btn('导出学习记录',()=>{
@@ -522,6 +544,17 @@ function workshop(k,v){
  if(arguments.length===1)return read(k);
  return validRecord(k,v)&&put(k,v);
 }
-window.studyShelf={experiment,saveExperiment,workshop,validRecord,hasUnsaved:()=>cache.size>0,learningRecords,open,book:id=>pageNotes(book.get(id)),journal,catalog,practice};
+// 投影已有记录，不另存一份错题库。保留因存储失败暂存在本页的自测。
+function reviewRecords(){
+ const rows=[];
+ for(const k of keys()){
+  if(!/^(practice|progress\/unit|repairs|experiment|paper\/selfcheck)\//.test(k)&&!/^drafts\/\d+\/ws-/.test(k))continue;
+  const v=read(k);
+  if(validRecord(k,v))rows.push([k,v]);
+  else if(k.startsWith('paper/selfcheck/'))rows.push([k,null]);
+ }
+ return rows;
+}
+window.studyShelf={reviewRecords,needsRetry,experiment,saveExperiment,workshop,validRecord,hasUnsaved:()=>cache.size>0,learningRecords,open,book:id=>pageNotes(book.get(id)),journal,catalog,practice};
 })();
 

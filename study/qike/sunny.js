@@ -138,6 +138,7 @@ let muted = false;
 function setView(name) {
   const fresh = view !== name;
   if(view==='computer'){window.QikeComputer.dispose();page.replaceChildren()}
+  if(name==='mistakes' && view==='home')window.QikeReviewDesk?.reset();
   view = name;
   document.body.classList.toggle('sn-class', name === 'lesson');
   document.body.classList.toggle('sn-out', name !== 'lesson');
@@ -200,7 +201,7 @@ function startWeak() {
   const a = document.querySelector('#chapter-list .unit-list a[aria-current=page]') || document.querySelector('#chapter-list .unit-list a');
   const id = a && Number((a.getAttribute('href').match(/^#\/lesson\/(\d+)/) || [])[1]);
   if (byId.has(id)) { openFixes(true); go(byId.get(id)); }
-  else { setMode('learn'); openMistakes(); }
+  else { setMode('learn'); location.hash = '#/mistakes'; }
 }
 function startSprint() {
   setMode('sprint');
@@ -226,7 +227,7 @@ function openLibrary() { shelf('catalog', () => { location.hash = '#/library'; }
 /* ---------- 顶栏与搜索 ---------- */
 const results = h('div', { class: 'sn-results', id: 'sn-results', hidden: true });
 const search = $('search');
-const NAV = [['home', '今日学习'], ['courses', '全部课程'], ['exam', '复习备考'], ['mistakes', '错题本', openMistakes], ['library', '资料库', openLibrary]];
+const NAV = [['home', '今日学习'], ['courses', '全部课程'], ['exam', '复习备考'], ['mistakes', '错题本'], ['library', '资料库', openLibrary]];
 
 function renderHeader() {
   const box = h('div', { class: 'sn-search', id: 'sn-search' }, icon('search'), search, results);
@@ -319,6 +320,8 @@ function renderHome() {
         h('p', { class: 'sn-banner-lead' + (textWidth(leadText(u))>15 ? ' long':'') }, leadText(u)),
         lessonLink(u, { class: 'sn-cta' }, last ? last.step : '', [last ? '继续学习' : '开始学习', arrow()]))),
     window.QExam.dayCard(),
+    window.QikeReviewDesk?.home(h),
+    window.QikeReviewDesk?.offline(h),
     h('section', { class: 'sn-courses', 'aria-labelledby': 'sn-courses-title' },
       h('header', {}, h('h2', { id: 'sn-courses-title' }, '我的课程'), h('span', {}, '共 ' + flat.length + ' 课'), window.QikeLabs.homeLink(), h('a', { href: '#/courses' }, '查看全部 ↗')),
       h('ul', { class: 'sn-shelf' }, subjects.filter(x => listOf.get(x.id).length).map(x => h('li', {}, lessonLink(entryOf(x), {}, '', [book(x), h('b', {}, shortName(x)), h('small', {}, progressText(listOf.get(x.id)))]))))),
@@ -341,6 +344,7 @@ function renderLibrary() {
   return [heading('资料库', '按教材页码找到对应的一课，原资料在课内“原材料”处。'), window.QikeComputer.banner(), subjectBlocks(u => unitRow(u, '教材第 ' + u.page + ' 页'))];
 }
 function renderMistakes() {
+  if(window.QikeReviewDesk)return window.QikeReviewDesk.render(h);
   const all = repairList(), open = all.filter(r => r.state !== 'ok'), fixed = all.filter(r => r.state === 'ok'), last = lastLesson();
   const row = r => {
     const u = byId.get(Number(r.unit));
@@ -708,7 +712,36 @@ function init() {
   if (skip) skip.addEventListener('click', e => { if (view !== 'lesson') { e.preventDefault(); e.stopImmediatePropagation(); page.querySelector('h1').focus(); } }, true);
   const nativeOpen = window.openLesson;
   window.openLesson = id => { const ok = nativeOpen(id); if (ok) setView('lesson'); return ok; };
-  addEventListener('storage', e => { if (view !== 'lesson' && view !== 'exam' && (!e.key || e.key.startsWith('qike128.revision4.'))) setView(view); });
+  let reviewDirty=false;
+  // 考试按北京时间排期，操作题和课堂沿用本机日历，跨日再刷新清单。
+  const reviewStamp=()=>[new Date().toDateString(),window.ExamCore.today(),window.ExamCore.db.rev,window.ExamCore.alert()].join('|');
+  let lastStamp=reviewStamp();
+  const onReview=()=>view==='home'||view==='mistakes';
+  function refreshReview(){
+    if(!onReview()||lastStamp===reviewStamp())return;
+    if(document.querySelector('dialog[open]')){reviewDirty=true;return}
+    setView(view);
+  }
+  addEventListener('qike:view',()=>{if(onReview())lastStamp=reviewStamp()});
+  addEventListener('focus',refreshReview);
+  addEventListener('examgraded',refreshReview);
+  setInterval(refreshReview,30000);
+  addEventListener('qike:change',()=>{
+    if(!onReview())return;
+    if($('study-modal')?.open)reviewDirty=true;
+    else if(!window.ExamCore.db.current)queueMicrotask(refreshReview);
+  });
+  $('study-modal')?.addEventListener('close',()=>{
+    if(reviewDirty&&onReview()&&!$('study-modal').open)setView(view);
+    reviewDirty=false;
+  });
+  addEventListener('storage', e => {
+    if(view==='lesson'||view==='exam')return;
+    if(!e.key||e.key.startsWith('qike128.revision4.')||(onReview()&&(e.key.startsWith('qike.paper.')||e.key===window.ExamCore.key))){
+      if(onReview()&&$('study-modal')?.open)reviewDirty=true;
+      else setView(view);
+    }
+  });
 
   addEventListener('qike:applied', () => { if (view !== 'lesson') setView(view); });
   if (/\/fixes$/.test(location.hash)) openFixes(true);

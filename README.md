@@ -10,6 +10,8 @@
 | --- | --- |
 | 只会照着例题做 | 在互动课堂先写预测，只改一个条件，解释结果为什么变化。合起提示再做迁移题。 |
 | 计算机基础有薄弱点 | 从[计算机基础目录](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/computer)按课找知识点，接着看对应视频，回到同一考点实操。17 章材料分到 12 节课，含 46 段视频、132 项练习。 |
+| 错题分散在几处 | 打开[错题本](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/#/mistakes)，先核对主观题原稿，再按科目或来源订正。答对但存疑也会排入复测。点“上次原稿”看失分处，点“同组重练”独立作答。 |
+| 已经做完一张卷 | 交卷或登记前点未答、存疑和格式提示回到原题。检查期间倒计时继续。主观题勾选后须确认自评，刷新会丢弃没确认的勾选。 |
 | 快要考试 | 在[试卷与答题卡](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/开始学习.html)选卷。计时卷刷新后仍按原截止时间计算。先交卷，再按评分点给主观题核分。 |
 | 想离开屏幕练 | 先打印[实验记录单](study/qike/打印试卷/13_68课实验记录单.pdf)，完成后再看[评分参考](study/qike/打印试卷/14_68课评分参考.pdf)。两本按同一课序排版。 |
 | 准备换设备 | 先在“成绩记录 → 备份与导入”导出 JSON。用另一台设备接着学，可按[手机配对说明](https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/qike/使用说明.html#sync)启用可选同步。 |
@@ -49,11 +51,14 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$preview"
 # 与站点检查工作流采用同一批测试文件
 node --test $(sed -n 's/^ *run: node --test //p' .github/workflows/check.yml)
 node --test tests/learning-uplift-c.mjs tests/study-workshop.mjs
+node --test tests/neon-exam.test.cjs tests/chapter-revision-desk.test.cjs
 (cd tools/qike-sync && node --test)
 node .github/scripts/site-budget.mjs
 git diff --check
 git diff --cached --check
 ```
+
+复习清单由 `study/qike/review-desk.js` 从现有记录实时生成。课堂、操作题沿用本机日历，试卷沿用北京时间。清单只读取各来源的状态，重练和核分仍由原模块保存。交卷检查在 `exam-core.js` 中只检查格式、漏答和标记。新增题型时核对所有参考输入，检查没有提前提示答案、旧卷分数不变、手机能定位到目标题号。
 
 高风险改动可先单跑 `node --test tools/qike-sync/test/recovery.test.cjs`，复现存储写入中断、计时截止、重复操作与跨设备合并。测试使用虚构记录，无需账号。完整的链接与可访问性检查见[检查工作流](.github/workflows/check.yml)。新增按钮时同时试键盘、窄屏、无效输入和出错后重试。
 

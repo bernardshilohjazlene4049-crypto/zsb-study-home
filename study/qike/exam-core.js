@@ -41,31 +41,39 @@ function ratio(s){
  return [BigInt(frac.replace('.','')),d];
 }
 // A fraction prompt requires integer components. Reduce only if the question asks for it.
-function fractionMatch(ref,text,simplest){
- if(text.length>200)return false;
+function fractionShape(text){
+ if(text.length>200)return null;
  let value=text.replace(/[⁄∕]/g,'/').replace(/([+-])\s+/g,'$1');
  const wrapped=value.match(/^([+-]?)\(\s*([^()]*\/[^()]*)\s*\)$/);
  if(wrapped)value=wrapped[2];
  const pieces=value.split('/');
- if(pieces.length!==2)return false;
+ if(pieces.length!==2)return null;
  const numbers=pieces.map(p=>p.trim().replace(/^\(\s*([+-]?\d+)\s*\)$/,'$1'));
- if(!numbers.every(p=>/^[+-]?\d+$/.test(p)))return false;
+ if(!numbers.every(p=>/^[+-]?\d+$/.test(p)))return null;
  let [a,b]=numbers.map(p=>BigInt(p));
  if(wrapped&&wrapped[1]==='-')a=-a;
- const expected=ratio(ref);
- if(!b||!expected||a*expected[1]!==b*expected[0])return false;
- if(!simplest)return true;
- if(a<0n)a=-a;
- if(b<0n)b=-b;
- while(b)[a,b]=[b,a%b];
- return a===1n;
+ let x=a<0n?-a:a,y=b<0n?-b:b;
+ while(y)[x,y]=[y,x%y];
+ return {a,b,zeroDen:b===0n,reducible:x>1n};
 }
+function fractionMatch(ref,text,simplest){
+ const shape=fractionShape(text),expected=ratio(ref);
+ if(!shape||shape.zeroDen||!expected||simplest&&shape.reducible)return false;
+ return shape.a*expected[1]===shape.b*expected[0];
+}
+const shortWordCount=s=>{
+ const t=clean(s).toLowerCase().replace(/[.!?。]+$/,'').trim();
+ return t?t.split(' ').length:0;
+};
+const isSingleBitParity=q=>q.kind==='input'&&q.stem.includes('校验位')&&q.ans.every(a=>/^[01]$/.test(a));
 function formatHint(q){
  if(q.kind!=='input')return '';
  if(q.stem.includes('最简分数'))return '用 / 写分数，分子与分母要约到互质。';
  if(q.stem.includes('写分数'))return '用 / 写分数。分母不能为 0，等值分数也可。';
  if(q.stem.includes('写小数')||q.stem.includes('十进制小数'))return '按题意写十进制小数，保留准确值。';
- if(q.stem.includes('校验位'))return '只填一个二进制位。';
+ if(isSingleBitParity(q))return '只填一个二进制位。';
+ if(q.stem.includes('只写 0 和 1'))return '只写 0 和 1，不加空格或进制标记。';
+ if(q.stem.includes('不写空格')&&q.stem.includes('逗号'))return '用英文逗号分隔，不要加空格。';
  if(q.ans[0].startsWith('='))return '从 = 开始，单元格地址要连写，保留原公式的运算顺序。';
  return '';
 }
@@ -74,11 +82,104 @@ function formatFeedback(q,answer){
  if(!hint)return '';
  const text=norm(q,answer).replace(/[⁄∕]/g,'/');
  const ref=norm(q,q.ans[0]);
- if(q.stem.includes('最简分数')&&fractionMatch(ref,text,false))return '分数的值正确，但还可以约分。题目要求写最简分数，请将分子和分母同时除以最大公约数。';
+ if(q.stem.includes('最简分数')&&fractionMatch(ref,text,false)&&!fractionMatch(ref,text,true))return '分数的值正确，但还可以约分。题目要求写最简分数，请将分子和分母同时除以最大公约数。';
  if(/\/\s*\(?[+-]?0+\)?$/.test(text)&&q.stem.includes('分数'))return '分母不能为 0。请检查代入和化简的步骤。';
  const a=ratio(text),b=ratio(ref);
  if(a&&b&&a[0]*b[1]===a[1]*b[0])return '数值相等，作答格式与题目要求不同。'+hint;
  return hint;
+}
+// Pre-submit format & completeness checks rely strictly on prompt rules and learner input, never comparing against answer keys.
+// 仅对题面明确写出的附加要求启用新判分，普通数值题仍接受等值写法。
+function strictLayout(q){
+ return q.kind==='input'&&/不写最前面的 0|负号写在最前面|以等号开头，不写空格/.test(q.stem);
+}
+function inspectAnswer(q,a,r=null){
+ if(!q||!answered(q,a))return null;
+ const mode=r?.mode||'';
+ if(q.practical&&mode!=='station'&&mode!=='paperlog'&&!r?.performed?.[q.id]){
+  return {code:'unverified',message:'未勾选“已完成并核验成品”，交卷按 0 分计'};
+ }
+ if(q.kind!=='input')return null;
+ const text=clean(a);
+ if(q.short){
+  const words=shortWordCount(text);
+  if(words>3)return {code:'short_words',message:'简答超过 3 词上限（当前 '+words+' 词）'};
+  return null;
+ }
+ if(q.ans[0].startsWith('=')&&!text.startsWith('=')){
+  return {code:'formula_eq',message:'公式需以 = 开头'};
+ }
+ if(q.stem.includes('以等号开头，不写空格')&&/\s/.test(text)){
+  return {code:'formula_space',message:'本题要求公式中不写空格'};
+ }
+ if(isSingleBitParity(q)&&!/^[01]$/.test(text)){
+  return {code:'single_bit',message:'本题只需填单个二进制位（0 或 1）'};
+ }
+ if(q.stem.includes('只写 0 和 1')&&!/^[01]+$/.test(text)){
+  return {code:'bits_only',message:'只写 0 和 1，不要带空格或其他字符'};
+ }
+ if(q.stem.includes('不写最前面的 0')&&/^0[01]/.test(text)){
+  return {code:'leading_zero',message:'本题要求省略二进制数最前面的 0'};
+ }
+ if(q.stem.includes('发送的 8 位')&&!/^[01]{8}$/.test(text)){
+  return {code:'bit_length',message:'请写完整的 8 位二进制数据'};
+ }
+ if(q.stem.includes('不写空格')&&q.stem.includes('逗号')&&/\s/.test(text)){
+  return {code:'comma_space',message:'逗号前后不要留空格'};
+ }
+ if((q.stem.includes('写小数')||q.stem.includes('十进制小数'))&&/[\/⁄∕]/.test(text)){
+  return {code:'decimal_format',message:'题目要求写十进制小数，不要写分数'};
+ }
+ if(q.stem.includes('最简分数')||q.stem.includes('写分数')){
+  const slash=text.replace(/[⁄∕]/g,'/');
+  if(/\/\s*\(?[+-]?0+\)?$/.test(slash))return {code:'zero_den',message:'分母不能为 0'};
+  const shape=fractionShape(slash);
+  if(shape?.zeroDen)return {code:'zero_den',message:'分母不能为 0'};
+  if(q.stem.includes('最简分数')&&shape?.reducible)return {code:'reduce_fraction',message:'分数还可以继续约分'};
+  if(q.stem.includes('负号写在最前面')&&text.includes('-')&&!text.startsWith('-')){
+   return {code:'sign_position',message:'按题意把负号写在分数最前面'};
+  }
+  if(!shape)return {code:'fraction_format',message:'题目要求用 / 写成 a/b 分数形式'};
+ }
+ return null;
+}
+function inspectRun(r){
+ if(!r||!Array.isArray(r.ids))return null;
+ const form=r.form&&has(forms,r.form)?forms[r.form]:r.mode==='paperlog'&&r.paperId&&has(forms,r.paperId)?forms[r.paperId]:null;
+ const partsMap=form?form.parts.map(p=>({name:p.name,start:p.start,count:p.count,blank:0,flagged:0,alerts:0,blankPoints:0})):[];
+ const blank=[],flagged=[],alerts=[];
+ let blankPoints=0,flaggedPoints=0,alertPoints=0,totalPoints=0;
+ r.ids.forEach((id,index)=>{
+  const q=bank[id];if(!q)return;
+  const pts=r.mode==='station'?20:q.pts;
+  totalPoints+=pts;
+  const partRow=form?partsMap.find(p=>index>=p.start&&index<p.start+p.count):null;
+  const base={index,no:index+1,id,pts,area:areas[q.z]||'',z:q.z,topic:q.topic,part:partRow?partRow.name:''};
+  if(!answered(q,r.a?.[id])){
+    blank.push(base);blankPoints+=pts;
+    if(partRow){partRow.blank++;partRow.blankPoints+=pts}
+  }else{
+    const issue=inspectAnswer(q,r.a?.[id],r);
+    if(issue){
+      alerts.push({...base,code:issue.code,message:issue.message});
+      alertPoints+=pts;
+      if(partRow)partRow.alerts++;
+    }
+  }
+  if(r.flags?.[id]){
+    flagged.push(base);flaggedPoints+=pts;
+    if(partRow)partRow.flagged++;
+  }
+ });
+ const firstAttention=blank[0]?.index??alerts[0]?.index??flagged[0]?.index??-1;
+ const firstLabel=blank[0]?'去未答第 '+blank[0].no+' 题':alerts[0]?'去核对第 '+alerts[0].no+' 题':flagged[0]?'去存疑第 '+flagged[0].no+' 题':'';
+ return {
+  total:r.ids.length,answered:r.ids.length-blank.length,totalPoints,
+  blank,flagged,alerts,blankPoints,flaggedPoints,alertPoints,
+  parts:partsMap.filter(p=>p.blank||p.flagged||p.alerts),
+  needsReview:blank.length>0||flagged.length>0||alerts.length>0,
+  firstAttention,firstLabel
+ };
 }
 // Only newly started runs use the extended reading key. Imported records retain their original score.
 const shortReplies={"r4_1a":["twelve volunteers","12 volunteers","twelve persons","12 persons"],"r4_3a":["the eastern gate","eastern gate","the east one"],"r4_4a":["one pencil","1 pencil"],"r4_3b":["to walk"],"r4_4b":["2 min","two min","120 seconds","120 sec"],"fxe36a":["just one","only one","just one item","only one item","one small item","1 small item","one item each","1 item each","one each","1 each"],"fxe37a":["for two hours","for 2 hours","for 2 hrs","two hours each","2 hours each","120 minutes","120 mins","120 min","for 120 minutes","for 120 mins"],"fxe37b":["the greenhouse","greenhouse","in the greenhouse","the glass house","glass house"],"fxe38b":["a picture","picture","a plant photograph","a plant picture","plant photograph","plant picture","its picture","its photo","its photograph","a snapshot","snapshot"],"fxe39b":["four seed packets","4 seed packets","up to four","up to 4","four per person","4 per person","four each","4 each"],"fxe36t":["on Thursdays","on every Thursday","each Thursday"],"fxe37t":["Mill St","from Mill St"],"fxe38t":["40 min","forty min","for forty minutes","for 40 minutes","for 40 mins","for forty mins"],"fxe39t":["eight people","8 people","eight persons","8 persons","up to eight","up to 8","eight per tour","8 per tour"],"fxe40t":["at the shop","in the shop"]};
@@ -92,7 +193,8 @@ function acceptableLines(v,k){
 function variantsFor(q){return q.short&&has(shortReplies,q.id)?shortReplies[q.id]:[]}
 
 
-function objective(q,a,expanded=true){
+function objective(q,a,expanded=true,legacy=false){
+ if(!legacy&&strictLayout(q)&&inspectAnswer(q,a))return false;
  if(q.opts)return Array.isArray(a)&&q.ans.length===a.length&&q.ans.every(s=>a.includes(s));
  const text=norm(q,a);
  if(!text||q.short&&text.split(' ').length>3)return false;
@@ -230,7 +332,11 @@ function liveMark(r,k){
    const ok=v.ok===v.all;
    return {label:ok?'用例通过':v.ok+' / '+v.all+' 组通过',points:ok?max:0,max,flag:ok?'pass':'miss'};
  }
- let ok=objective(q,a,r.shortRule===1);
+ // 旧版无评分快照的已交卷导入记录保留当时接受的小数。新交卷先创建 marks。
+ const legacy=!!r.end&&(!r.marks||!!r.importMarks);
+ const oldDecimal=legacy&&
+   ((k==='fxm11d'&&clean(a)==='-3.75')||(k==='fxm14d'&&clean(a)==='4.5'));
+ let ok=oldDecimal||objective(q,a,r.shortRule===1,legacy);
  return {label:ok?'正确':'答错',points:ok?max:0,max,flag:ok?'pass':'miss'};
 }
 function summary(r,keys=r.ids){
@@ -395,7 +501,8 @@ const rubricEdition='20261226.4';
 const itemTags=new WeakMap();
 function itemTag(q){
  if(!itemTags.has(q)){
-  const text=JSON.stringify([rubricEdition,q,variantsFor(q)]);let x=2166136261;
+  const edition=strictLayout(q)?rubricEdition+'-layout-1':rubricEdition;
+  const text=JSON.stringify([edition,q,variantsFor(q)]);let x=2166136261;
   for(let i=0;i<text.length;i++)x=Math.imul(x^text.charCodeAt(i),16777619);
   itemTags.set(q,(x>>>0).toString(36));
  }
@@ -658,7 +765,7 @@ function fromLessons(){
    let v;try{v=JSON.parse(localStorage.getItem(k))}catch{continue}
    if(!v)continue;
    if(s.startsWith('repairs/')&&v.state!=='ok'&&units.has(v.unit))list.add(v.unit);
-   if(s.startsWith('practice/')&&v.state==='retry'){
+   if(s.startsWith('practice/')&&(window.studyShelf?.needsRetry?.(v)??(v.state==='retry'||v.state==='draft'&&v.outcome==='retry'))){
     const ref=window.LIBRARY.items[s.slice(9,s.lastIndexOf('/'))];
     if(ref&&units.has(ref.unit))list.add(ref.unit);
    }
@@ -983,5 +1090,5 @@ function paperTime(r){
 
 const kindLabels={choice:'单选',multi:'多选',input:'填空',write:'分步自评',c:'C 编程',sql:'SQL 查询'};
 window.ExamCore={stationSpecs,stationTime,stationIds,stationOffice,stationFileAnswer,startStation,admit,seventhStatus,startSeventh,comparable,earnedStats,archived,sealMarks,byPractice,practiceEnd,practiceStart,startDay,paperWhen,seenBefore,priorContact,noteExposure,noteSet,differences,variantsFor,recalled,sprintPlan,paperSource,paperName,beginLog,paperHistory,paperRound,knownBefore,noteKey,paperTime,forms,available,sourceTask,beginForm,scorePart,sections,roundInfo,priorities,comparison,db,key,units,bank,groups,areas,papers,zoneNames,kindLabels,sched,day,today,dateStr,cnDay,stamp,clean,
- validate,merge,save,readyForSync,replaceForSync,alert:()=>warning,answered,objective,formatHint,formatFeedback,isLab,mark,summary,create,remaining,finish,historyStats,next,eligible,pool,ordered,balanced,daily,diagnostic,fromLessons,studyWeek,exposure,effort,freshSet};
+ validate,merge,save,readyForSync,replaceForSync,alert:()=>warning,answered,objective,shortWordCount,formatHint,formatFeedback,inspectAnswer,inspectRun,isLab,mark,summary,create,remaining,finish,historyStats,next,eligible,pool,ordered,balanced,daily,diagnostic,fromLessons,studyWeek,exposure,effort,freshSet};
 })();

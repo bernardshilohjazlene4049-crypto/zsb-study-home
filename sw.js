@@ -15,6 +15,8 @@ const CACHE = PREFIX + VERSION;
 const FRESH = /\.(html?|js|mjs|css|json|vtt|webmanifest|pf_[a-z]+)$|\/$/i;
 const MEDIA = /\.(mp4|webm|m4v|mov|mp3|m4a)$/i;
 
+// 片段用于课堂路由和临时配对，不属于静态文件地址。
+const cacheKey = request => request.url.includes("#") ? request.url.split("#", 1)[0] : request;
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -30,6 +32,7 @@ self.addEventListener("message", (event) => {
   const sourceURL = event.source?.url;
   if (!sourceURL?.startsWith(SCOPE)) return;
   const currentPage = new URL(sourceURL).pathname;
+  const inRoom = currentPage === SITE + "study/qike/" || currentPage === SITE + "study/qike/index.html";
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     const files = new Set(event.data.resources.filter((s) => {
@@ -38,11 +41,23 @@ self.addEventListener("message", (event) => {
       if (PRECACHE.includes(path)) return false;
       const page = /^[a-z0-9_./-]+\.html$/i.test(path) && SITE + path === currentPage;
       const original = currentPage === SITE + "study/originals/index.html" && (path === "study/qike/art/logo.svg" || path === "study/qike/sync.css" || /^study\/originals\/(?:(?:library|catalog|train|train-data|paper-cloud|paper-sync-merge|paper-plan|paper-round|round-ui)\.js|(?:index|train|round)\.css|excel\/[aq]\d\d\.webp|figures\/[a-z\d-]+\.jpg)$/.test(path));
-      return page || original || /^(?:assets|data|notes\/data)\/[a-z0-9_./-]+\.(?:css|js|json|svg)$/i.test(path);
-    }).slice(0,80));
+      // 直达课堂的首屏约 75 个脚本和样式。只接受本站课堂静态文件，不携带查询或学习记录。
+      const classroom = inRoom && (path === "study/qike/index.html" || /^(?:study\/originals\/paper-sync-merge\.js|study\/qike\/(?:[a-z\d-]+\.(?:js|css)|vendor\/katex\.min\.(?:js|css)|vendor\/fonts\/KaTeX_[a-zA-Z-]+\.(?:woff2?|ttf)|art\/(?:logo\.svg|(?:home-books|home-head|banner)\.png)|written-diagrams\/[a-z\d-]+\.svg))$/.test(path));
+      return page || original || classroom || /^(?:assets|data|notes\/data)\/[a-z0-9_./-]+\.(?:css|js|json|svg)$/i.test(path);
+    }).slice(0,inRoom ? 96 : 80));
     await Promise.allSettled([...files].map(async url => {
       if (!await cache.match(url)) await cache.add(new Request(url, {cache:"force-cache"}));
     }));
+    const reply = event.ports?.[0];
+    if (inRoom && reply) {
+      // 消息仅返回是否备齐，不把缓存清单、访问路径或记录发回页面。
+      const required = event.data.required;
+      const cached = new Set((await cache.keys()).map(req => req.url.split('#', 1)[0]));
+      const ready = Array.isArray(required) && required.length > 0 && required.length <= 96 &&
+        required.every(url => typeof url === "string" && url.startsWith(SCOPE) &&
+          (files.has(url) || PRECACHE.includes(url.slice(SCOPE.length))) && cached.has(url));
+      reply.postMessage({ready});
+    }
   })());
 });
 
@@ -59,7 +74,7 @@ self.addEventListener("activate", (event) => {
           if (!request.url.startsWith(SCOPE) || MEDIA.test(new URL(request.url).pathname)) continue;
           if (await current.match(request, { ignoreSearch: true })) continue;
           const response = await old.match(request);
-          if (response?.ok) await current.put(request, response);
+          if (response?.ok) await current.put(cacheKey(request), response);
         }
         await caches.delete(key);
       } catch { /* 剩余空间不足也应允许继续使用新版本。 */ }
@@ -70,7 +85,7 @@ self.addEventListener("activate", (event) => {
 
 function saveResponse(event, cache, request, response) {
   if (response.ok && response.type === "basic" && response.status !== 206) {
-    event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+    event.waitUntil(cache.put(cacheKey(request), response.clone()).catch(() => {}));
   }
   return response;
 }
