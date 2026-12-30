@@ -75,6 +75,7 @@ function statusOf(u) {
   const r = record(u.id);
   if (r.mix) return 'mix';
   if (r.done) return 'done';
+  if (r.transfer?.at) return 'started';
   return ['first', 'fade', 'independent', 'mix', 'original'].some(k => String(draft(u.id, k)).trim()) ? 'started' : 'none';
 }
 const STATUS = { none: '未动笔', started: '已动笔', done: '独立完成', mix: '换材料也完成' };
@@ -428,7 +429,7 @@ function renderLesson() {
 
 const PANELS = {
   scene: u => [h('h2', {}, u.scene || '看见情境'), u.live && h('p', { class: 'big' }, u.live)],
-  link: u => [h('h2', {}, '把情境写成学科语言'), u.live && h('p', { class: 'quiet' }, '情境：' + u.live), h('p', { class: 'big' }, u.link), u.worked && h('div',{class:'worked'},h('h3',{},'跟着做一次'),h('p',{},u.worked))],
+  link: u => [h('h2', {}, '把情境写成学科语言'), u.live && h('p', { class: 'quiet' }, '情境：' + u.live), h('p', { class: 'big' }, u.link), u.worked && h('div',{class:'worked'},h('h3',{},'跟着做一次'),h('p',{},u.worked)), u.keyExample && keyExample(u)],
   first: u => {
     const answer = h('div');
     const warn = h('p', { class: 'warn', role: 'alert' });
@@ -470,9 +471,118 @@ const PANELS = {
   independent: u => [h('h2', {}, '回到原材料，独立做完'), h('p', { class: 'big' }, u.independent),
     h('a',{class:'book-inline',target:'_blank',rel:'noopener',href:'media/handbook.pdf#page='+u.page},'打开教材第 '+u.page+' 页 ↗'),
     field('independent', '我的过程', 4), h('details',{class:'selfcheck'},h('summary',{},'做完了，看看自检要求'),h('p',{},u.check)), completion(u, 'done', '没看提示，做完并核对过了', '已记为独立完成')],
-  mix: u => [h('h2', {}, '换个材料，再做一次'), h('p', { class: 'big' }, u.mix),
-    field('mix', '换材料后的过程', 4), completion(u, 'mix', '换了材料，也独立做完了', '已记为换材料也完成')]
+  mix: u => [h('h2', {}, '换个材料，再做一次'), transferPanel(u)]
 };
+
+
+function keyExample(u) {
+  const [rule, example, trap] = u.keyExample;
+  return h('aside', {class:'case-rule', 'aria-label':'考点辨析'},
+    h('h3', {}, '考场上怎么判断'), h('p', {}, rule),
+    h('p', {}, h('b', {}, '换个例子　'), example),
+    h('p', {class:'case-watch'}, h('b', {}, '容易丢分　'), trap));
+}
+
+// Keep every original character, including whitespace, in text nodes.
+// Code in a lesson is always inert. Even sample HTML is displayed literally.
+function transferPrompt(question) {
+  const box=h('div',{class:'transfer-question'});
+  const lines=question.prompt.split('\n'), sections=new Map(question.codeLines||[]);
+  const parts=[];
+  for(let i=0;i<lines.length;i++){
+    if(i)parts.push('\n');
+    const end=sections.get(i);
+    if(Number.isInteger(end)&&end>=i&&end<lines.length){
+      parts.push(h('code',{class:'transfer-code'},lines.slice(i,end+1).join('\n')));
+      i=end;
+    }else if(lines[i].trim()){
+      parts.push(h('span',{class:'transfer-line'},lines[i]));
+    }
+  }
+  box.append(...parts);
+  return box;
+}
+
+function transferPanel(u) {
+  const T = window.QikeTransfer, question = u.transfer;
+  const box = h('section', {class:'transfer', 'aria-label':'闭卷换题'}),
+    legacy = h('div', {class:'transfer-original'});
+  const previous = () => legacy.replaceChildren(completion(u, 'mix', '换了材料，也独立做完了', '已记为换材料也完成'));
+  previous();
+  const more = h('details', {class:'transfer-more',open:!!draft(u.id,'mix')},
+    h('summary', {}, '用自备材料练习 · 原草稿和完成记录'), h('p', {}, u.mix),
+    field('mix','换材料后的过程',4),legacy);
+  if (!T || !question) return [more];
+  const get = () => record(u.id).transfer;
+  let state = T.valid(get()) ? get() : T.start();
+  const changed = () => JSON.stringify(get() || T.start()) !== JSON.stringify(state);
+  const feedback = h('p', {class:'transfer-save', role:'status'});
+  let saved = true;
+  function change(action, value) {
+    if (changed()) {
+      feedback.textContent = '这道题的记录刚刚更新了。请先复制未保存的文字，再重新打开本课。';
+      return false;
+    }
+    const next = T.advance(state,action,value);
+    const update = {transfer:next};
+    if (action==='pass' && !record(u.id).mix) update.mix=next.at;
+    const was=statusOf(u);
+    saved=patch(u.id,update);state=next;
+    if (action==='pass') previous();
+    if (action!=='text' || was!==statusOf(u)) {touch();renderNav()}
+    feedback.textContent=saved?'已保存到本机':'暂时只能在本页保留，请先复制答案。';
+    return true;
+  }
+  function paint(focus) {
+    const checking = state.stage==='check', writing=state.stage==='write', passed=state.stage==='pass';
+    const prompt=transferPrompt(question);
+    const head=h('div',{class:'transfer-head'},h('h3',{},'闭卷换题'),h('span',{},'自评 · 不计模拟分'));
+    const body=h('div',{class:'transfer-body'});
+    const visit=(action,value)=>{if(change(action,value))paint(action)};
+    const row=(...content)=>h('div',{class:'actions'},...content);
+    const move=(s,fn,sec)=>button(s,fn,sec?'btn plain':'btn');
+    if (writing) {
+      const area=h('textarea',{id:'transfer-text',rows:5,maxlength:6000,value:state.text,
+        placeholder:'写清步骤或依据，也可以先在纸上作答。',
+        oninput:e=>change('text',e.target.value)});
+      const paper=h('input',{type:'checkbox',checked:state.paper,onchange:e=>change('paper',e.target.checked)});
+      const hint=h('p',{class:'transfer-tip',hidden:!state.helped},state.helped?question.first:'');
+      body.append(h('label',{class:'field',for:'transfer-text'},'我的作答'),area,
+        h('label',{class:'transfer-paper'},paper,'我已在纸上写完，保留纸面作答'),hint,
+        row(move('写完了，逐步核对',()=>{
+          if(!state.paper&&!state.text.trim()){feedback.textContent='请先写下答案，或确认已在纸上完成。';area.focus();return}
+          visit('reveal');
+        }),!state.helped&&move('给我起步提示',()=>visit('hint'),true)),
+        h('p',{class:'quiet'},state.helped?'这次用过提示，核对后会安排重练。':'看过提示的本次作答会标为待重练。核对后不能修改这次的过程。'));
+    } else {
+      body.append(h('h4',{},'我的作答'),h('p',{class:'transfer-mine'},state.text.trim()?state.text:'已在纸上完成'));
+      const review=h('div',{class:'transfer-check'},
+        h('h4',{tabindex:-1},'逐步对照'),
+        h('ol',{},question.steps.map(t=>h('li',{},t))),
+        h('p',{class:'transfer-answer'},h('b',{},'参考结果　'),question.answer),
+        h('p',{class:'case-watch'},h('b',{},'检查易错点　'),question.trap));
+      if(checking) {
+        body.append(review,h('p',{class:'quiet'},state.helped?'用过提示可以先对照步骤，收起答案再独立重做。':'逐步检查过程和结果。遗漏关键条件或只写了结果，都建议再练。'),
+          row(!state.helped&&move('独立完成，记入换题',()=>visit('pass')),move('还要再练',()=>visit('retry'),!state.helped)));
+      } else {
+        body.append(h('p',{class:'status',role:'status'},passed?'这道换题已自评通过。':'已列入重练，原有教材记录不变。'),
+          h('details',{},h('summary',{},'回看核对步骤'),review),
+          row(move(passed?'再做一遍':'收起答案，重新作答',()=>visit('restart')),
+            !passed&&move('回到本课考点',()=>setStep('link',true),true)));
+      }
+      if(state.previous)body.append(h('details',{},h('summary',{},'比较上一次作答'),h('p',{class:'transfer-mine'},state.previous)));
+    }
+    const message=(!saved?'暂时只能在本页保留，请先复制答案。':state.at?'已保存在本机':'');
+    feedback.textContent=message;
+    box.replaceChildren(head,prompt,body,feedback);
+    if(focus){
+      const target=box.querySelector(focus==='restart'?'textarea':checking?'h4[tabindex]':'button');
+      if(target)target.focus();
+    }
+  }
+  paint();
+  return [box,more];
+}
 
 function completion(u, key, ask, said) {
   const box = h('div');

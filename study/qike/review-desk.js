@@ -66,6 +66,13 @@ function otherTasks(env,records,add,now) {
       add({kind:'classroom',area:u.subject,unit:u.id,state:v.state==='ok'?'fixed':'wrong',
         title:v.error,order:v.at?localDate(v.at):today,note:'课堂错因 · '+u.title,repair:v,
         label:v.state==='ok'?'查看回补':'回到错处'});
+     }else if(k.startsWith('progress/unit/')&&v.transfer?.pending){
+      const u=C.units.get(Number(k.slice('progress/unit/'.length)));
+      if(!u?.transfer||!env.QikeTransfer?.valid(v.transfer))continue;
+      const checking=v.transfer.stage==='check';
+      add({kind:'classroom',unit:u.id,area:u.subject,state:'wrong',title:u.title,
+        order:localDate(v.transfer.at),note:checking?'闭卷换题 · 待核对':'闭卷换题 · 还要再练',
+        href:'#/lesson/'+u.id+'/mix',label:checking?'继续核对':'重新作答'});
     }else if(k.startsWith('progress/unit/')&&v.done&&!v.mix){
       const u=C.units.get(Number(k.slice('progress/unit/'.length)));
       if(!u?.mix)continue;

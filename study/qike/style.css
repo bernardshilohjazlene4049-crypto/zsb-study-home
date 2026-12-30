@@ -237,3 +237,36 @@ summary{cursor:pointer;font-size:15px;color:var(--teal-d);font-weight:700}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.top,.subjects,.chapters,.steps,.turn,.actions{display:none!important}.desk{display:block}}
+/* 课堂例题和闭卷换题共用本课的文字大小和强调色。 */
+.case-rule,.transfer,.transfer-more {min-width:0;max-width:100%;margin-top:18px;overflow-wrap:anywhere;word-break:normal}
+.case-rule,.transfer {padding:clamp(14px,2vw,23px);border:1px solid #cbdedb;border-radius:17px;background:#f7fcfb;color:#173f3f}
+.case-rule h3,.transfer h3,.transfer h4 {margin:0 0 .65em;font-size:1.06rem;line-height:1.5;color:#184846}
+.transfer .transfer-head {display:flex;align-items:baseline;justify-content:space-between;gap:5px 12px;flex-wrap:wrap}
+.transfer-head span,.transfer .transfer-save {font-size:.84rem;color:#476a66}
+.case-rule p,.transfer p,.transfer li,.previous-self p {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;margin-block:8px}
+.transfer .transfer-question {font-size:1.02rem;line-height:1.78;font-weight:400;max-width:64rem;margin:9px 0 16px;white-space:normal}
+.transfer-line {display:block;white-space:pre-wrap;margin-top:.6em;overflow-wrap:anywhere}
+.transfer-line:first-child {font-weight:600}
+.transfer .transfer-code {display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:12px 0;padding:12px 14px;border:1px solid #d8e7ed;border-inline-start:3px solid #387569;border-radius:8px;background:#f0f6f9;color:#153e58;white-space:pre-wrap;overflow-wrap:anywhere;font: .935rem/1.65 Consolas,"Cascadia Mono",monospace;tab-size:3}
+.transfer .transfer-body,.case-rule p {max-width:64rem}
+.transfer .transfer-check li {padding:8px 0 8px 3px;border-bottom:1px solid #dae6e3;line-height:1.78}
+.transfer .transfer-check li:last-child {border:0}
+@media(max-width:480px){
+ .transfer .transfer-code {padding:10px;font-size:.9rem}
+ .transfer .transfer-question {font-size:1rem}
+}
+.transfer .transfer-body textarea {width:100%;min-width:0;max-width:100%;font:inherit;color:#1f383b;background:#fff;border:1px solid #a2bbb9;border-radius:10px;line-height:1.65;padding:10px;resize:vertical;box-sizing:border-box}
+.transfer .transfer-paper {display:flex;gap:8px;align-items:center;cursor:pointer;min-height:44px;font-size:.95rem;line-height:1.55}
+.transfer .transfer-paper input[type=checkbox]{width:1.15rem;height:1.15rem;margin:0;flex-shrink:0;accent-color:#116652}
+.transfer .transfer-mine,.transfer .transfer-answer,.transfer .transfer-tip,.case-rule .case-watch,.transfer .case-watch {padding:12px;border-radius:10px}
+.transfer .transfer-mine {background:#fff;border:1px solid #d8e5e4}
+.transfer .transfer-answer {background:#dff2e9;color:#145446}
+.transfer .transfer-tip,.case-rule .case-watch,.transfer .case-watch {color:#70430c;background:#fff3da}
+.transfer .transfer-check {margin:18px 0}
+.transfer .transfer-check ol {padding-inline-start:1.7em;margin:0}
+.transfer .transfer-check li::marker {font-weight:bold;color:#32685c}
+.transfer .actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.transfer .actions button {max-width:100%;min-height:44px;white-space:normal}
+.transfer-save:empty {display:none}
+.transfer-more summary,.previous-self summary,.transfer summary {cursor:pointer;padding-block:10px}
+.transfer-more {border-top:1px solid #d9e4df}

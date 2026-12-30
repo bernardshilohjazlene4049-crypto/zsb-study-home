@@ -498,13 +498,45 @@ function priorItems(id,r){
 }
 // Content change detector, not an authentication mechanism. No user input is fingerprinted.
 const rubricEdition='20261226.4';
+// These exact versions only clarify wording or worked answers. Preserve the
+// existing mark ID for this pair alone. A later change to the prompt, rubric
+// or variants still receives a new ID and follows the normal archive path.
+const compatibleReadings=Object.freeze({
+ fxb23b:["1910lm3","1odbd65"],
+ fxe11d:["1nhtjjq","1i68871"],
+ fxe44b:["17675t5","shmfom"],
+ fxm05d:["1nkk8g5","i6bbdf"],
+ fxm16c:["15hbmzx","17d6w97"],
+ fxm16d:["1rbyyod","w15erv"],
+ fxm18a:["1ai27qe","1o0khzd"],
+ fxm19a:["1hyffsy","3qu9kx"],
+ fxm19b:["1jdh0hz","1gytl4y"],
+ fxm19t:["t1eu0m","jcyfcm"],
+ fxs10d:["13ulo2v","141rfjk"],
+ solo17a:["x848wi","1lx2dle"],
+ solo17b:["ktzxwk","7ilguf"],
+ solo18b:["1b0eaj0","1s8jwe9"],
+ solo24c:["1mk7rvu","nlu6au"],
+ solo28b:["1ywtuiz","1t6r4k8"],
+ solo34b:["1o1fvpi","1utgv02"],
+ solo37a:["k4xw79","1s5jl7j"],
+ solo41b:["1eu9jcz","2g7ykb"],
+ solo42c:["gnm320","winvmc"],
+ solo46b:["a5rgah","t8oucz"],
+ solo52b:["r8arg","1m4mndx"],
+ solo81a:["1ng2ui7","rg139s"],
+ solo85c:["1dkqksv","15o8cir"],
+ solo86c:["mi118b","1f5oao5"],
+ wmaila:["1bhdux8","1neetha"]
+});
 const itemTags=new WeakMap();
 function itemTag(q){
  if(!itemTags.has(q)){
   const edition=strictLayout(q)?rubricEdition+'-layout-1':rubricEdition;
   const text=JSON.stringify([edition,q,variantsFor(q)]);let x=2166136261;
   for(let i=0;i<text.length;i++)x=Math.imul(x^text.charCodeAt(i),16777619);
-  itemTags.set(q,(x>>>0).toString(36));
+  const tag=(x>>>0).toString(36),prior=compatibleReadings[q.id];
+  itemTags.set(q,prior&&tag===prior[0]?prior[1]:tag);
  }
  return itemTags.get(q);
 }

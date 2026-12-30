@@ -206,14 +206,20 @@ function mathHtml(source){
  div.innerHTML=source;return div;
 }
 function quiz(it,q,j){
- const key='practice/'+it.id+'/'+j,prior=read(key,{}),multiple=q.answers?.length>1;
+ const key='practice/'+it.id+'/'+j,multiple=q.answers?.length>1;
+ const current=()=>window.QikeTransfer?.revise(read(key,{}),q.edition)||read(key,{});
+ const prior=current();
  const options=q.options||q.choices?.map((v,z)=>({id:String(z),text:v}));
  const self=q.type==='self_check';
  const answer=q.answers||[q.answer];
  const result=h('div',{class:'feedback','aria-live':'polite'}),fields=h('div',{class:'answers'}),actions=controls(),title=h('legend',{},h('span',{},(j+1)+'　'+(self?'自己核对':options?(multiple?'多选':'单选'):'填空')),q.formulaStem?mathHtml(q.formulaStem):h('span',{class:'stem'},q.stem||q.text));
  const ask=h('fieldset',{class:'exercise'},title,fields,actions,result);
  const formName='ex-'+j;let draft=prior.draft??(options?[]:'');
- const save=extra=>put(key,{...read(key,{}),draft,...extra});
+ const save=extra=>put(key,{...current(),draft,...extra});
+ if(prior.previousAnswer?.draft){
+  const previous=h('details',{class:'previous-self'},h('summary',{},'查看改题前的旧草稿'),note('旧草稿单独保留，本题请重新作答。'),text(prior.previousAnswer.draft));
+  ask.append(previous);
+ }
  const draftState=()=>needsRetry(read(key))?{state:'draft',outcome:'retry'}:{state:'draft'};
  const changed=()=>{result.replaceChildren();save(draftState());buttons()};
  if(options){
@@ -239,7 +245,7 @@ function quiz(it,q,j){
  };
  function buttons(){
   actions.replaceChildren(btn(self?'写完了，核对答案':'检查答案',checkAnswer,'btn'));
-  if(q.hint)actions.append(btn('给个提示',()=>{save({state:read(key,{})?.state||'draft',helpAt:Date.now()});result.replaceChildren(note(q.hint))},'text-btn'));
+  if(q.hint)actions.append(btn('给个提示',()=>{save({state:current()?.state||'draft',helpAt:Date.now()});result.replaceChildren(note(q.hint))},'text-btn'));
   if(needsRetry(read(key,{})))actions.append(btn('看解析',()=>explain(false),'text-btn'));
  }
  function explain(ok){
@@ -314,8 +320,20 @@ function media(it){
  toggle.addEventListener('toggle',()=>{if(toggle.open&&!player.firstElementChild)pick(it.videos[0],0);else if(!toggle.open)player.querySelector('video')?.pause()});
  return toggle;
 }
+// Reuse the concept without mixing Word/Excel/PowerPoint labels into a WPS lesson.
+function inLesson(item,u){
+ if(!item||!u||!binds[u.id]?.includes(item.id)||![42,43,44].includes(u.id))return item;
+ const name=({42:'WPS 文字',43:'WPS 表格',44:'WPS 演示'})[u.id];
+ const view={...item,unit:u.id};
+ const switchName=s=>s?.replace(/(?:Word|PowerPoint|Excel) 2016/g,name);
+ if(item.questions){
+  view.rule=switchName(item.rule);
+  view.questions=item.questions.map(q=>({...q,text:switchName(q.text),why:switchName(q.why)}));
+ }
+ return view;
+}
 function open(id,questionIndex){
- const it=library[id];if(!it)return;
+ const it=inLesson(library[id],current);if(!it)return;
  show(()=>{
   const u=book.get(it.unit),nodes=[];
   const related=window.QikeComputer?.forCard(it,()=>modal.close());
@@ -336,7 +354,7 @@ function open(id,questionIndex){
    if((!original||it.id==='math.domain')&&it.must_know?.length)nodes.push(section('先记住这几处',list(it.must_know)));
    if(!original&&it.explain?.steps?.length)nodes.push(more('展开推导与步骤',list(it.explain.steps)));
    if(!original&&it.pitfalls?.length)nodes.push(more('容易忽略的条件',list(it.pitfalls)));
-   if(!original&&it.example?.q&&it.example?.a)nodes.push(section('例题',text(it.example.q),more('对照例题解析',text(it.example.a))));
+   if((!original||it.example?.variant)&&it.example?.q&&it.example?.a)nodes.push(section('例题',text(it.example.q),more('对照例题解析',text(it.example.a))));
    if(it.other)nodes.push(text('换个条件 · '+it.other));
    const qs=it.quizzes||it.questions;
    if(qs?.length){
@@ -520,13 +538,13 @@ function validRecord(k,v){
  if(/^drafts\/[^/]+\/ws-/.test(k))return book.has(id)&&!!window.QikeWorkshopReview?.valid(k,v);
  if(k.startsWith('drafts/'))return book.has(id)&&typeof v==='string';
  if(k.startsWith('repairs/'))return obj&&book.has(v.unit)&&book.has(v.target)&&['todo','ok','retry'].includes(v.state)&&book.get(v.unit).fixes.some(f=>f.error===v.error);
- if(k.startsWith('practice/'))return obj&&(!('helpAt'in v)||Number.isSafeInteger(v.helpAt)&&v.helpAt>0)&&(!('outcome'in v)||['pass','self','retry'].includes(v.outcome))&&!!library[k.slice(9,k.lastIndexOf('/'))]&&['pass','self','retry','draft'].includes(v.state)&&(typeof v.draft==='string'||(Array.isArray(v.draft)&&v.draft.every(z=>typeof z==='string')));
+ if(k.startsWith('practice/'))return obj&&(!('previousAnswer'in v)||v.previousAnswer&&typeof v.previousAnswer.draft==='string'&&['draft','retry','self','pass'].includes(v.previousAnswer.state))&&(!('helpAt'in v)||Number.isSafeInteger(v.helpAt)&&v.helpAt>0)&&(!('outcome'in v)||['pass','self','retry'].includes(v.outcome))&&!!library[k.slice(9,k.lastIndexOf('/'))]&&['pass','self','retry','draft'].includes(v.state)&&(typeof v.draft==='string'||(Array.isArray(v.draft)&&v.draft.every(z=>typeof z==='string')));
  if(k.startsWith('experiment/'))return k==='experiment/'+id&&book.has(id)&&!!window.QikeExperimentModels?.valid(id,v);
  if(k.startsWith('lab/'))return book.has(id)&&obj&&typeof v.code==='string'&&typeof v.stdin==='string'&&v.code.length<=12000;
  if(k==='progress/last')return obj&&book.has(v.id)&&okStep(v.step);
  if(k==='progress/mode')return ['learn','weak','sprint'].includes(v);
  if(k.startsWith('progress/subject/'))return book.has(v)&&book.get(v).subject===k.split('/')[2];
- if(k.startsWith('progress/unit/'))return obj&&(!('understoodAt'in v)||Number.isSafeInteger(v.understoodAt)&&v.understoodAt>0)&&book.has(Number(k.split('/')[2]))&&(!v.step||okStep(v.step))&&['done','mix'].every(x=>v[x]==null||Number.isFinite(v[x]))&&(!v.fix||typeof v.fix==='string');
+ if(k.startsWith('progress/unit/'))return obj&&(!('transfer'in v)||!!window.QikeTransfer?.valid(v.transfer))&&(!('understoodAt'in v)||Number.isSafeInteger(v.understoodAt)&&v.understoodAt>0)&&book.has(Number(k.split('/')[2]))&&(!v.step||okStep(v.step))&&['done','mix'].every(x=>v[x]==null||Number.isFinite(v[x]))&&(!v.fix||typeof v.fix==='string');
  return false;
 }
 const learningRecords=()=>Object.fromEntries(keys().filter(k=>k.startsWith('progress/unit/')||k.startsWith('practice/')).map(k=>[k,read(k)]));
