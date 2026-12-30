@@ -28,7 +28,7 @@
               url.search || url.pathname.endsWith("/sw-register.js")) continue;
           const file = url.pathname.slice(root.pathname.length);
           const studyAsset = /^(assets|data|notes\/data)\/.+\.(?:css|js|svg|json)$/.test(file);
-          const original = file === "study/qike/art/logo.svg" || file === "study/qike/sync.css" || /^study\/originals\/(?:(?:library|catalog|train|train-data|paper-cloud|paper-sync-merge)\.js|(?:index|train)\.css|excel\/[aq]\d\d\.webp|figures\/[a-z\d-]+\.jpg)$/.test(file);
+          const original = file === "study/qike/art/logo.svg" || file === "study/qike/sync.css" || /^study\/originals\/(?:(?:library|catalog|train|train-data|paper-cloud|paper-sync-merge|paper-plan|paper-round|round-ui)\.js|(?:index|train|round)\.css|excel\/[aq]\d\d\.webp|figures\/[a-z\d-]+\.jpg)$/.test(file);
           if (!studyAsset && !original) continue;
           pending.add(item.name);
         }

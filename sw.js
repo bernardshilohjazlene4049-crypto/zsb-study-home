@@ -37,7 +37,7 @@ self.addEventListener("message", (event) => {
       const path = s.slice(SCOPE.length);
       if (PRECACHE.includes(path)) return false;
       const page = /^[a-z0-9_./-]+\.html$/i.test(path) && SITE + path === currentPage;
-      const original = currentPage === SITE + "study/originals/index.html" && (path === "study/qike/art/logo.svg" || path === "study/qike/sync.css" || /^study\/originals\/(?:(?:library|catalog|train|train-data|paper-cloud|paper-sync-merge)\.js|(?:index|train)\.css|excel\/[aq]\d\d\.webp|figures\/[a-z\d-]+\.jpg)$/.test(path));
+      const original = currentPage === SITE + "study/originals/index.html" && (path === "study/qike/art/logo.svg" || path === "study/qike/sync.css" || /^study\/originals\/(?:(?:library|catalog|train|train-data|paper-cloud|paper-sync-merge|paper-plan|paper-round|round-ui)\.js|(?:index|train|round)\.css|excel\/[aq]\d\d\.webp|figures\/[a-z\d-]+\.jpg)$/.test(path));
       return page || original || /^(?:assets|data|notes\/data)\/[a-z0-9_./-]+\.(?:css|js|json|svg)$/i.test(path);
     }).slice(0,80));
     await Promise.allSettled([...files].map(async url => {

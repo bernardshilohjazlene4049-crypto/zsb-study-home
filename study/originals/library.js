@@ -169,7 +169,7 @@ const lessonLinks={
 };
 function course(){
  const solve={37:'word/1',38:'excel/25',39:'excel/23',40:'ppt/1.4'};
- return title('计算机基础　 / 　12 课','按章找原题','选章节，打开题面，在纸上写出操作步骤，再展开答案核对。记录单与评分参考为站内练习。',act(out('index.html#train/excel/25/learn','操作题分步训练','btn prime'),out('../../jsj/index.html','原讲义目录','btn'),out('逐章对照.csv','下载逐项对照表'),out(cb.slice(0,-1),'计基原目录')))+
+ return title('计算机基础　 / 　12 课','按章找原题','选章节，打开题面，在纸上写出操作步骤，再展开答案核对。记录单与评分参考为站内练习。',act(out('index.html#train/excel/25/learn','操作题分步训练','btn prime'),out('#handwrite','考前整组手写','btn'),out('../../jsj/index.html','原讲义目录','btn'),out('逐章对照.csv','下载逐项对照表'),out(cb.slice(0,-1),'计基原目录')))+
  '<div class="panel">'+fill(D.order,(n,i)=>{
  let extra=(n===33?['1.1','1.2','1.3','1.4']:n===34||n===35?['1.4']:[]).map(s=>out(coursePreview(s),T[s].title,'lk')).join('');
  return '<div class="record" data-key="lesson-'+n+'"><div><div class="code">'+nn(i+1)+' / 12　·　课号 '+n+'</div><h3>'+e(C[n].title)+'</h3>'+out(cb+n,'打开原课','lk')+'</div><div>'+note(D.plan[n])+act(solve[n]?out('index.html#train/'+solve[n]+'/learn','分步学与手写','lk'):'',fill(lessonLinks[n]||[],a=>go(a[0],a[1],'lk')),extra,pdf(guide,C[n].page,'讲义 '+C[n].page+' 页','lk'),pdf(sheet,22+i,'记录单 '+(22+i)+' 页','lk'),pdf(keySheet,22+i,'评分参考','lk'))+'</div></div>'})+'</div>'+
@@ -273,7 +273,7 @@ function results(){
 function showPicker(){if($('dialog[open]'))return;$('#picker').showModal();$('#query').value='';results();$('#query').focus()}
 $('#query').oninput=results;$('#find').onclick=showPicker;
 $('#query').onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();$('#found a')?.click()}};
-document.addEventListener('keydown',x=>{if((x.ctrlKey||x.metaKey)&&x.key.toLowerCase()==='k'){x.preventDefault();showPicker()}});
+document.addEventListener('keydown',x=>{if((x.ctrlKey||x.metaKey)&&x.key.toLowerCase()==='k'){x.preventDefault();if(!document.querySelector('.hw-writing'))showPicker()}});
 function expand(){
  let im=$('#pic');im.classList.toggle('big');im.style.setProperty('--zoom',Math.max(im.naturalWidth,$('.viewport').clientWidth*1.75)+'px');$('#scale').textContent=im.classList.contains('big')?'适应窗口':'放大'
 }
@@ -297,6 +297,7 @@ document.addEventListener('change',ev=>{if(ev.target.matches('select[data-route]
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#nav').classList.contains('opened')){$('#nav').classList.remove('opened');$('#openIndex').setAttribute('aria-expanded','false');$('#openIndex').focus()}});
 const render=()=>{
  let [path,p,id,mode]=location.hash.slice(1).split('/');
+ if(path==='handwrite'&&window.PaperDesk?.round){window.PaperDesk.round(p);return}
  if(path==='train'&&window.PaperDesk){window.PaperDesk.enter(p,id,mode);return}
  window.PaperDesk?.leave();
  if(!['ppt','steps','excel','ops','sim','paper','course','word','web','sql','net','originals'].includes(path))path='course';

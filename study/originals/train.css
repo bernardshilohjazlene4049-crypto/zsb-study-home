@@ -521,7 +521,7 @@
 }
 /* Shared study vault and paper review. Keep progress visible on a phone. */
 #qike-cloud{--sans:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;--teal:#157052;height:fit-content;--ink:#18253f}
-#training #qike-cloud-button{margin:0;min-height:42px;padding:0 12px;border-radius:10px;line-height:1.4}
+#training #qike-cloud-button{width:auto;margin:0;min-height:42px;padding:0 12px;border-radius:10px;line-height:1.4}
 #training #qike-cloud-button span{display:inline}
 #training .pt-onlywrong{width:100%;min-height:35px;font-size:13px;background:#fff4e6;color:#944215;justify-content:center}
 .pt-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;font-size:15px}

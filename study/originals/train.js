@@ -9,6 +9,10 @@
   const paper=root.QikePaperMerge,cloud=root.QikePaperPage;
   let cursor=null,queueMode='all';
   const pending=new Set();
+  const rounds=root.PaperRound;
+  const exercises=new Map(list.map(t=>[key(t),t]));
+  let followUp=null,queueOrigin=null,midnight;
+  const roundLink=()=>link('#handwrite',icon('edit',17)+'整组手写','pt-round-link');
   // Navigation is a separate, optional position. Merely opening a QR code
   // (especially an answer) must not record a pass or overwrite another device.
   function remember(t,m,index=0){
@@ -82,14 +86,30 @@
       unavailable=pending.size>0;
     }catch{unavailable=true}
   }
+  function orderedDue(){
+    return rounds?rounds.due(day(),Object.fromEntries(records)).map(k=>exercises.get(k)):
+      queued().filter(t=>records.get(key(t)).next<=day());
+  }
+  function nextStep(wasPending){
+    const inQueue=queueOrigin?.id===key(q);
+    if(wasPending||inQueue){
+      const next=orderedDue().find(t=>t!==q&&(!inQueue||queueOrigin.filter!=='wrong'||records.get(key(t)).missed.length));
+      if(next)return {target:next,review:true};
+      if(inQueue)return {review:true};
+    }
+    const group=all[q.kind],pos=group.indexOf(q);
+    const next=group.slice(pos+1).concat(group.slice(0,pos)).find(t=>!records.has(key(t)));
+    return {target:next||group[pos+1]||group[0],review:false};
+  }
   function saveRecord(repeat){
+    const wasPending=!!records.get(key(q))?.next;
     const r={date:day(),next:repeat?day(new Date(),1):null,missed:[...self().missed]};
     records.set(key(q),r);
+    followUp=nextStep(wasPending);
     try{
       localStorage.setItem(ns+key(q),JSON.stringify(r));pending.delete(key(q));unavailable=pending.size>0;
-      const group=all[q.kind],pos=group.indexOf(q);
-      const next=repeat?q:group.slice(pos+1).concat(group.slice(0,pos)).find(t=>!records.has(key(t)))||q;
-      remember(next,'write');
+      const next=followUp.target;
+      remember(next&&(followUp.review||!repeat)?next:q,'write');
       root.dispatchEvent(new Event('qike:change'));
     }catch{pending.add(key(q));unavailable=true}
     notice=r.next?'已放入明天的重练清单。':'已核对这道题。';
@@ -97,7 +117,10 @@
     paint(false,'#pt-notice');
   }
   function queued(){
-    return list.filter(t=>records.get(key(t))?.next).sort((a,b)=>records.get(key(a)).next.localeCompare(records.get(key(b)).next));
+    return list.filter(t=>records.get(key(t))?.next).sort((a,b)=>{
+      const x=records.get(key(a)),y=records.get(key(b));
+      return x.next.localeCompare(y.next)||y.missed.length-x.missed.length;
+    });
   }
   const navRow=t=>{
     const r=records.get(key(t));
@@ -126,7 +149,7 @@
         (q.kind==='ppt'?link('#steps/'+q.source.sec,icon('pages',17)+'原网页 35 条方法'):q.kind==='excel'?link('#ops/'+(q.source.op||'v20').slice(1),icon('pages',17)+'原表 31 条命令'):'')+'</div></nav>'+
       '<div class="pt-review">'+btn('queue',icon('retry',19)+'重练清单 <strong>'+future.length+'</strong>','pt-queue')+
       (future.some(t=>records.get(key(t)).missed.length)?btn('wrong','只看错题 · '+future.filter(t=>records.get(key(t)).missed.length).length,'pt-onlywrong'):'')+
-      (due?'<p>今天有 '+due+' 题到期</p>':'')+'</div>';
+      (due?link('#handwrite/today','今日重练 · '+due+' 题'+icon('next',15),'pt-today-link'):'')+'</div>';
   }
   function printLink(){
     let src;
@@ -153,7 +176,7 @@
   function modes(){
     return '<div class="pt-tabs"><nav aria-label="训练方式">'+[['learn','book','分步学'],['write','edit','自己写'],['check','checkList','对答案']].map(([k,i,t])=>
       link(route(q,k),icon(i,20)+t,'pt-tab',k===mode?'aria-current="step"':'')).join('')+'</nav>'+
-      (mode==='write'?clockControl():'')+pager()+'</div>';
+      roundLink()+(mode==='write'?clockControl():'')+pager()+'</div>';
   }
   const digits=(val,n=4)=>String(Number(val.toFixed(n)));
   function sheet(){
@@ -272,7 +295,7 @@ function slideStrip(){
     else arr.push(pop('../qike/打印试卷/13_68课实验记录单.pdf#page=23',icon('file',16)+'记录单第 23 页'));
     return '<div class="pt-resources">'+arr.join('')+'</div>';
   }
-  function material(){
+  function material(inRound=false){
     let title=q.method?(mode==='write'?'默写要求':'原网页操作顺序'):q.kind==='word'?(q.n===1?'文档页序':'原课任务示意'):q.kind==='ppt'?q.group:q.n>=24?'成绩单':q.source.type+'原图';
     let source=q.method?chapter():q.kind==='word'?(q.n===1?'实验记录单 · 第 23 页':'按第 37 课实操整理'):q.kind==='ppt'?'阶段测试（五） · 第五大题':'第 4 章 · '+q.source.type;
     let extra=q.method||q.kind==='word'?'':imageLink(q.kind==='ppt'?q.source.photo:q.source.q,'原题 · '+q.title,q.kind==='ppt'?'看原卷':'看原图');
@@ -285,7 +308,7 @@ function slideStrip(){
       '<h1>'+esc(title2)+'</h1><p class="pt-prompt">'+prompt+'</p>'+
       '<div class="pt-figtitle">'+(q.kind==='excel'&&q.n>=24?fileIcon('excel'):icon(q.method?'pages':q.kind==='word'?'file':'image',17))+'<strong>'+esc(title)+'</strong>'+extra+'</div>'+
       '<div id="pt-figure" class="pt-figure">'+figure()+pathGuide()+'</div>'+
-      (mode==='write'?'<div class="pt-hidden">'+icon('hidden',17)+'步骤和提示已隐藏</div>':supplementary())+'</section>';
+      (mode==='write'?'<div class="pt-hidden">'+icon('hidden',17)+'步骤和提示已隐藏</div>':inRound?'':supplementary())+'</section>';
   }
   function formatted(text){
     const re=/=(?:AVERAGE|SUM|IF)\([^)]+\)/g;
@@ -349,9 +372,11 @@ function answerEvidence(){
   function checkFooter(){
     const cnt=self().missed.size;
     if(notice){
-      const items=all[q.kind],idx=items.indexOf(q),next=items[idx+1]||items[0];
+      const next=followUp?.target,review=followUp?.review;
+      const forward=next?link(route(next,'write'),(review?'下一道到期题':'继续练下一题')+icon('next',17),
+        'pt-primary pt-full',review?'data-repeat="next"':''):btn('queue','查看重练清单','pt-primary pt-full');
       return '<p class="pt-success" role="status" id="pt-notice" tabindex="-1">'+icon('check',18)+esc(notice)+'</p>'+
-        link(route(next,'write'),'继续练下一题'+icon('next',17),'pt-primary pt-full')+
+        forward+
         btn('redo',icon('retry',16)+'马上重写这题','pt-secondary pt-full');
     }
     return btn(cnt?'later':'done',cnt?'记下 '+cnt+' 项，明天重练':icon('tick',18)+'都写对了','pt-primary pt-full')+
@@ -359,7 +384,7 @@ function answerEvidence(){
   }
   function checkPanel(){
     const recent=records.get(key(q)),spent=clockSeconds();
-    const main={17:2,18:1,19:1,20:0,21:1}[q.n];
+    const main=rounds?rounds.steps(key(q))[0]:({17:2,18:1,19:1,20:0,21:1})[q.n];
     return '<div class="pt-subhead">'+icon('checkList',22)+'<h2>逐项核对</h2>'+(spent?'<span>用时 '+mmss(spent)+'</span>':'')+'</div>'+
       '<p class="pt-guide">'+(q.objective?'只核对卷面要求的选项或判断。答错了就勾选这一项。':'对照纸上答案，勾出漏写或写错的部分。')+'</p>'+
       '<div class="pt-list">'+q.steps.map(([title,answer,tip],i)=>{
@@ -387,7 +412,7 @@ function answerEvidence(){
     host.innerHTML='<a class="pt-skip" href="#pt-main" data-action="skip">跳到题目</a>'+makeHeader()+
       '<div class="pt-layout"><div class="pt-side">'+sidebar()+'</div>'+
       '<main id="pt-main" tabindex="-1"><div class="pt-topline">'+btn('menu',icon('list',17)+'目录','pt-menu')+
-      '<span>'+fileIcon(q.kind)+subject[q.kind]+' <em>/</em> '+esc(chapter())+'</span></div>'+
+      '<span>'+fileIcon(q.kind)+subject[q.kind]+' <em>/</em> '+esc(chapter())+'</span>'+roundLink()+'</div>'+
       modes()+'<div class="pt-stage pt-'+mode+'"><div class="pt-content'+(q.kind==='word'&&mode==='learn'?' pt-hold':'')+'">'+material()+(mode==='check'?readout():'')+
       '<div class="pt-printlines" aria-hidden="true"></div></div>'+
       '<section id="pt-right" class="pt-panel" aria-label="学习与练习">'+(mode==='learn'?stepsPanel():mode==='write'?writePanel():checkPanel())+'</section></div>'+
@@ -435,7 +460,7 @@ function answerEvidence(){
     const a=queueMode==='wrong'?wrong:allDue,today=day(),tomorrow=day(new Date(),1);
     const due=a.filter(t=>records.get(key(t)).next<=today).length;
     const body=a.map(t=>{
-      const r=records.get(key(t)),date=r.next<=today?'今天':r.next===tomorrow?'明天':r.next;
+      const r=records.get(key(t)),date=r.next<today?'逾期 '+Math.round((Date.parse(today)-Date.parse(r.next))/86400000)+' 天':r.next===today?'今天':r.next===tomorrow?'明天':r.next;
       const reason=r.missed.length?'漏 '+r.missed.length+' 项':'主动重练';
       return '<a href="'+route(t,'write')+'" class="pt-task" data-repeat="1">'+fileIcon(t.kind)+'<span><b>'+esc(t.title)+'</b><small>'+subject[t.kind]+' · '+questionName(t)+' · '+reason+'</small></span><em>'+date+'</em>'+icon('more',15)+'</a>';
     }).join('');
@@ -446,8 +471,9 @@ function answerEvidence(){
     const line=resume?'<a class="pt-resume" href="'+paper.route(cursor)+'">'+icon('next',17)+'<span>接着练 · '+subject[resume.kind]+' · '+esc(resume.title)+(cursor.mode==='learn'?' · 第 '+(cursor.step+1)+' 步':' · 自己写')+'</span></a>':'';
     target.innerHTML='<div class="pt-summary"><b>已核对 '+records.size+' / '+list.length+'</b>'+
       btn('filter','错题 '+wrong.length,'pt-filter','aria-pressed="'+(queueMode==='wrong')+'"')+'</div>'+line+
+      (due?link('#handwrite/'+(queueMode==='wrong'?'due-wrong':'today'),'一起练已到期的 '+due+' 题'+icon('next',17),'pt-primary pt-full pt-group-due'):'')+
       '<p class="pt-queue-count" role="status">'+(!a.length?(queueMode==='wrong'?'当前没有未改正的错题。':'在「对答案」中标出漏项并保存，就会在这里看到重练安排。'):
-        (queueMode==='wrong'?'未改正的错题 ':'待重练 ')+a.length+' 题，今天到期 '+due+' 题。通过后移出清单。')+'</p>'+body+
+        (queueMode==='wrong'?'未改正的错题 ':'待重练 ')+a.length+' 题，已到期 '+due+' 题。通过后移出清单。')+'</p>'+body+
       '<p class="pt-muted">'+(unavailable?'本机存储不可用，未保存的记录只在当前页面有效。':(cloud?.status()||'')+'按当前设备日期安排。')+'</p>';
     if(focus||active?.matches('[data-action="filter"]'))target.querySelector('button').focus({preventScroll:true});
     else if(previous)([...target.querySelectorAll('a')].find(a=>a.getAttribute('href')===previous)||target.querySelector('button')).focus({preventScroll:true});
@@ -490,6 +516,12 @@ function answerEvidence(){
       }
     }
   }
+  function watchDay(){
+    clearTimeout(midnight);
+    if(!active)return;
+    const next=new Date();next.setHours(24,0,0,60);
+    midnight=setTimeout(()=>{refreshRecords();watchDay()},Math.max(500,next.getTime()-Date.now()));
+  }
   let refreshTimer;
   root.addEventListener('qike:applied',refreshRecords);
   root.addEventListener('storage',e=>{
@@ -515,6 +547,7 @@ function answerEvidence(){
     if(dlg){dlg.querySelector('video')?.pause();dlg.close()}
   }
   function enter(k,n,m){
+    roundUI?.leave();
     stopTimer();closeDialog();
     const t=find(k,n);
     if(!t){
@@ -523,25 +556,29 @@ function answerEvidence(){
       return enter(target,start[target],'learn');
     }
     if(q!==t)step=0;
+    if(queueOrigin?.id!==key(t))queueOrigin=null;
     q=t;last.set(k,q);mode=m==='write'||m==='check'?m:'learn';
     const requested=location.hash.split('/')[4];
     if(mode==='learn'&&/^[1-9]\d?$/.test(requested)&&Number(requested)<=q.steps.length)step=Number(requested)-1;
     active=true;notice='';
     if(!work.has(key(q)))work.set(key(q),{draft:'',elapsed:0,since:null,missed:new Set()});
     document.body.classList.add('pt-on');host.hidden=false;
-    loadRecords();paint(true);
+    loadRecords();paint(true);watchDay();
     if(mode==='write'&&(requested==='wrong'||requested==='queue')){
       history.replaceState(history.state,'',route(q,'write'));
       showQueue(requested==='wrong'?'wrong':'all');
     }
   }
   function leave(){
+    roundUI?.leave();
+    clearTimeout(midnight);
     if(!active)return;
     stopTimer();closeDialog();active=false;host.hidden=true;host.replaceChildren();document.body.classList.remove('pt-on');
   }
-  function redo(t){
+  function redo(t,resumeDraft=false){
     stopTimer();closeDialog();
-    work.delete(key(t));remember(t,'write');
+    if(!resumeDraft||!work.get(key(t))?.draft)work.delete(key(t));
+    remember(t,'write');
     if(location.hash===route(t,'write'))enter(t.kind,t.n,'write');
     else location.hash=route(t,'write');
   }
@@ -562,13 +599,16 @@ function answerEvidence(){
     const el=ev.target.closest('button,a');if(!el)return;
     const action=el.dataset.action;
     if(!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey&&!ev.altKey&&el.hash?.startsWith('#train/')&&!el.dataset.repeat){
-      const [,kind,id,m]=el.hash.split('/'),t=find(kind,id);
-      if(m==='learn'||m==='write')remember(t,m,t===q?step:0);
+      const [,kind,id,m,part]=el.hash.split('/'),t=find(kind,id);
+      if(m==='learn'||m==='write')remember(t,m,m==='learn'&&/^[1-9]\d?$/.test(part)?Number(part)-1:t===q?step:0);
     }
     if(el.dataset.repeat){
-      if(ev.ctrlKey||ev.metaKey||ev.shiftKey)return;
+      if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
       ev.preventDefault();ev.stopPropagation();
-      const [,k,n]=el.hash.split('/');redo(find(k,n));return;
+      const [,k,n]=el.hash.split('/'),t=find(k,n);
+      if(!t)return;
+      queueOrigin={id:key(t),filter:el.dataset.repeat==='next'?queueOrigin?.filter||'all':queueMode};
+      redo(t,el.dataset.repeat==='next');return;
     }
     if(action==='skip'){ev.preventDefault();get('#pt-main').focus()}
     if(action==='menu')openDialog('练习目录',sidebar(),'pt-drawer');
@@ -598,23 +638,59 @@ function answerEvidence(){
     if(event.persisted)refreshRecords();
     if(event.persisted&&active&&mode==='write'&&get('.pt-clock'))get('.pt-clock').outerHTML=clockControl();
   });
-  // 浏览器直接打印时也生成空白答题纸。题干照旧，纸面不带学习提示、草稿或自查结果。
+  // Single practice and whole paper share the same original figures, with
+  // no revealed formula, answer, annotation, or in-progress draft in print.
+  function renderItem(item,view,render){
+    const old=[q,mode,step];
+    try{q=item;mode=view;step=0;return render()}finally{[q,mode,step]=old}
+  }
+  function blankSheet(item,prefix=''){
+    return renderItem(item,'write',()=>{
+      const graph=q.method?'':figure();
+      return '<p>'+esc(prefix)+'七科自习室　/　'+subject[q.kind]+' 操作题　/　'+esc(chapter())+'　/　'+questionName(q)+'</p>'+
+        '<h2>'+esc(q.objective?'阅读原题，选择或判断':q.title)+'</h2><p class="pt-prompt">'+esc(q.prompt)+'</p>'+graph+
+        '<h3>我的答案</h3><div class="pt-printlines">'+'<i></i>'.repeat(9)+'</div><p>自查　□ 已核对　　□ 还需重练　　　　　日期 __________</p>';
+    });
+  }
   root.addEventListener('beforeprint',()=>{
     if(!active)return;
     get('.pt-printpage')?.remove();
-    const paper=document.createElement('section');
-    paper.className='pt-printpage';
-    const previous=mode;
-    let graph='';
-    try{
-      mode='write';
-      if(!q.method)graph=figure();
-    }finally{mode=previous}
-    paper.innerHTML='<p>七科自习室　/　'+subject[q.kind]+' 操作题　/　'+esc(chapter())+'　/　'+questionName(q)+'</p>'+
-      '<h2>'+esc(q.title)+'</h2><p class="pt-prompt">'+esc(q.prompt)+'</p>'+graph+
-      '<h3>我的答案</h3><div class="pt-printlines">'+'<i></i>'.repeat(9)+'</div><p>自查　□ 已核对　　□ 还需重练　　　　　日期 __________</p>';
-    host.append(paper);
+    const sheet=document.createElement('section');
+    sheet.className='pt-printpage';sheet.innerHTML=blankSheet(q);
+    host.append(sheet);
   });
-  root.addEventListener('afterprint',()=>get('.pt-printpage')?.remove());
-  root.PaperDesk={enter,leave,showQueue,hasUnsaved:()=>pending.size>0};
+  root.addEventListener('afterprint',()=>host.querySelectorAll('.pt-printpage').forEach(x=>x.remove()));
+  function snapshot(){
+    loadRecords();
+    return {values:Object.fromEntries(records),unavailable};
+  }
+  // Compare with the record visible at the start of the check. A change in
+  // another tab is shown to the student before anything can replace it.
+  function saveChecked(t,record,expected){
+    const id=key(t);
+    if(pending.has(id))return 'pending';
+    if(!paper?.valid(paper.prefix+id,record))return 'bad';
+    try{
+      if(localStorage.getItem(ns+id)!==expected)return 'changed';
+      localStorage.setItem(ns+id,JSON.stringify(record));
+    }catch{return 'storage'}
+    records.set(id,record);
+    root.dispatchEvent(new Event('qike:change'));
+    return 'ok';
+  }
+  const roundUI=root.PaperRoundUI?.create({
+    host,get,cloud,esc,icon,fileIcon,subject,route,pad,mmss,exercises,formatted,blankSheet,
+    snapshot,saveChecked,remember,showQueue,openDialog,closeDialog,
+    validRecord:(id,value)=>paper?.valid(paper.prefix+id,value),
+    refreshQueue:()=>{loadRecords();renderQueue()},
+    raw:id=>localStorage.getItem(ns+id),
+    question:(t,checking)=>renderItem(t,checking?'check':'write',()=>material(true)+(checking?answerEvidence():'')),
+    returnTo:item=>item?route(item,'write'):q?route(q,mode==='learn'?'learn':'write'):'#train/excel/25/learn'
+  });
+  function round(scope){
+    if(!roundUI)return enter('excel','25','learn');
+    if(active)leave();
+    roundUI.enter(scope);
+  }
+  root.PaperDesk={enter,leave,showQueue,round,hasUnsaved:()=>pending.size>0};
 })(window);

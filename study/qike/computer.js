@@ -106,7 +106,7 @@
   const tabs=[['home','按课学习'],...kinds.slice(1),['todo','待复习 '+work.length]];
   head.push(barNav(tabs.map(([id,name])=>[id==='home'?basename:url('all',id),name,id]),active));
   if(active==='home'){
-   head.push(bar(a('../originals/index.html','按章查原题','cb-btn primary'),a('../originals/index.html#train/excel/25/learn','操作题分步训练'),a('../originals/index.html#excel','Excel 手写题'),a('../originals/index.html#ppt','PPT 阶段卷'),a('../originals/index.html#word','Word 练习'),a('../originals/index.html#originals','打印与核对')));
+   head.push(bar(a('../originals/index.html','按章查原题','cb-btn primary'),a('../originals/index.html#train/excel/25/learn','操作题分步训练'),a('../originals/index.html#handwrite/today','今日重练'),a('../originals/index.html#handwrite','考前整组手写'),a('../originals/index.html#excel','Excel 手写题'),a('../originals/index.html#ppt','PPT 阶段卷'),a('../originals/index.html#word','Word 练习'),a('../originals/index.html#originals','打印与核对')));
    const latest=work[0];
    const resume=latest?lineLink(forward(latest[0].unit,latest[0]),'续',latest[0].name,status(latest[0]),null,'cb-latest'):null;
    return [...head,resume,box('cb-courses',D.order.map((id,i)=>{
