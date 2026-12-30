@@ -410,6 +410,7 @@ function renderLesson() {
       h('h1', { id: 'lesson-title', tabindex: -1 }, u.title),
       u.lead && h('p', { class: 'lead' }, u.lead),
       h('p', { class: 'need' }, u.need ? '开始前 · ' + u.need : '', u.pre && byId.has(u.pre) && !needed.some(x=>x.unit.id===u.pre) ? [' ',jump('soft',byId.get(u.pre),'回看'+byId.get(u.pre).title)] : '', needed.length ? [' 必要先修：', joined(needed.map(t => jump('hard', t.unit, t.topic.name, t.topic.id))), '。'] : '')),
+    window.QikeShelf?.entry(u.id),
     h('div', { id: 'trip' }),
     h('div', { id: 'practice' },
       h('div', { class: 'steps', role: 'tablist', 'aria-label': '本课步骤', onkeydown: tabKeys },
