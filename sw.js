@@ -37,7 +37,8 @@ self.addEventListener("message", (event) => {
       const path = s.slice(SCOPE.length);
       if (PRECACHE.includes(path)) return false;
       const page = /^[a-z0-9_./-]+\.html$/i.test(path) && SITE + path === currentPage;
-      return page || /^(?:assets|data|notes\/data)\/[a-z0-9_./-]+\.(?:css|js|json|svg)$/i.test(path);
+      const original = currentPage === SITE + "study/originals/index.html" && (path === "study/qike/art/logo.svg" || /^study\/originals\/(?:(?:library|catalog|train|train-data)\.js|(?:index|train)\.css|excel\/[aq]\d\d\.webp|figures\/[a-z\d-]+\.jpg)$/.test(path));
+      return page || original || /^(?:assets|data|notes\/data)\/[a-z0-9_./-]+\.(?:css|js|json|svg)$/i.test(path);
     }).slice(0,80));
     await Promise.allSettled([...files].map(async url => {
       if (!await cache.match(url)) await cache.add(new Request(url, {cache:"force-cache"}));

@@ -467,6 +467,8 @@ function decorateLesson(u) {
   row.after(bookLink);
   const original=window.QikeComputer.entry(u.id,'class');
   if(original)bookLink.after(original);
+  const originals=window.QikeOriginals?.lesson(u.id);
+  if(originals)(original||bookLink).after(originals);
   const experimentLink=window.QikeLabs.entry(Number(u.id));
   if(experimentLink)practice.append(experimentLink);
   practice.append(window.QExam.lessonEntry(Number(u.id)));

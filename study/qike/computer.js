@@ -106,6 +106,7 @@
   const tabs=[['home','按课学习'],...kinds.slice(1),['todo','待复习 '+work.length]];
   head.push(barNav(tabs.map(([id,name])=>[id==='home'?basename:url('all',id),name,id]),active));
   if(active==='home'){
+   head.push(bar(a('../originals/index.html','按章查原题','cb-btn primary'),a('../originals/index.html#train/excel/25/learn','操作题分步训练'),a('../originals/index.html#excel','Excel 手写题'),a('../originals/index.html#ppt','PPT 阶段卷'),a('../originals/index.html#word','Word 练习'),a('../originals/index.html#originals','打印与核对')));
    const latest=work[0];
    const resume=latest?lineLink(forward(latest[0].unit,latest[0]),'续',latest[0].name,status(latest[0]),null,'cb-latest'):null;
    return [...head,resume,box('cb-courses',D.order.map((id,i)=>{
@@ -204,6 +205,8 @@
   if(active==='read'){
    const cards=u.more.map(k=>root.LIBRARY.items[k]).filter(t=>!D.topics[t.id]);
    const blocks=u.topics.map(k=>chapterMenu(D.topics[k],id));
+   const originals=root.QikeOriginals?.lesson(id);
+   if(originals)head.push(originals);
    head.push(road(id));
    if(blocks.length)head.push(box('cb-list',blocks));
    head.push(box('cb-aid',title(u.tasks.length?'上机前先看什么':'本课解题示例'),p(root.ExamCore.units.get(id).worked),bar(button('课本与图示',()=>root.studyShelf.book(id)),u.tasks.length&&a(url(id,'office'),'开始办公实操','cb-btn primary'),a('#/exam/workshop/a','上机训练与素材'))));
@@ -263,6 +266,8 @@
    if(c.id==='cb.ch1.14')actions.append(info('含 3 处补注，原页留空。'));
    if(c.id.startsWith('cb.ppt.'))actions.append(info('原模板中的可变项已换成示例条件。不同中文版菜单可能略有差别。'));
    head.push(actions,doc);
+   const originals=root.QikeOriginals?.topic(id,c.id);
+   if(originals)head.push(originals);
    if(c.id.startsWith('cb.excel.')){
     const pic=original+'mindmap.png';
     const map=h('details','cb-cues cb-map',h('summary','','展开 Excel 章节思维导图'));
@@ -539,10 +544,14 @@
    bar(link(source,office?'在原站打开这组操作':'原模拟器与原有记录'),!office&&!area&&a(url(id,'area'),'练选区'),a('#/exam/workshop/a','检查成品与上机训练'))];
  }
  function detail(e,id){
+  const source=root.QikeOriginals?.material(e);
+  // Keep a partly completed exercise and the learner's draft in this tab.
+  const originalItem=source&&link(root.QikeOriginals.href(source,'class'),source.label);
+  const paperDesk=source?.fragment?.startsWith('excel/')&&link('../originals/index.html#train/'+source.fragment+'/learn','分步学与手写');
   const c=D.topics[e.topic],to=c?url(id,c.id):url(id),from=e.mode==='video'?'video':e.mode;
   const head=[a(c?to+'/'+from:url(id,from),'‹ '+(c?c.short:unitText(id))+' · '+group[e.mode],'cb-back'),
    row(title(e.mode==='paper'?'Excel 纸笔原题':e.mode==='steps'?'PowerPoint 操作步骤':e.mode==='video'?e.name:group[e.mode],1),
-    bar(c&&a(to,'本节讲义'),a(learn(id),'回课堂')))];
+    bar(c&&a(to,'本节讲义'),originalItem,paperDesk,a(learn(id),'回课堂')))];
   if(e.mode==='video')return [...head,player(e,id)];
   if(e.mode==='steps')return [...head,sequence(e,id)];
   if(e.mode==='paper')return [...head,sample(e,id)];

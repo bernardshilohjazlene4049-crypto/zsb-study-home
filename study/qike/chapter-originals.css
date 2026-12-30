@@ -1,0 +1,28 @@
+.qo-originals { margin:1rem 0; padding:.85rem 1rem; border:1px solid #cedbeb; border-radius:12px; background:#f7faff; color:#173458; max-width:100%; }
+.qo-originals * { box-sizing:border-box; }
+.qo-originals__title { margin:0 0 .65rem; font-size:1rem; line-height:1.4; }
+.qo-originals__links,.qo-originals__list,.qo-originals__chapters { display:flex; flex-wrap:wrap; gap:.5rem; margin:.5rem 0 0; padding:0; list-style:none; }
+.qo-originals__link { display:inline-flex; align-items:center; min-height:44px; max-width:100%; padding:.55rem .8rem; border:1px solid #aec8e2; border-radius:8px; background:#fff; color:#124576; font-size:.94rem; line-height:1.35; text-decoration:none; overflow-wrap:anywhere; }
+.qo-originals__link:hover { border-color:#245fa2; text-decoration:underline; }
+.qo-originals__link:focus-visible,.qo-originals summary:focus-visible { outline:3px solid #245fa2; outline-offset:2px; }
+.qo-originals__more { margin-top:.65rem; }
+.qo-originals summary { display:list-item; width:fit-content; min-height:44px; padding:.55rem 0; cursor:pointer; font-weight:600; }
+.qo-originals__list li,.qo-originals__chapters li { min-width:0; }
+.qo-originals__note { margin:.6rem 0 0; color:#425975; line-height:1.5; }
+@media(max-width:480px) { .qo-originals { padding:.7rem; } .qo-originals__links,.qo-originals__list,.qo-originals__chapters { display:grid; grid-template-columns:minmax(0,1fr); } .qo-originals__link { width:100%; } }
+@media print { .qo-originals { break-inside:avoid; border:1px solid #999; background:#fff; } }
+
+.qo-originals{box-sizing:border-box;min-width:0}
+.qo-originals__title{letter-spacing:normal}
+.qo-originals__list li,.qo-originals__chapters li{padding:0;margin:0}
+.qo-originals__chapters .qo-originals__link{font-size:.88rem}
+#lesson .qo-originals{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem .8rem;padding:.65rem .85rem}
+#lesson .qo-originals :is(.qo-originals__title,.qo-originals__more,.qo-originals__links,.qo-originals__chapters,.qo-originals__note){margin:0}
+#lesson .qo-originals__chapters{display:flex;flex-wrap:wrap;gap:.45rem}
+#lesson .qo-originals__link,#lesson .qo-originals summary{min-height:40px}
+#lesson .qo-originals__note{font-size:.9rem}
+.qo-originals>.qo-originals__links .qo-originals__link{color:#fff;background:#155588;border-color:#155588}
+.qo-originals>.qo-originals__links .qo-originals__link:hover{background:#0c3e65}
+@media (max-width:600px){#lesson .qo-originals__links{display:flex;flex:1 1 auto}#lesson .qo-originals__more{flex-basis:100%}#lesson .qo-originals__chapters li{flex:1 1 42%}}
+.qo-originals>.qo-originals__train{color:#1744c2;background:#edf3ff;border-color:#c8d8fb;font-weight:650;align-self:flex-start;justify-self:start}
+.qo-originals>.qo-originals__train:hover{color:#102e93;background:#dfebff}

@@ -45,6 +45,10 @@ body{overflow-x:clip}
 .study-panel h4{font-size:18px;font-weight:590;margin:26px 0 10px}
 .legend{margin:0 0 18px;color:var(--sg-ink-muted);font-size:13px}
 .table-scroller{position:relative;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;border:1px solid var(--sg-line);border-radius:11px;background:#fff;scrollbar-width:thin;scrollbar-color:#bfdbfe #eff4ff}
+.table-scroller tr[id]{scroll-margin-top:140px}
+.table-scroller tr:target td{background:#edf5ff}
+.op-number{display:inline-flex;align-items:center;justify-content:center;font-weight:750;min-height:38px;min-width:32px;text-decoration:underline;text-underline-offset:4px;color:#104c85}
+.op-number:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .table-scroller:focus-visible{outline:2px solid var(--sg-accent);outline-offset:-2px}
 .table-scroller table{min-width:1010px;width:100%;border-collapse:separate;border-spacing:0;font-size:13px;line-height:1.65}
 .table-scroller th,.table-scroller td{padding:13px 14px;text-align:left;vertical-align:top;border-right:1px solid #eff4ff;border-bottom:1px solid #eff4ff;overflow-wrap:break-word}
@@ -93,7 +97,8 @@ body{overflow-x:clip}
 <a class="site-subnav__link" href="#chapters">章节</a><a class="site-subnav__link" href="#videos">Excel 视频</a><a class="site-subnav__link" href="#mindmap">思维导图</a><a class="site-subnav__link" href="#excel">操作题汇总</a><a class="site-subnav__link" href="#exam">模拟考试</a><a class="site-subnav__link" href="#qbank">题库样本</a>
 </div></nav>
 <main class="site-main"><div class="site-container">
-<section class="page-hero" aria-labelledby="page-heading"><h1 class="page-title" id="page-heading">计算机基础</h1><p class="page-subtitle">第一章、第四章 Excel、第五章 PowerPoint</p></section>
+<section class="page-hero" aria-labelledby="page-heading"><h1 class="page-title" id="page-heading">计算机基础</h1><p class="page-subtitle">第一章、第四章 Excel、第五章 PowerPoint</p>
+<p class="page-subtitle"><a href="../study/originals/index.html">按章查原题、练操作与打印手写册 →</a></p></section>
 <section class="section" id="chapters"><div class="section-heading"><h2 class="section-title">章节</h2></div>
 <div class="chapter-list">
 <a class="chapter-link" href="jsj1.html"><span class="chapter-name">第一章 计算机基础知识</span><span class="arrow" aria-hidden="true">→</span></a>
@@ -114,7 +119,7 @@ body{overflow-x:clip}
 <section class="section" id="excel"><div class="section-heading"><h2 class="section-title">操作题考点汇总</h2></div><div class="content-card study-panel">
 <h3>第四章 Excel 操作题：选项卡 / 组 / 命令汇总</h3>
 <p class="legend"><code>**</code> 表示由题目给出的内容。「题型」是模板里的通用答题格式；「例」是模板原有的具体例题，模板里只有 5 道（第 5、13、14、23a、23b 号）。</p>
-<p class="table-scroll-hint" id="table-hint">表格可左右滑动查看全部列</p>
+<p class="table-scroll-hint" id="table-hint">点题号打开同一项的步骤与练习，左右滑动查看全部列。</p>
 <div class="table-scroller" role="region" aria-label="Excel 操作题命令汇总表，可水平滚动" aria-describedby="table-hint" tabindex="0"><table>
 <thead>
 <tr>
@@ -128,8 +133,8 @@ body{overflow-x:clip}
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>1</td>
+<tr id="op-1">
+<td><a class="op-number" href="../study/originals/index.html#ops/1" aria-label="1，打开本项跟练与纸笔题">1</a></td>
 <td>4.2</td>
 <td>插入工作表</td>
 <td>开始（或右键工作表标签→插入）</td>
@@ -137,8 +142,8 @@ body{overflow-x:clip}
 <td>插入→插入工作表</td>
 <td>右键方式：插入对话框选「工作表」→确定</td>
 </tr>
-<tr>
-<td>2</td>
+<tr id="op-2">
+<td><a class="op-number" href="../study/originals/index.html#ops/2" aria-label="2，打开本项跟练与纸笔题">2</a></td>
 <td>4.2</td>
 <td>删除工作表</td>
 <td>开始（或右键标签→删除）</td>
@@ -146,8 +151,8 @@ body{overflow-x:clip}
 <td>删除→删除工作表</td>
 <td>—</td>
 </tr>
-<tr>
-<td>3</td>
+<tr id="op-3">
+<td><a class="op-number" href="../study/originals/index.html#ops/3" aria-label="3，打开本项跟练与纸笔题">3</a></td>
 <td>4.2</td>
 <td>移动工作表</td>
 <td>开始（或右键标签）</td>
@@ -155,8 +160,8 @@ body{overflow-x:clip}
 <td>格式→移动或复制工作表</td>
 <td>选「下列选定工作表之前」的位置</td>
 </tr>
-<tr>
-<td>4</td>
+<tr id="op-4">
+<td><a class="op-number" href="../study/originals/index.html#ops/4" aria-label="4，打开本项跟练与纸笔题">4</a></td>
 <td>4.2</td>
 <td>复制工作表</td>
 <td>开始（或右键标签）</td>
@@ -164,8 +169,8 @@ body{overflow-x:clip}
 <td>格式→移动或复制工作表</td>
 <td>勾选「建立副本」，并选好位置</td>
 </tr>
-<tr>
-<td>5</td>
+<tr id="op-5">
+<td><a class="op-number" href="../study/originals/index.html#ops/5" aria-label="5，打开本项跟练与纸笔题">5</a></td>
 <td>4.2</td>
 <td>重命名工作表；<strong>例：把 Sheet1 改名为「成绩单」</strong></td>
 <td>开始（或右键 Sheet1 标签→重命名）</td>
@@ -173,8 +178,8 @@ body{overflow-x:clip}
 <td>格式→重命名工作表</td>
 <td>输入「成绩单」</td>
 </tr>
-<tr>
-<td>6</td>
+<tr id="op-6">
+<td><a class="op-number" href="../study/originals/index.html#ops/6" aria-label="6，打开本项跟练与纸笔题">6</a></td>
 <td>4.2</td>
 <td>隐藏工作表</td>
 <td>开始（或右键标签→隐藏）</td>
@@ -182,8 +187,8 @@ body{overflow-x:clip}
 <td>格式→隐藏和取消隐藏→隐藏工作表</td>
 <td>—</td>
 </tr>
-<tr>
-<td>7</td>
+<tr id="op-7">
+<td><a class="op-number" href="../study/originals/index.html#ops/7" aria-label="7，打开本项跟练与纸笔题">7</a></td>
 <td>4.2</td>
 <td>更改工作表标签颜色</td>
 <td>开始（或右键标签）</td>
@@ -191,8 +196,8 @@ body{overflow-x:clip}
 <td>格式→工作表标签颜色</td>
 <td>选题目要求的颜色</td>
 </tr>
-<tr>
-<td>8</td>
+<tr id="op-8">
+<td><a class="op-number" href="../study/originals/index.html#ops/8" aria-label="8，打开本项跟练与纸笔题">8</a></td>
 <td>4.2</td>
 <td>插入单元格 / 行 / 列</td>
 <td>右键菜单</td>
@@ -200,8 +205,8 @@ body{overflow-x:clip}
 <td>插入</td>
 <td>选活动单元格右移、活动单元格下移、整行或整列</td>
 </tr>
-<tr>
-<td>9</td>
+<tr id="op-9">
+<td><a class="op-number" href="../study/originals/index.html#ops/9" aria-label="9，打开本项跟练与纸笔题">9</a></td>
 <td>4.2</td>
 <td>清除单元格</td>
 <td>开始</td>
@@ -209,8 +214,8 @@ body{overflow-x:clip}
 <td>清除→全部清除</td>
 <td>—</td>
 </tr>
-<tr>
-<td>10</td>
+<tr id="op-10">
+<td><a class="op-number" href="../study/originals/index.html#ops/10" aria-label="10，打开本项跟练与纸笔题">10</a></td>
 <td>4.2</td>
 <td>删除单元格</td>
 <td>开始</td>
@@ -218,8 +223,8 @@ body{overflow-x:clip}
 <td>删除→删除单元格</td>
 <td>选右侧单元格左移、下方单元格上移、整行或整列</td>
 </tr>
-<tr>
-<td>11</td>
+<tr id="op-11">
+<td><a class="op-number" href="../study/originals/index.html#ops/11" aria-label="11，打开本项跟练与纸笔题">11</a></td>
 <td>4.2</td>
 <td>移动 / 复制单元格</td>
 <td>右键菜单</td>
@@ -227,8 +232,8 @@ body{overflow-x:clip}
 <td>剪切（或复制）→粘贴</td>
 <td>—</td>
 </tr>
-<tr>
-<td>12</td>
+<tr id="op-12">
+<td><a class="op-number" href="../study/originals/index.html#ops/12" aria-label="12，打开本项跟练与纸笔题">12</a></td>
 <td>4.3</td>
 <td>设置单元格格式（通用题型）</td>
 <td>右键→设置单元格格式；或用开始选项卡</td>
@@ -236,8 +241,8 @@ body{overflow-x:clip}
 <td>对话框里的数字、对齐、字体、边框、填充选项卡</td>
 <td>按题目要求设置</td>
 </tr>
-<tr>
-<td>13</td>
+<tr id="op-13">
+<td><a class="op-number" href="../study/originals/index.html#ops/13" aria-label="13，打开本项跟练与纸笔题">13</a></td>
 <td>4.3</td>
 <td><strong>例 1：E3:E8 保留 2 位小数</strong></td>
 <td>右键→设置单元格格式</td>
@@ -245,8 +250,8 @@ body{overflow-x:clip}
 <td>「数字」选项卡</td>
 <td>分类选「数值」（模板未写，待核对），小数位数设为 2</td>
 </tr>
-<tr>
-<td>14</td>
+<tr id="op-14">
+<td><a class="op-number" href="../study/originals/index.html#ops/14" aria-label="14，打开本项跟练与纸笔题">14</a></td>
 <td>4.3</td>
 <td><strong>例 2：A2:E2 单元格颜色设为红色</strong></td>
 <td>开始</td>
@@ -254,8 +259,8 @@ body{overflow-x:clip}
 <td>填充颜色</td>
 <td>红色</td>
 </tr>
-<tr>
-<td>15</td>
+<tr id="op-15">
+<td><a class="op-number" href="../study/originals/index.html#ops/15" aria-label="15，打开本项跟练与纸笔题">15</a></td>
 <td>4.3</td>
 <td>行高 / 列宽</td>
 <td>右键行号（或列标）</td>
@@ -263,8 +268,8 @@ body{overflow-x:clip}
 <td>行高 / 列宽</td>
 <td>输入题目给的数值</td>
 </tr>
-<tr>
-<td>16</td>
+<tr id="op-16">
+<td><a class="op-number" href="../study/originals/index.html#ops/16" aria-label="16，打开本项跟练与纸笔题">16</a></td>
 <td>4.3</td>
 <td>单元格样式</td>
 <td>开始</td>
@@ -272,8 +277,8 @@ body{overflow-x:clip}
 <td>单元格样式</td>
 <td>选题目指定的样式</td>
 </tr>
-<tr>
-<td>17</td>
+<tr id="op-17">
+<td><a class="op-number" href="../study/originals/index.html#ops/17" aria-label="17，打开本项跟练与纸笔题">17</a></td>
 <td>4.3</td>
 <td>套用表格格式</td>
 <td>开始</td>
@@ -281,8 +286,8 @@ body{overflow-x:clip}
 <td>套用表格格式</td>
 <td>选题目指定的格式</td>
 </tr>
-<tr>
-<td>18</td>
+<tr id="op-18">
+<td><a class="op-number" href="../study/originals/index.html#ops/18" aria-label="18，打开本项跟练与纸笔题">18</a></td>
 <td>4.3</td>
 <td>条件格式</td>
 <td>开始</td>
@@ -290,8 +295,8 @@ body{overflow-x:clip}
 <td>条件格式→突出显示单元格规则</td>
 <td>按题目设置规则和格式</td>
 </tr>
-<tr>
-<td>19</td>
+<tr id="op-19">
+<td><a class="op-number" href="../study/originals/index.html#ops/19" aria-label="19，打开本项跟练与纸笔题">19</a></td>
 <td>4.3</td>
 <td>替换</td>
 <td>开始</td>
@@ -299,8 +304,8 @@ body{overflow-x:clip}
 <td>查找和选择→替换</td>
 <td>查找内容填 **，替换为填 **，点「全部替换」</td>
 </tr>
-<tr>
-<td>20</td>
+<tr id="op-20">
+<td><a class="op-number" href="../study/originals/index.html#ops/20" aria-label="20，打开本项跟练与纸笔题">20</a></td>
 <td>4.4</td>
 <td>输入公式或函数并填充</td>
 <td>（编辑栏 / 单元格）</td>
@@ -308,8 +313,8 @@ body{overflow-x:clip}
 <td>输入「=公式」→回车→拖动填充柄</td>
 <td>题目要求用函数时必须用函数，例如 SUM(A1:A10)；不能写成「+」相加</td>
 </tr>
-<tr>
-<td>21</td>
+<tr id="op-21">
+<td><a class="op-number" href="../study/originals/index.html#ops/21" aria-label="21，打开本项跟练与纸笔题">21</a></td>
 <td>4.5</td>
 <td>单字段或多字段排序</td>
 <td>数据</td>
@@ -317,8 +322,8 @@ body{overflow-x:clip}
 <td>排序</td>
 <td>排序依据填 **，次序填 **；有次要关键字就点「添加条件」</td>
 </tr>
-<tr>
-<td>22</td>
+<tr id="op-22">
+<td><a class="op-number" href="../study/originals/index.html#ops/22" aria-label="22，打开本项跟练与纸笔题">22</a></td>
 <td>4.5</td>
 <td>自动筛选</td>
 <td>数据</td>
@@ -326,8 +331,8 @@ body{overflow-x:clip}
 <td>筛选</td>
 <td>点 ** 字段的筛选箭头，选数字筛选或文本筛选，按题目设置</td>
 </tr>
-<tr>
-<td>23</td>
+<tr id="op-23">
+<td><a class="op-number" href="../study/originals/index.html#ops/23" aria-label="23，打开本项跟练与纸笔题">23</a></td>
 <td>4.5</td>
 <td>分类汇总（第 1 步排序，第 2 步汇总）</td>
 <td>数据</td>
@@ -335,8 +340,8 @@ body{overflow-x:clip}
 <td>① 排序 ② 分类汇总</td>
 <td>分类字段、汇总方式、选定汇总项</td>
 </tr>
-<tr>
-<td>23a</td>
+<tr id="op-23a">
+<td><a class="op-number" href="../study/originals/index.html#ops/23a" aria-label="23a，打开本项跟练与纸笔题">23a</a></td>
 <td>4.5</td>
 <td><strong>例 1：按性别，求计算机成绩的平均值</strong></td>
 <td>数据</td>
@@ -344,8 +349,8 @@ body{overflow-x:clip}
 <td>同上</td>
 <td>先按「性别」排序；分类字段选性别，汇总方式选平均值，汇总项勾计算机</td>
 </tr>
-<tr>
-<td>23b</td>
+<tr id="op-23b">
+<td><a class="op-number" href="../study/originals/index.html#ops/23b" aria-label="23b，打开本项跟练与纸笔题">23b</a></td>
 <td>4.5</td>
 <td><strong>例 2：求不同地区铅笔、钢笔、圆珠笔的总销量</strong></td>
 <td>数据</td>
@@ -353,8 +358,8 @@ body{overflow-x:clip}
 <td>同上</td>
 <td>先按「地区」排序；分类字段选地区，汇总方式选求和，汇总项勾铅笔、钢笔、圆珠笔</td>
 </tr>
-<tr>
-<td>24</td>
+<tr id="op-24">
+<td><a class="op-number" href="../study/originals/index.html#ops/24" aria-label="24，打开本项跟练与纸笔题">24</a></td>
 <td>4.5</td>
 <td>数据验证</td>
 <td>数据</td>
@@ -362,8 +367,8 @@ body{overflow-x:clip}
 <td>数据验证</td>
 <td>「设置」选项卡里设置允许的类型。整数要设介于、最小值、最大值；序列要填来源（英文逗号分隔），并勾选「提供下拉箭头」</td>
 </tr>
-<tr>
-<td>25</td>
+<tr id="op-25">
+<td><a class="op-number" href="../study/originals/index.html#ops/25" aria-label="25，打开本项跟练与纸笔题">25</a></td>
 <td>4.6</td>
 <td>插入图表</td>
 <td>插入</td>
@@ -371,8 +376,8 @@ body{overflow-x:clip}
 <td>选图表类型</td>
 <td>选不相邻的区域时按住 Ctrl，并要选上列标题</td>
 </tr>
-<tr>
-<td>26</td>
+<tr id="op-26">
+<td><a class="op-number" href="../study/originals/index.html#ops/26" aria-label="26，打开本项跟练与纸笔题">26</a></td>
 <td>4.6</td>
 <td>修饰图表</td>
 <td>图表工具：设计 / 格式</td>
@@ -380,8 +385,8 @@ body{overflow-x:clip}
 <td>添加图表元素、切换行/列、选择数据、更改图表类型</td>
 <td>格式选项卡与形状格式相同，比如图表大小</td>
 </tr>
-<tr>
-<td>27</td>
+<tr id="op-27">
+<td><a class="op-number" href="../study/originals/index.html#ops/27" aria-label="27，打开本项跟练与纸笔题">27</a></td>
 <td>4.6</td>
 <td>插入迷你图</td>
 <td>插入</td>
@@ -389,8 +394,8 @@ body{overflow-x:clip}
 <td>折线 / 柱形 / 盈亏</td>
 <td>数据范围填 **，位置范围填 **</td>
 </tr>
-<tr>
-<td>28</td>
+<tr id="op-28">
+<td><a class="op-number" href="../study/originals/index.html#ops/28" aria-label="28，打开本项跟练与纸笔题">28</a></td>
 <td>4.6</td>
 <td>修饰迷你图</td>
 <td>迷你图工具：设计</td>
@@ -398,8 +403,8 @@ body{overflow-x:clip}
 <td>按题目要求操作</td>
 <td>—</td>
 </tr>
-<tr>
-<td>29</td>
+<tr id="op-29">
+<td><a class="op-number" href="../study/originals/index.html#ops/29" aria-label="29，打开本项跟练与纸笔题">29</a></td>
 <td>4.6</td>
 <td>数据透视表（标准操作，模板未写）：按性别统计数学平均分</td>
 <td>插入</td>
@@ -433,8 +438,12 @@ body{overflow-x:clip}
 <li><strong>右键菜单</strong>（不属于任何选项卡）：工作表标签的插入、删除、重命名、移动或复制、隐藏、标签颜色；设置单元格格式；行高、列宽；插入单元格；剪切、复制、粘贴</li>
 </ul></div>
 </div></section>
-<section class="section" id="exam"><div class="section-heading"><h2 class="section-title">Excel 操作题模拟考试</h2></div><a class="resource-link" href="https://bernardshilohjazlene4049-crypto.github.io/excel-ops-exam/" target="_blank" rel="noopener noreferrer"><strong>Excel 操作题模拟考试</strong><span class="arrow" aria-hidden="true">↗</span></a></section>
+<section class="section" id="exam"><div class="section-heading"><h2 class="section-title">Excel 操作题模拟考试</h2></div>
+<a class="resource-link" href="../study/originals/excel.html"><span><strong>在本站打开原版练习</strong><small>16 道情境题和 31 项讲义操作，练习记录与旧站分开。</small></span><span class="arrow" aria-hidden="true">→</span></a>
+<a class="resource-link" href="https://bernardshilohjazlene4049-crypto.github.io/excel-ops-exam/" target="_blank" rel="noopener noreferrer"><strong>Excel 操作题模拟考试</strong><span class="arrow" aria-hidden="true">↗</span></a></section>
 <section class="section" id="qbank"><div class="section-heading"><h2 class="section-title">题库样本（26 题）</h2></div><div class="resource-grid">
+<a class="resource-link" href="../study/originals/print/questions.pdf"><span><strong>原题手写册</strong><small>Excel 与 PowerPoint · 14 页</small></span><span class="arrow" aria-hidden="true">→</span></a>
+<a class="resource-link" href="../study/originals/print/answers.pdf"><span><strong>原答核对册</strong><small>写完再看 · 7 页</small></span><span class="arrow" aria-hidden="true">→</span></a>
 <a class="resource-link" href="qbank/Questions.pdf"><span><strong>题目 Questions.pdf</strong><small>26 题 · PDF</small></span><span class="arrow" aria-hidden="true">→</span></a>
 <a class="resource-link" href="qbank/MarkScheme.pdf"><span><strong>答案 MarkScheme.pdf</strong><small>参考答案 · PDF</small></span><span class="arrow" aria-hidden="true">→</span></a>
 </div></section>

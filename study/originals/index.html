@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+<title>按章查原题 · 计算机基础</title>
+<link rel="stylesheet" href="index.css"><link rel="stylesheet" href="train.css"><script defer src="../../assets/js/sw-register.js"></script>
+<meta name="description" content="按章节查找原讲义、操作题和打印资料，手写作答后再对照原答案。">
+<link rel="canonical" href="https://bernardshilohjazlene4049-crypto.github.io/zsb-study-home/study/originals/index.html">
+<meta name="zsb-module" content="computer_basics">
+<meta name="zsb-status" content="ready">
+<link rel="icon" href="../qike/art/logo.svg">
+</head>
+<body>
+<a class="skip" href="#reader">跳到正文</a>
+<header class="bar">
+<a href="index.html" class="brand"><span class="sign" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14M7 3v8l1.3-1 1.2 1V3"/></svg></span>按章查原题</a>
+<span class="bc">七科自习室 <span>/</span> 原题与讲义</span>
+<div class="actions"><a id="backLesson" href="../qike/index.html#/computer">‹ 课堂</a><button class="find" id="find"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.7" cy="10.7" r="6.8"/><path d="m16 16 5 5"/></svg> 搜索<span class="opt">原题</span><kbd>Ctrl K</kbd></button>
+<a class="print" href="#originals"><svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 9V3h12v6m-12 8H3V9h18v8h-3M6 14h12v7H6zm10-2h2"/></svg><span class="opt">原件与</span>打印</a></div>
+</header>
+<div class="frame">
+<aside><nav id="nav" aria-label="复习目录"></nav><p class="local"><span></span>原题自查 · 不计分<br>写完再展开答案<br><a class="siteSearch" href="../../search.html">全站搜索</a></p></aside>
+<main id="reader" tabindex="-1"></main></div>
+<div id="training" hidden></div>
+<dialog id="viewer" aria-label="查看原图"><div class="tools"><strong id="zoomTitle"></strong><div><button id="scale">放大</button><a id="source" target="_blank" rel="noopener noreferrer">打开原图 ↗</a><button data-close="viewer" aria-label="关闭图片">关闭</button></div></div><div class="viewport"><img id="pic" alt=""></div></dialog>
+<dialog id="picker" aria-labelledby="pickerLabel"><div class="tools"><strong id="pickerLabel">查找原题与旧网页</strong><button data-close="picker" aria-label="关闭搜索">关闭</button></div><div class="search-scope">这里搜索各章原题。要查其他课程，去<a class="siteSearch" href="../../search.html">全站搜索</a>。</div><input id="query" type="search" aria-label="搜索原题、章节或原文件" placeholder="试试“分类汇总”“鼠标悬停”“5.3”" autocomplete="off"><div id="found" aria-live="polite"></div></dialog>
+<noscript><section class="slow">
+<h2 id="originals">打印材料</h2>
+<p>按课查找和互动练习需要 JavaScript，也可直接打开讲义和打印资料。</p>
+<a id="excel" href="print/questions.pdf">Excel 及 PowerPoint 手写册</a>
+<a href="print/answers.pdf">写完核对答案</a>
+<a href="../qike/打印试卷/13_68课实验记录单.pdf#page=23">Word 练习记录单</a>
+<a id="web/82/mod-1" href="../../notes/web.html">网页制作课堂笔记</a>
+<a id="web/84" href="../../notes/web-review.html">网页制作课堂复习</a>
+<a href="print/sql-questions.pdf">SQL 精选题本</a>
+<h2>Excel 讲义命令表</h2>
+<p>互动跟练需启用脚本。下面的题号可定位到原版表格的对应行。</p>
+<ul>
+<li id="ops/1"><a href="../../jsj/index.html#op-1">1　插入工作表</a></li>
+<li id="ops/2"><a href="../../jsj/index.html#op-2">2　删除工作表</a></li>
+<li id="ops/3"><a href="../../jsj/index.html#op-3">3　移动工作表</a></li>
+<li id="ops/4"><a href="../../jsj/index.html#op-4">4　复制工作表</a></li>
+<li id="ops/5"><a href="../../jsj/index.html#op-5">5　重命名工作表； 例：把 Sheet1 改名为「成绩单」</a></li>
+<li id="ops/6"><a href="../../jsj/index.html#op-6">6　隐藏工作表</a></li>
+<li id="ops/7"><a href="../../jsj/index.html#op-7">7　更改工作表标签颜色</a></li>
+<li id="ops/8"><a href="../../jsj/index.html#op-8">8　插入单元格 / 行 / 列</a></li>
+<li id="ops/9"><a href="../../jsj/index.html#op-9">9　清除单元格</a></li>
+<li id="ops/10"><a href="../../jsj/index.html#op-10">10　删除单元格</a></li>
+<li id="ops/11"><a href="../../jsj/index.html#op-11">11　移动 / 复制单元格</a></li>
+<li id="ops/12"><a href="../../jsj/index.html#op-12">12　设置单元格格式（通用题型）</a></li>
+<li id="ops/13"><a href="../../jsj/index.html#op-13">13　例 1：E3:E8 保留 2 位小数</a></li>
+<li id="ops/14"><a href="../../jsj/index.html#op-14">14　例 2：A2:E2 单元格颜色设为红色</a></li>
+<li id="ops/15"><a href="../../jsj/index.html#op-15">15　行高 / 列宽</a></li>
+<li id="ops/16"><a href="../../jsj/index.html#op-16">16　单元格样式</a></li>
+<li id="ops/17"><a href="../../jsj/index.html#op-17">17　套用表格格式</a></li>
+<li id="ops/18"><a href="../../jsj/index.html#op-18">18　条件格式</a></li>
+<li id="ops/19"><a href="../../jsj/index.html#op-19">19　替换</a></li>
+<li id="ops/20"><a href="../../jsj/index.html#op-20">20　输入公式或函数并填充</a></li>
+<li id="ops/21"><a href="../../jsj/index.html#op-21">21　单字段或多字段排序</a></li>
+<li id="ops/22"><a href="../../jsj/index.html#op-22">22　自动筛选</a></li>
+<li id="ops/23"><a href="../../jsj/index.html#op-23">23　分类汇总（第 1 步排序，第 2 步汇总）</a></li>
+<li id="ops/23a"><a href="../../jsj/index.html#op-23a">23a　例 1：按性别，求计算机成绩的平均值</a></li>
+<li id="ops/23b"><a href="../../jsj/index.html#op-23b">23b　例 2：求不同地区铅笔、钢笔、圆珠笔的总销量</a></li>
+<li id="ops/24"><a href="../../jsj/index.html#op-24">24　数据验证</a></li>
+<li id="ops/25"><a href="../../jsj/index.html#op-25">25　插入图表</a></li>
+<li id="ops/26"><a href="../../jsj/index.html#op-26">26　修饰图表</a></li>
+<li id="ops/27"><a href="../../jsj/index.html#op-27">27　插入迷你图</a></li>
+<li id="ops/28"><a href="../../jsj/index.html#op-28">28　修饰迷你图</a></li>
+<li id="ops/29"><a href="../../jsj/index.html#op-29">29　数据透视表（标准操作，模板未写）：按性别统计数学平均分</a></li>
+</ul>
+</section></noscript>
+<script src="catalog.js"></script>
+<script src="train-data.js"></script>
+<script src="train.js"></script>
+<script src="library.js"></script></body></html>

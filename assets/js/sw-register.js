@@ -25,9 +25,11 @@
         for (const item of entries) {
           const url = new URL(item.name);
           if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname) ||
-              url.search || !/\.(?:css|js|svg|json)$/.test(url.pathname) ||
-              !/^(assets|data|notes\/data)\//.test(url.pathname.slice(root.pathname.length)) ||
-              url.pathname.endsWith("/sw-register.js")) continue;
+              url.search || url.pathname.endsWith("/sw-register.js")) continue;
+          const file = url.pathname.slice(root.pathname.length);
+          const studyAsset = /^(assets|data|notes\/data)\/.+\.(?:css|js|svg|json)$/.test(file);
+          const original = file === "study/qike/art/logo.svg" || /^study\/originals\/(?:(?:library|catalog|train|train-data)\.js|(?:index|train)\.css|excel\/[aq]\d\d\.webp|figures\/[a-z\d-]+\.jpg)$/.test(file);
+          if (!studyAsset && !original) continue;
           pending.add(item.name);
         }
         controller.postMessage({ type:"cache-view", resources:Array.from(pending) });
