@@ -18,7 +18,11 @@ test('Office 2016 实机模板清单完整且为可编辑 Office 文件',()=>{
   assert.ok(/\.(docx|xlsx|pptx)$/.test(item.file),item.file);
  }
  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
- for(const item of manifest) assert.ok(page.includes('href="'+item.file+'"'),item.file);
+ const raw='https://raw.githubusercontent.com/bernardshilohjazlene4049-crypto/zsb-study-home/main/study/qike/%E7%BB%83%E4%B9%A0%E7%B4%A0%E6%9D%90/office16/';
+ for(const item of manifest){
+  assert.ok(fs.existsSync(path.join(root,item.file)),item.file);
+  assert.ok(page.includes(raw+encodeURIComponent(item.file)),item.file);
+ }
  assert.ok(page.includes('href="../../使用说明.html"'));
  assert.ok(page.includes('href="../../index.html#/exam/workshop/a"'));
 });

@@ -17,6 +17,12 @@ for f in "${ROOT_FILES[@]}"; do
   cp "$f" "$OUT/"
 done
 git ls-files -z -- "${SITE_DIRS[@]}" | xargs -0 cp --parents -t "$OUT"
+# Office 2016 模板保留在仓库中，页面通过同仓库 raw 地址下载，避免重复占用 Pages 发布目录。
+if [ -d "$OUT/study/qike/练习素材/office16" ]; then
+  find "$OUT/study/qike/练习素材/office16" -type f -name '*.docx' -delete
+  find "$OUT/study/qike/练习素材/office16" -type f -name '*.xlsx' -delete
+  find "$OUT/study/qike/练习素材/office16" -type f -name '*.pptx' -delete
+fi
 # 白名单目录里的开发稿不进入发布目录（.md / .py / .txt；根目录 robots.txt 不在其中）。
 EXCLUDED=()
 for d in "${SITE_DIRS[@]}"; do
