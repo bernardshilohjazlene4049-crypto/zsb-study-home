@@ -1,5 +1,5 @@
 // 先匹配结构化知识点与课程目录，再补充全文、例题与原图结果。
-import { createSearchMatcher, englishExerciseItems, excerptText, groupResults, knowledgeScore, pageHeading, projectSearchCards, readEnglishExercises, resultHref, sectionHeading } from "./site-search-format.js";
+import { createSearchMatcher, englishExerciseItems, excerptText, groupResults, knowledgeScore, pageHeading, projectSearchCards, readEnglishExercises, recallItems, resultHref, sectionHeading } from "./site-search-format.js";
 import { findReviewTopics, mergeSearchResults } from "./site-search-topics.js";
 import { loadSite, buildModel, topicHref } from "./shell/model.js";
 import { el, icon, SUBJECT_ICON, shortSubjectName } from "./shell/ui.js";
@@ -585,7 +585,7 @@ async function search(q, subject = q.trim() && state.subject !== OTHER_SUBJECT ?
   const matcher = createSearchMatcher(query);
   if (!matcher) { status.textContent = ""; renderDiscoveryHub(); return; }
   status.textContent = "搜索中…";
-  const buckets = { catalog: [], exam: [], notes: [], math: [], english: [], docs: [] };
+  const buckets = { catalog: [], exam: [], notes: [], math: [], english: [], recall: [], docs: [] };
   const modelReady = getModel();
   const dataReady = loadSearchData();
   const reviewTopics = findReviewTopics(query);
@@ -648,7 +648,8 @@ async function search(q, subject = q.trim() && state.subject !== OTHER_SUBJECT ?
   const math = initialCatalog.then((items) => mathLectureItems(model, matcher, query, items, candidates)).then((items) => publish("math", items));
   const english = dataReady.then(async (data) => data?.english ? englishExerciseItems(data.english, matcher)
     : unbuiltEnglishItems(matcher, query, await initialCatalog, candidates)).then((items) => publish("english", items));
-  const supplemental = await Promise.allSettled([notes, math, english, exam]);
+  const recall = dataReady.then((data) => publish("recall", recallItems(data?.recall, matcher)));
+  const supplemental = await Promise.allSettled([notes, math, english, exam, recall]);
   for (const result of supplemental) {
     if (result.status === "rejected") console.warn("搜索补充资料失败", result.reason);
   }

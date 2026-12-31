@@ -125,7 +125,7 @@ const ICONS = {
 const icon = name => s('svg', { class: 'sn-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: ICONS[name] || ICONS.book }));
 
 /* ---------- 地址与页面 ---------- */
-const PAGES = { computer: () => [window.QikeComputer.render(lastLesson())], labs: () => [window.QikeLabs.render()], exam: () => [window.QExam.render()], home: renderHome, courses: renderCourses, mistakes: renderMistakes, library: renderLibrary };
+const PAGES = { review: () => [window.QikeGuide.render(lastLesson(),h)], computer: () => [window.QikeComputer.render(lastLesson())], labs: () => [window.QikeLabs.render()], exam: () => [window.QExam.render()], home: renderHome, courses: renderCourses, mistakes: renderMistakes, library: renderLibrary };
 function pageOf(hash) {
   const name = hash.replace(/^#\/?/, '').split('/')[0];
   return name === '' ? 'home' : Object.prototype.hasOwnProperty.call(PAGES, name) ? name : null;
@@ -146,14 +146,14 @@ function setView(name) {
   page.hidden = name === 'lesson';
   if (document.querySelector('.sn-search-toggle')) showSearch(false);
   document.querySelectorAll('.sn-nav a').forEach(a => {
-    a.classList.toggle('on', a.dataset.page === (name === 'lesson' ? 'home' : name === 'labs' ? 'courses' : name === 'computer' ? 'library' : name));
-    if (a.dataset.page === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    a.classList.toggle('on', a.dataset.page === (name === 'lesson' ? 'home' : name === 'labs' || name === 'review' ? 'courses' : name === 'computer' ? 'library' : name));
+    if (a.dataset.page === (name==='review'?'courses':name)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (name === 'lesson') return;
   page.className = 'sn-page-' + name;
   page.replaceChildren(...PAGES[name]().flat(Infinity).filter(Boolean));
   document.title = name === 'home' ? '七科自习室' : page.querySelector('h1').textContent + ' · 七科自习室';
-  if (fresh || name==='exam' || name==='labs' || name==='computer') scrollTo(0, 0);
+  if (fresh || name==='exam' || name==='labs' || name==='computer' || name==='review') scrollTo(0, 0);
   dispatchEvent(new Event('qike:view'));
 }
 function sync() { if (!muted) setView(pageOf(location.hash) || 'lesson'); }
@@ -276,7 +276,7 @@ function renderResults() {
   if(hit('独立写 独立复测 换题 隔天')) found.push(['#/exam/solo','独立复测','68 课，每课三道题']);
   if(hit('五场模拟 全卷 考试 模拟考 模考 740 复盘')) found.push(['#/exam/mock/a','五场模拟','四轮限时训练与逐场复盘']);
   if(hit('复习 考试 模拟 试卷 限时 备考 冲刺 练习 复测 诊断')) found.push(['#/exam', '复习备考','诊断、限时组卷与成绩记录']);
-  found.push(...window.QikeComputer.search(hit),...window.QikeLabs.search(hit));
+  found.push(...window.QikeComputer.search(hit),...window.QikeRecall.search(hit),...window.QikeLabs.search(hit));
   const examHits=new Set();
   for (const q of Object.values(window.ExamCore.bank)) {
     const sub=window.ExamCore.areas[q.z];
@@ -293,7 +293,7 @@ function renderResults() {
   }
   results.replaceChildren(
     h('p', { role: 'status' }, found.length ? '找到 ' + found.length + ' 处' : '没有找到，换一个更短的词试试。'),
-    ...found.map(([href, text, note, u]) => h('a', { href, onclick: onPlain(() => { showSearch(false); search.value=''; if (u) {setMode('learn');go(u)} else if (href.startsWith('#/exam')||href.startsWith('#/labs')||href.startsWith('#/computer')) location.hash=href; else if (location.hash === href) window.studyShelf?.open(decodeURIComponent(href.slice(8))); else location.hash = href; }) }, h('b', {}, text), h('small', {}, note))));
+    ...found.map(([href, text, note, u]) => h('a', { href, onclick: onPlain(() => { showSearch(false); search.value=''; if (u) {setMode('learn');go(u)} else if (href.startsWith('#/exam')||href.startsWith('#/labs')||href.startsWith('#/computer')||href.startsWith('#/review')) location.hash=href; else if (location.hash === href) window.studyShelf?.open(decodeURIComponent(href.slice(8))); else location.hash = href; }) }, h('b', {}, text), h('small', {}, note))));
   results.hidden = false;
 }
 
@@ -304,10 +304,7 @@ const shortName=x=>({database:'数据库',web_design:'网页设计'}[x.id]||x.na
 const leadText = u => ({10:'从相框的边宽，理解不等式。',11:'移动数轴上的点，看哪些值可以代入。',13:'让两个时刻靠近，观察割线斜率。',18:'让一条线段绕轴旋转，观察截面变化。',24:'收起修饰语，找出完整的主干。',35:'切换二进制位，观察十进制数的变化。',38:'换一个目标格，看哪些引用跟着移动。',51:'单步执行，跟踪每次循环的变量。',52:'移动下标，找到字符串的结束位置。',59:'改变筛选条件，观察哪些记录被保留。',61:'同一张借阅表，数记录还是数读者？',62:'切换连接方式，观察没有匹配的记录。',71:'按顺序封装数据，观察每层加了什么。',73:'改变前缀长度，观察地址范围。',84:'改变尺寸，看看盒子实际占多宽。'}[u.id]||u.lead.split('。')[0].replace(/[。！？]$/,'')+'。');
 const heading = (text, note) => h('header', { class: 'sn-page-head' }, h('h1', { tabindex: -1 }, text), note && h('p', {}, note));
 const progressText = list => doneCount(list) + ' / ' + list.length + ' 课';
-function entryOf(subject) {
-  const list = listOf.get(subject.id), last = lastLesson();
-  return last && last.unit.subject === subject.id ? last.unit : list.find(u => !isDone(u)) || list[0];
-}
+const guideOf = x => x.id==='computer_basics' ? '#/computer' : '#/review/'+x.id;
 function renderHome() {
   probeBanner();
   const last = lastLesson(), u = last ? last.unit : flat[0];
@@ -324,9 +321,8 @@ function renderHome() {
     window.QikeReviewDesk?.offline(h),
     h('section', { class: 'sn-courses', 'aria-labelledby': 'sn-courses-title' },
       h('header', {}, h('h2', { id: 'sn-courses-title' }, '我的课程'), h('span', {}, '共 ' + flat.length + ' 课'), window.QikeLabs.homeLink(), h('a', { href: '#/courses' }, '查看全部 ↗')),
-      h('ul', { class: 'sn-shelf' }, subjects.filter(x => listOf.get(x.id).length).map(x => h('li', {}, x.id==='computer_basics'
-        ? h('a',{href:'#/computer'},book(x),h('b',{},shortName(x)),h('small',{},progressText(listOf.get(x.id))))
-        : lessonLink(entryOf(x), {}, '', [book(x), h('b', {}, shortName(x)), h('small', {}, progressText(listOf.get(x.id)))]))))),
+      h('ul', { class: 'sn-shelf' }, subjects.filter(x => listOf.get(x.id).length).map(x => h('li', {},
+        h('a',{href:guideOf(x)},book(x),h('b',{},shortName(x)),h('small',{},progressText(listOf.get(x.id)))))))),
     h('section', { class: 'sn-entries', 'aria-label': '复习方式' },
       entry('补弱项', '从选过的错因继续', 'target', startWeak), entry('课堂回补', '继续未独立完成的课', 'timer', startSprint), window.QExam.shortcut(), entry('限时组卷', '选一份 A 或 B 卷', 'book', () => window.QExam.nav('papers')))
   ];
@@ -338,7 +334,7 @@ function unitRow(u, note, attrs) {
 }
 const subjectBlocks = row => subjects.map(x => h('section', { class: 'sn-subject' },
   h('header', {}, book(x), h('div', {}, h('h2', {}, x.name), h('p', {}, x.intro), h('small', {}, progressText(listOf.get(x.id))),
-    x.id==='computer_basics' && h('a',{class:'cb-map-link',href:'#/computer'},'按考点复习 ›'))),
+    h('a',{class:'cb-map-link',href:guideOf(x)},'按考点复习 ›'))),
   h('ol', { class: 'sn-rows' }, listOf.get(x.id).map(row))));
 function renderCourses() {
   return [heading('全部课程', subjects.length + ' 科，共 ' + flat.length + ' 课'), window.QikeLabs.coursesLink(), subjectBlocks(u => unitRow(u))];
@@ -472,7 +468,7 @@ function decorateLesson(u) {
     h('button', { type: 'button', id: 'sn-open-catalog', 'aria-expanded': 'false', 'aria-controls': 'chapters', onclick: () => openCatalog() }, '课程目录', icon('list'))));
   const bookLink=h('button',{type:'button',class:'sn-page-ref',onclick:()=>shelf('book', ()=>$('source-title').scrollIntoView({block:'center'}), Number(u.id))}, '教材第 ' + u.page + ' 页', arrow('↗'));
   row.after(bookLink);
-  const original=window.QikeComputer.entry(u.id,'class');
+  const original=window.QikeComputer.entry(u.id,'class')||window.QikeGuide.entry(u.id,'class');
   const originals=window.QikeOriginals?.lesson(u.id);
   if(original){
     original.prepend(bookLink);
@@ -678,7 +674,7 @@ function solidDemo(box) {
 }
 
 /* ---------- 启动 ---------- */
-const entryHash = ['exam','labs','computer'].includes(pageOf(location.hash)) ? location.hash : (pageOf(location.hash) ? '#/' + pageOf(location.hash) : '');
+const entryHash = ['exam','labs','computer','review'].includes(pageOf(location.hash)) ? location.hash : (pageOf(location.hash) ? '#/' + pageOf(location.hash) : '');
 function init() {
   document.body.classList.add('sunny');
   $('shelf-open').hidden=true;
@@ -722,7 +718,7 @@ function init() {
   // 考试按北京时间排期，操作题和课堂沿用本机日历，跨日再刷新清单。
   const reviewStamp=()=>[new Date().toDateString(),window.ExamCore.today(),window.ExamCore.db.rev,window.ExamCore.alert()].join('|');
   let lastStamp=reviewStamp();
-  const onReview=()=>view==='home'||view==='mistakes';
+  const onReview=()=>view==='home'||view==='mistakes'||(view==='review'&&location.hash.endsWith('/todo'));
   function refreshReview(){
     if(!onReview()||lastStamp===reviewStamp())return;
     if(document.querySelector('dialog[open]')){reviewDirty=true;return}

@@ -983,15 +983,20 @@ function mapPage(path,s){
   box('ex-filters',to('map','全部',!z?'selected':''),zoneNames.map(v=>to('map/'+v,areas[v],v===z?'selected':''))),
   box('ex-toolbar',search,status,to('solo/all/'+z,'独立复测','ex-btn line'),nextLink('drill/'+z,'自由组卷','primary')),writtenLink(),dest];
 }
-function unitPage(id,s){
+function unitPage(id,s,step){
  const u=units.get(+id);if(!u)return mapPage('',s);
  const gs=pool('',u.id),z=bank[groups[gs[0]][0]].z;
  const applicable=ordered(gs,s).slice(0,12);
+ const from=window.QikeRecall?.examPoint(id,step);
+ const match=from&&gs.includes(from.drill)?from:null;
  return [to('map/'+z,[ic('back'),areas[z]],'ex-back'),heading(u.title,'教材第 '+u.page+' 页 · '+gs.length+' 组训练'),
-  resumePanel(s),to('mastery/'+u.id,'本课掌握度与历次记录 ›','ex-under'),box('ex-unit-intro',box('ex-grow',h('h2','','独立完成的标准'),h('p','',u.check||u.independent)),
-   row(to('#/lesson/'+u.id+'/scene','回到课堂','ex-btn light'),window.QikeLabs?.entry(u.id,true),window.QikeComputer?.entry(u.id,'exam'),bt('练本课 '+applicable.length+' 题',()=>start(applicable.map(g=>next(g,s)),u.title+' · 课后测验'),'primary'))),
+  resumePanel(s),
+  match&&box('rc-match',row(strong('本课加练'),to(match.href,'‹ 回到自查 · '+match.title,'ex-under')),
+    groupRow(match.drill,s,true)),
+  to('mastery/'+u.id,'本课掌握度与历次记录 ›','ex-under'),box('ex-unit-intro',box('ex-grow',h('h2','','独立完成的标准'),h('p','',u.check||u.independent)),
+   row(to('#/lesson/'+u.id+'/scene','回到课堂','ex-btn light'),window.QikeLabs?.entry(u.id,true),window.QikeComputer?.entry(u.id,'exam')||window.QikeGuide?.entry(u.id,'exam'),bt('练本课 '+applicable.length+' 题',()=>start(applicable.map(g=>next(g,s)),u.title+' · 课后测验'),'primary'))),
   (s.errors.concat(s.due).some(g=>bank[groups[g][0]].u===u.id)&&to('focus/all/'+z,'查看本方向错题和模拟失分 ›','ex-under')),box('ex-pane st-unit',info('独立复测','基础题和独立题分开记录。隔天换题，检验能否自己写出步骤。',to('solo/all/'+z,'查看本方向 ›','ex-under')),soloLine(C.recalled(s).byUnit[u.id],true),weekEntry(C.seventhStatus().map['solo'+u.id],C.recalled(s).byUnit[u.id])),
-  box('ex-group-list',gs.map(g=>groupRow(g,s,true))),writtenUnit(u.id,s),
+  box('ex-group-list',gs.filter(g=>g!==match?.drill).map(g=>groupRow(g,s,true))),writtenUnit(u.id,s),
   detail('做完后再看 · 检查思路',note(u.retry),to('#/lesson/'+u.id+'/fixes','按课堂错因回补'))];
 }
 const labels={math:'高数',english:'英语',basic:'计算机基础',major:'专业综合',skill:'技能综合',lab:'代码实操',all:'八项联练'};
@@ -2661,7 +2666,7 @@ function render(){
   case 'trends':nodes=trendPage(path,step,s);break;
  case 'week':nodes=weekPage(s);break;
  case 'map':nodes=mapPage(path,s);break;
- case 'unit':nodes=unitPage(path,s);break;
+ case 'unit':nodes=unitPage(path,s,step);break;
  case 'book':nodes=bookPage(path,step,s);break;
  case 'papers':nodes=paperList(s);break;
  case 'paper':nodes=paperPage(path,s);break;

@@ -1,7 +1,25 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { projectSearchCards, readEnglishExercises } from "../../assets/js/site-search-format.js";
+
+// 只收录课名、考点标题和稳定的定位信息。索引不包含自查题的答案。
+export function recallIndex(directory) {
+  const folder = join(directory, "study/qike");
+  if (!existsSync(join(folder, "recall-data.js"))) return [];
+  function readData(file, key) {
+    const text = readFileSync(join(folder, file), "utf8");
+    const match = text.match(/window\.(COURSE|QikeRecallData)\s*=\s*(\{[\s\S]*\});?\s*$/);
+    if (!match || match[1] !== key) throw new Error("无法读取分章目录 " + file);
+    return JSON.parse(match[2]);
+  }
+  const { units } = readData("course.js", "COURSE");
+  const chapters = readData("recall-data.js", "QikeRecallData");
+  return units.filter(u => chapters[u.subject]).map(({ subject, id, title }) => {
+    const points = chapters[subject].units[id].points;
+    return [subject, id, title, points.map(row => row[0])];
+  });
+}
 
 export function writeSearchIndex(directory) {
   const source = JSON.parse(readFileSync(join(directory, "data/topic-cards.json"), "utf8"));
@@ -29,7 +47,7 @@ export function writeSearchIndex(directory) {
   if (!english.length || new Set(english.map(({ id }) => id)).size !== english.length) {
     throw new Error("英语练习搜索索引为空或存在重复锚点");
   }
-  const data = JSON.stringify({ cards, english });
+  const data = JSON.stringify({ cards, english, recall: recallIndex(directory) });
   writeFileSync(join(directory, "data/search-index.json"), data + "\n");
   return { bytes: Buffer.byteLength(data) + 1, exercises: english.length };
 }

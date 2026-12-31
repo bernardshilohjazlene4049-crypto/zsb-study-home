@@ -92,7 +92,7 @@ function catalog(startSubject='',initial=''){
    const needle=clean(state.query);
    const matched=all.filter(x=>(!state.subject||x.subject===state.subject)&&(!state.kind||x.kind===state.kind||state.kind==='video'&&(x.videos?.length||window.QikeCBData?.topics[x.id]?.clip))&&(!needle||clean([x.title,x.goal,x.summary,x.keywords,x.trial?.prompt,book.get(x.unit).title,subject.get(x.subject).name].join(' ')).includes(needle)));
    count.textContent='找到 '+matched.length+' 项' + (matched.length?'':'。试试去掉筛选条件，或换个短一点的词。');
-   const map=state.subject==='computer_basics'&&window.QikeComputer?.banner();
+   const map=state.subject==='computer_basics'?window.QikeComputer?.banner():window.QikeGuide?.banner(state.subject);
    if(map)map.addEventListener('click',()=>modal.close());
    results.replaceChildren(...(map?[map]:[]),...matched.map(x=>entry(x,true)));
   };paint();
@@ -125,7 +125,7 @@ function fill(u){
  }
  if(group.length>1)for(const k of ['',...group])tabs.append(btn((kinds[k]||'全部')+' '+rows.filter(x=>!k||x.kind===k).length,()=>{active=k;full=false;render()},'filter-btn',{'data-type':k}));
  render();
- const original=window.QikeComputer?.entry(u.id,'side');
+ const original=window.QikeComputer?.entry(u.id,'side')||window.QikeGuide?.entry(u.id,'side');
  const lab=['c_language','database'].includes(u.subject)?btn(u.subject==='database'?'SQL 试验台':'运行 C 程序',()=>practice(u),'btn lab-open'):null;
  box.replaceChildren(controls(link('教材第 '+u.page+' 页',u.page),btn('图示与回补指引',()=>pageNotes(u),'text-btn'),lab),original,tabs,cells,
    btn('查找本科其他资料',()=>catalog(u.subject),'text-btn all-subjects'),more('补完以后怎么检查',text(u.retry),text(u.check)));
@@ -338,7 +338,7 @@ function open(id,questionIndex,lesson){
  const it=inLesson(library[id],book.get(lesson)||current);if(!it)return;
  show(()=>{
   const u=book.get(it.unit),nodes=[];
-  const related=window.QikeComputer?.forCard(it,()=>modal.close());
+  const related=window.QikeComputer?.forCard(it,()=>modal.close())||window.QikeGuide?.forCard(it,()=>modal.close());
   if(related)nodes.push(related);
   const point=window.QikePoints?.[it.id];
   if(point){
@@ -537,6 +537,7 @@ function validRecord(k,v){
  const obj=!!v&&typeof v==='object'&&!Array.isArray(v);
  const okStep=t=>['scene','link','first','fade','independent','mix',''].includes(t);
  const id=Number(k.split('/')[1]);
+ if(/^drafts\/[^/]+\/recall-/.test(k))return !!window.QikeRecall?.valid(k,v);
  if(/^drafts\/[^/]+\/ws-/.test(k))return book.has(id)&&!!window.QikeWorkshopReview?.valid(k,v);
  if(k.startsWith('drafts/'))return book.has(id)&&typeof v==='string';
  if(k.startsWith('repairs/'))return obj&&book.has(v.unit)&&book.has(v.target)&&['todo','ok','retry'].includes(v.state)&&book.get(v.unit).fixes.some(f=>f.error===v.error);
@@ -568,13 +569,18 @@ function workshop(k,v){
 function reviewRecords(){
  const rows=[];
  for(const k of keys()){
-  if(!/^(practice|progress\/unit|repairs|experiment|paper\/selfcheck)\//.test(k)&&!/^drafts\/\d+\/ws-/.test(k))continue;
+  if(!/^(practice|progress\/unit|repairs|experiment|paper\/selfcheck)\//.test(k)&&!/^drafts\/\d+\/(?:ws-|recall-)/.test(k))continue;
   const v=read(k);
   if(validRecord(k,v))rows.push([k,v]);
   else if(k.startsWith('paper/selfcheck/'))rows.push([k,null]);
  }
  return rows;
 }
-window.studyShelf={reviewRecords,needsRetry,experiment,saveExperiment,workshop,validRecord,hasUnsaved:()=>cache.size>0,learningRecords,open,book:id=>pageNotes(book.get(id)),journal,catalog,practice};
+// A removed mark is a value as well, so paired devices can see the removal.
+function recall(k,v){
+ if(arguments.length===1)return window.QikeRecall?.byKey.has(k)?read(k):null;
+ return !!window.QikeRecall?.valid(k,v)&&put(k,v);
+}
+window.studyShelf={recall,reviewRecords,needsRetry,experiment,saveExperiment,workshop,validRecord,hasUnsaved:()=>cache.size>0,learningRecords,open,book:id=>pageNotes(book.get(id)),journal,catalog,practice};
 })();
 

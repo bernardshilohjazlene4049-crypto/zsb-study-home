@@ -34,6 +34,16 @@ touch "$OUT/.nojekyll"
 
 # 目录摘要与逐题链接直接从已有内容生成，供首屏和离线检索使用。
 node .github/scripts/search-index.mjs "$OUT"
+# 搜索脚本保持输入文件不变。只给最终发布包的全量兼容题卡去掉 JSON 排版空白。
+node --input-type=module - "$OUT/data/topic-cards.json" <<'JS'
+import { readFileSync, writeFileSync } from "node:fs";
+import { deepStrictEqual } from "node:assert";
+const path = process.argv[2];
+const full = JSON.parse(readFileSync(path, "utf8"));
+const compact = JSON.stringify(full) + "\n";
+deepStrictEqual(JSON.parse(compact), full);
+writeFileSync(path, compact);
+JS
 
 # 站内搜索索引：Pagefind（npm 包，版本固定），输出到 _site/pagefind/，与站点同源。
 if [ "${SKIP_PAGEFIND:-}" != "1" ]; then

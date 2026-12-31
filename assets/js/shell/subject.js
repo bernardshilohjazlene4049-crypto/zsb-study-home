@@ -228,14 +228,14 @@ export async function mount(shell) {
   setQuick(false);
   const basics = subjectId==="computer_basics";
   const map = el("section", {id:"shell-map","aria-labelledby":"shell-map-title"}, [
-    basics ? el("div",{class:"v9-list"},[
-      el("a",{href:base+"study/qike/index.html#/computer"},[
+    el("div",{class:"v9-list"},[
+      el("a",{href:base+"study/qike/index.html"+(basics?"#/computer":"#/review/"+subjectId)},[
         el("span",{class:"v9-name"},[
-          el("strong",{text:"按考点复习 · 12 课"}),
-          el("small",{text:"文件与网络 · 基础原理 · Office 2016 · WPS"})
+          el("strong",{text:basics?"按考点复习 · 12 课":"按考点复习"}),
+          el("small",{text:basics?"文件与网络 · 基础原理 · Office 2016 · WPS":"逐章自查 · 题型训练 · 重练清单"})
         ]),icon("chevron",16)
       ])
-    ]) : null,
+    ]),
     el("div", {class:"v9-title"}, [
       el("h2",{id:"shell-map-title",text:basics ? "原版讲义" : "课程目录"}), choose
     ]), mapPanel, quick

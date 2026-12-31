@@ -66,7 +66,7 @@ function course(id,page,progress,lab,resume) {
     <div class="a-course-lead"><header class="v9-course">${artwork(a)}<small>${a.group}</small><h1>${a.name}</h1><p>${esc(detail)}</p>
     <a class="v9-primary" href="${selected}">${panel==="lab"?(lab[labPick.id]?.tries?"继续":"开始")+"实操":panel==="read"?"阅读讲义":waiting?"重练错题":"开始练习"} ${svg("chev",17)}</a></header>
     <div class="a-aside">${title("相关内容")}
-      <div class="v9-list">${["computer_basics","office"].includes(id)?row("qike/index.html#/computer","计算机基础 · 考点目录","文件、原理、Office 和 WPS"):""}${id==="office"?row("../jsj/excel-notes.html","Excel 课堂笔记")+row("../jsj/ppt5.html","PowerPoint 讲义"):id==="database"?row("lab.html?lang=sql","自由编写 SQL","浏览器本地运行"):row(a.url,a.name+"课程")}
+      <div class="v9-list">${["computer_basics","office"].includes(id)?row("qike/index.html#/computer","计算机基础 · 考点目录","文件、原理、Office 和 WPS"):row("qike/index.html#/review/"+id,a.name+" · 考点目录","逐章自查 · 题型训练 · 重练清单")}${id==="office"?row("../jsj/excel-notes.html","Excel 课堂笔记")+row("../jsj/ppt5.html","PowerPoint 讲义"):id==="database"?row("lab.html?lang=sql","自由编写 SQL","浏览器本地运行"):row(a.url,a.name+"课程")}
       ${row("#/book","错题重练","", "",stats.pending?stats.pending+" 个考点":"")}${row("#/library","全部互动讲义")}</div>${resume}</div>
     </div>
     <div class="a-pane">${menu(tabs,["lab","read","drill"].indexOf(panel),"课程内容")}${data}

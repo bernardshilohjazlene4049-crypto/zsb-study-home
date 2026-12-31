@@ -79,6 +79,10 @@ function otherTasks(env,records,add,now) {
       const order=localDate(v.done)+1;
       add({kind:'classroom',unit:u.id,area:u.subject,state:stateOf(order-today,false),title:u.title,
         order,note:'独立完成后换材料 · '+dueText(order-today),href:'#/lesson/'+u.id+'/mix',label:'换材料练'});
+    }else if(/^drafts\/\d+\/recall-/.test(k)){
+      const point=env.QikeRecall?.byKey.get(k);
+      if(point&&v==='retry')add({kind:'classroom',area:point.subject,unit:point.id,state:'wrong',
+        title:point.title,order:today,note:'考点自查 · '+point.unit,href:point.href,label:'重新自查'});
     }else if(k.startsWith('experiment/')||k.startsWith('drafts/')){
       workshops.add(Number(k.split('/')[1]));
     }
@@ -148,6 +152,22 @@ function reset(){
   Object.assign(filters,{state:'',kind:'',area:''});
   limit=chunk;
 }
+function taskRow(h,t){
+  const C=root.ExamCore,current=C.db.current;
+  const sub=C.areas[t.area]||'综合',context=family[t.kind]+' · '+sub;
+  const main=t.locked?'#/exam/run':t.href||(t.card?()=>root.studyShelf.open(t.card,t.index):
+    t.repair?()=>root.studyRepair(t.repair):()=>root.QExam.practiceGroup(t.group));
+  const label=t.locked?'返回答题':t.label;
+  const earlier=t.previous&&t.previous!==t.href&&!t.locked&&!(t.kind==='exam'&&current);
+  return h('li',{'data-review-kind':t.kind,'data-review-state':t.state},
+    h('div',{class:'rd-content'},
+      h('div',{class:'rd-where'},h('span',{},stages[t.state]),context),
+      h('h3',{},t.locked?'当前练习涉及这个考点':t.title),
+      h('p',{},t.locked?'交卷后再回看原稿。':t.note)),
+    h('div',{class:'rd-actions'},
+      earlier?action(h,t.kind==='office'?'看漏项':'上次原稿',t.previous,{class:'rd-link'}):null,
+      action(h,label,main,{class:'rd-main','data-review-go':'',title:label+' · '+context})));
+}
 function render(h){
   const C=root.ExamCore,{rows,invalid}=collect(root);
   const summary=select(rows,{}),current=C.db.current;
@@ -157,21 +177,6 @@ function render(h){
     h('div',{class:'rd-actions'},
       action(h,'我的学习记录',()=>root.studyShelf.journal(),{class:'rd-link'}),
       action(h,'成绩与原稿','#/exam/history',{class:'rd-link'})));
-  function row(t){
-    const sub=C.areas[t.area]||'综合',context=family[t.kind]+' · '+sub;
-    const main=t.locked?'#/exam/run':t.href||(t.card?()=>root.studyShelf.open(t.card,t.index):
-      t.repair?()=>root.studyRepair(t.repair):()=>root.QExam.practiceGroup(t.group));
-    const label=t.locked?'返回答题':t.label;
-    const earlier=t.previous&&t.previous!==t.href&&!t.locked&&!(t.kind==='exam'&&current);
-    return h('li',{'data-review-kind':t.kind,'data-review-state':t.state},
-      h('div',{class:'rd-content'},
-        h('div',{class:'rd-where'},h('span',{},stages[t.state]),context),
-        h('h3',{},t.locked?'当前练习涉及这个考点':t.title),
-        h('p',{},t.locked?'交卷后再回看原稿。':t.note)),
-      h('div',{class:'rd-actions'},
-        earlier?action(h,t.kind==='office'?'看漏项':'上次原稿',t.previous,{class:'rd-link'}):null,
-        action(h,label,main,{class:'rd-main','data-review-go':'',title:label+' · '+context})));
-  }
   const switches=h('div',{class:'rd-tabs',role:'group','aria-label':'按复习状态筛选'});
   const stagesList={'':'当前',...stages};
   function update(key,value){
@@ -205,7 +210,7 @@ function render(h){
     clear.hidden=!(filters.kind||filters.area||filters.state);
     const shown=select(rows,filters);
     status.textContent=shown.length>limit?'已列出 '+limit+' / '+shown.length+' 项':'共 '+shown.length+' 项';
-    list.replaceChildren(...shown.slice(0,limit).map(row));
+    list.replaceChildren(...shown.slice(0,limit).map(t=>taskRow(h,t)));
     list.hidden=!shown.length;
     foot.replaceChildren();
     if(!shown.length){
@@ -237,5 +242,5 @@ function render(h){
     h('p',{class:'rd-hint'},'同一试卷考点合并为一项，未核分的题逐题列出。课堂自测重新答对后移出清单，课堂错因可在“已补课堂”回看。'),
     shortcuts)];
 }
-root.QikeReviewDesk=Object.freeze({collect,select,render,home,reset,offline});
+root.QikeReviewDesk=Object.freeze({collect,select,taskRow,render,home,reset,offline});
 })(window);

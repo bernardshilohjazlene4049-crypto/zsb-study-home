@@ -76,6 +76,24 @@ function phrasePattern(phrase) {
   return new RegExp(`${before}${literal}${after}`);
 }
 
+export function recallItems(rows, matcher) {
+  const items = [];
+  for (const [subject, id, lesson, titles] of rows || []) {
+    const chapterHit = matcher(lesson);
+    titles.forEach((title, i) => {
+      const hit = matcher(title);
+      if (hit || chapterHit || matcher(lesson + " " + title)) {
+        items.push({
+          type: "example", subject, title, meta: "按章自查 · " + lesson,
+          href: "study/qike/index.html#/review/" + subject + "/" + id + "/point/" + (i + 1),
+          score: hit === 3 ? 46 : hit ? 33 : 22
+        });
+      }
+    });
+  }
+  return items;
+}
+
 export function createSearchMatcher(query) {
   const normalized = normalizeForSearch(query);
   if (!normalized) return null;

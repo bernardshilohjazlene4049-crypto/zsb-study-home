@@ -168,7 +168,7 @@
   const other=W.route(d,view,k);
   container.append(nav,box('xp-heading',head(d.title,1),other?null:phase),W.modes(d,other?view:'main'),storage,body,
    box('xp-sheets',W.paper(d),number&&paperLink(sheet+'#page='+number,'七课精选 · 本课附加记录单'),link('#/lesson/'+d.id+'/scene','xp-paper','回到课堂'),link('#/labs','xp-paper','实验目录')));
-  const original=window.QikeComputer?.entry(d.id,'experiment');
+  const original=window.QikeComputer?.entry(d.id,'experiment')||window.QikeGuide?.entry(d.id,'experiment');
   if(original)body.after(original);
   if(other){container.dataset.mode=view;body.append(other);return container}
   const review=()=>link('#/lesson/'+d.id+'/first','xp-text','回课堂看例题',symbol('next'));

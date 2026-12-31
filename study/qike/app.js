@@ -207,6 +207,8 @@ function route(first) {
       return shown;
     }
   }
+  // Chapter self-checks have their own route. A direct link must not touch last lesson.
+  if (parts[0] === 'review') return true;
   const missing = !['','home','courses','library','mistakes','exam','labs'].includes(parts[0]);
   if (missing) $('notice').textContent = '没有找到这个位置，已打开可学的一课。';
   if (!first && current) return false;
@@ -740,7 +742,7 @@ function openRepair(r) {
   document.body.classList.add('sn-fixes-open');
   const toggle=$('fixes-title')?.querySelector('button');if(toggle)toggle.setAttribute('aria-expanded','true');
   patch(r.unit, { fix: r.key });
-  show(r.unit, { anchor: 'fixes', rerender: Number(r.unit) !== Number(current.id) });
+  show(r.unit, { anchor: 'fixes', rerender: Number(r.unit) !== Number(current?.id) });
   if (Number(r.unit) === Number(current.id)) {
     const i = (current.fixes || []).findIndex((f, n) => fixKey(current, n) === r.key);
     const input = document.querySelectorAll('.errors input')[i];
