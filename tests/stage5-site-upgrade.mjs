@@ -9,7 +9,7 @@ const siteBase = "https://bernardshilohjazlene4049-crypto.github.io/zsb-study-ho
 function walk(dir) {
   const files = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if ([".git", "_site", "node_modules"].includes(entry.name)) continue;
+    if ([".git", "_site", "node_modules"].includes(entry.name) || (dir === root && entry.name === "_site-cloudflare")) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) files.push(...walk(full));
     else if (entry.isFile() && entry.name.endsWith(".html")) files.push(full);

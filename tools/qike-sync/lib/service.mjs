@@ -1,7 +1,7 @@
 // Encrypted objects only. Never log request bodies, authorization headers or blob names.
 import { createHash } from 'node:crypto';
 
-const origin = 'https://bernardshilohjazlene4049-crypto.github.io';
+const githubOrigin = 'https://bernardshilohjazlene4049-crypto.github.io';
 const limit = 4500000;
 const lifetime = 300;
 const fields = new Map([
@@ -23,7 +23,7 @@ function valid(data) {
   });
 }
 
-export async function handle(request, getStore, now = Date.now) {
+export async function handle(request, getStore, now = Date.now, origin = githubOrigin) {
   const headers = {
     'vary':'Origin', 'cache-control':'private, no-store', 'content-type':'application/json; charset=utf-8',
     'x-content-type-options':'nosniff', 'referrer-policy':'no-referrer'
@@ -45,12 +45,24 @@ export async function handle(request, getStore, now = Date.now) {
   const auth = /^Bearer ([\w-]{43})$/.exec(request.headers.get('authorization') || '');
   if (!auth) return reply(401);
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || '')) return reply(415);
-  if (Number(request.headers.get('content-length')) > limit) return reply(413);
+  // Drain small overruns before replying so a rejected upload does not reset the
+  // client's connection. Avoid allocating an unbounded body on chunked requests.
+  if (Number(request.headers.get('content-length')) > limit+65536) return reply(413);
   let input;
   try {
-    const bytes = await request.arrayBuffer();
-    if (bytes.byteLength > limit) return reply(413);
-    input = JSON.parse(new TextDecoder().decode(bytes));
+    const reader = request.body?.getReader();
+    if (!reader) return reply(400);
+    let length = 0, text = '';
+    const decoder = new TextDecoder('utf-8',{fatal:true});
+    for (;;) {
+      const {value,done} = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > limit+65536) {await reader.cancel().catch(()=>{});return reply(413)}
+      if (length <= limit) text += decoder.decode(value,{stream:true});
+    }
+    if (length > limit) return reply(413);
+    input = JSON.parse(text+decoder.decode());
     if (!valid(input)) return reply(400);
   } catch { return reply(400) }
 

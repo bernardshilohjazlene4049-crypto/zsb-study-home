@@ -1,5 +1,10 @@
 # 本地与构建产物
 _site/
+_site-cloudflare/
+.wrangler/
+.dev.vars*
+cloudflare/.env*
+cloudflare/wrangler.local.*
 node_modules/
 __pycache__/
 *.pyc
