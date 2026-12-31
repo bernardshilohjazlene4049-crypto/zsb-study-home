@@ -35,13 +35,13 @@
  const menuLink=(e,id)=>lineLink(forward(id,e),e.mode==='steps'?e.id.slice(1):e.mode==='paper'?e.item.n:e.mode==='video'?'▶':e.mode==='office'?e.variant?'乙':'甲':e.item.n,
   e.mode==='steps'?e.item.ask:e.mode==='paper'?e.item.question:e.id.startsWith('s')?e.item.question:e.name,
   (e.topic?D.topics[e.topic].short+' · ':'')+(e.mode==='video'?R.clock(e.clip.duration):e.mode==='steps'?e.item.steps.length+' 步':e.mode==='office'?group.office:e.mode==='paper'?(e.item.options.length?'客观题':'独立作答'):e.id.startsWith('s')?'情境题':'讲义操作'),badge(e));
- const kinds=[['read','讲义'],['video','讲解视频'],['excel','Excel 实操'],['steps','PPT 步骤'],['office','办公实操'],['paper','纸笔题']];
+ const kinds=[['read','考点自查'],['video','讲解视频'],['excel','Excel 实操'],['steps','PPT 步骤'],['office','办公实操'],['paper','纸笔题']];
  function tools(id){
   const lab=root.QikeExperimentModels.experiments.find(d=>d.id===id);
   return bar(a(learn(id),'回本课课堂'),a('#/labs/'+lab.slug,'动手实验'),a('#/exam/unit/'+id,'分项训练'));
  }
- function barNav(items,active){
-  return h('nav',{class:'cb-nav','aria-label':'选择学习内容'},items.map(([href,name,k])=>{
+ function barNav(items,active,label='选择学习内容'){
+  return h('nav',{class:'cb-nav','aria-label':label},items.map(([href,name,k])=>{
    const c=a(href,name,'cb-tab');if(k===active)c.setAttribute('aria-current','page');return c;
   }));
  }
@@ -50,15 +50,15 @@
   const u=all.get(+id);if(!u)return null;
   const count=entries.filter(e=>e.mode==='video'&&related(e,+id)).length;
   const practice=['excel','steps','office'].find(m=>entries.some(e=>e.mode===m&&related(e,+id)));
-  const hasPractice=!!practice;
-  const text=count?'讲义与视频'+(hasPractice?' · 实操':''):hasPractice?'讲义与上机实操':'原课与练习';
+  const text=practice?'考点与操作练习':'考点与讲义';
+  if(place==='class')return box('cb-class cb-scene',a(url(id),'本课 '+points[id].length+' 个考点','cb-inline'),a(basename,'计基总目录','cb-inline'));
   if(place==='exam')return a(url(id),text,'ex-btn light cb-from-exam');
   if(place==='experiment')return a(url(id),[span('',text),span('cb-note',u.title),span('cb-arrow','›')],'cb-after');
-  const links=[a(url(id),'原课讲义','cb-inline')];
-  if(count)links.push(a(url(id,'video'),'▶ '+count+' 段视频','cb-inline'));
-  if(hasPractice)links.push(a(url(id,practice),'操作题','cb-inline'));
+  const links=[a(url(id),'本课考点','cb-inline')];
+  if(count)links.push(a(url(id,'video'),count+' 段'+(u.topics.some(k=>D.topics[k].lesson!==id)?'参考':'')+'视频','cb-inline'));
+  if(practice)links.push(a(url(id,practice),'操作题','cb-inline'));
   if(entries.some(e=>e.mode==='paper'&&related(e,+id)))links.push(a(url(id,'paper'),'纸笔题','cb-inline'));
-  return box('cb-class cb-'+(place==='class'?'scene':place),links);
+  return box('cb-class cb-'+place,links);
  }
  function forCard(it,close){
   if(!all.has(it.unit))return null;
@@ -80,14 +80,18 @@
   return box('cb-class cb-cards',links);
  }
  function banner(){
-  return a(basename,[span('cb-marker','计基'),box('cb-rowtext',h('b','','计算机基础 · 讲义与实操'),h('small','','按课选知识点，查讲解视频、操作题和步骤')),span('cb-arrow','›')],'cb-banner');
+  return a(basename,[span('cb-marker','计基'),box('cb-rowtext',h('b','','计算机基础 · 考点目录'),h('small','','按考点复习，查讲解视频和操作题')),span('cb-arrow','›')],'cb-banner');
  }
  const needle=e=>[e.name,e.topic?D.topics[e.topic].name:'',e.item?.ask,e.item?.question,e.item?.path?.join(' '),e.item?.steps?.join(' '),e.op?get(e.op).item.path.join(' '):'',e.id,e.mode==='office'?D.tasks.find(t=>t.id===e.task).keys:'',group[e.mode]].filter(Boolean).join(' ');
  function search(hit){
   const out=[];
-  if(hit('计算机基础 计基 讲解视频 Excel 表格操作题 办公实操 选区总结'))out.push([basename,'计算机基础 · 原课与实操','视频、操作题、原题与答案']);
+  if(hit('计算机基础 计基 讲解视频 Excel 表格操作题 办公实操 选区总结'))out.push([basename,'计算机基础 · 考点目录','知识点自查、讲义与手写练习']);
+  for(const t of targets){
+   if(hit(t.text))out.push([t.href,t.name,'计基 · '+subject(t.id)]);
+   if(out.length>=4)break;
+  }
   for(const t of topics){
-   if(!t.recap||!hit(['Excel',t.name,...t.recap].join(' ')))continue;
+   if(out.length>=4||!t.recap||!hit(['Excel',t.name,...t.recap].join(' ')))continue;
    out.push([url(t.lesson,t.id+'/recap'),t.name+' · 速记','计基 · 思维导图与讲义']);
    if(out.length>=4)break;
   }
@@ -98,22 +102,59 @@
   }
   return out;
  }
- function overview(active){
-  const intro=box('cb-lead',box('',span('cb-kicker','原站课程 · 12 课'),title('计算机基础',1),p('选正在复习的课程，或直接找一段讲解、一道操作题。')),
-   box('cb-mark',h('b','','17'),span('','知识点'),h('b','','46'),span('','段视频')));
-  const head=[a('#/library','‹ 资料库','cb-back'),intro];
+ const {groups,points,hardware}=root.QikeCBMap;
+ const order=groups.flatMap(g=>g[1]),total=order.reduce((s,id)=>s+points[id].length,0);
+ const subject=id=>id===39?'Excel 数据与图表':unitText(id);
+ const scope=id=>groups.find(g=>g[1].includes(id))[0];
+ const labels={36:'操作系统 · 文件路径 · 快捷方式',41:'本地与远程 · DNS · 网络服务',
+  33:'发展史 · 系统组成 · CPU',34:'内存与外存 · 容量 · 图像与音频',35:'位权 · 进制转换 · 补码 · 字符编码',
+  37:'段落 · 目录 · 分节 · 页码与打印',38:'选区 · 格式 · 函数 · 混合引用',39:'排序 · 筛选 · 分类汇总 · 图表',40:'版式 · 母版 · 动画 · 放映',
+  43:'导入 · 数据透视 · 导出',42:'目录更新 · 邮件合并',44:'图表核对 · 母版 · 输出'};
+ const targets=order.flatMap(id=>points[id].map(([name,ask,check,...keys],i)=>{
+  const topic=keys.find(k=>D.topics[k]);
+  const course=subject(id)+' '+scope(id)+(id===40?' PPT 幻灯片':'');
+  const relatedLabels=keys.map(k=>D.topics[k]?.short||root.LIBRARY.items[k]?.title||get(k)?.name);
+  return {id,name,ask,href:url(id,'point/'+(i+1)),text:[course,name,ask,check,topic&&D.topics[topic].name,...relatedLabels].join(' ')};
+ }));
+ let query='',returnPoint;
+ function directory(){
+  const field=h('input',{class:'cb-query',type:'search','aria-label':'搜索计算机基础考点',placeholder:'搜考点，如补码、分节符、混合引用',maxlength:'64'});
+  const status=h('p',{class:'cb-note',role:'status'}),items=box(''),search=box('cb-find',symbol('search'),field);
+  const clear=button('清空搜索',()=>{field.value='';draw();field.focus()},'cb-small');
+  const result=box('cb-results',row(status,clear),items);
+  const grid=box('cb-grid',groups.map(([name,ids])=>
+   h('section',{class:'cb-group'},title(name),ids.map(id=>
+    a(url(id),[span('cb-rowtext',h('b','',subject(id)),h('small','',labels[id])),span('cb-n',points[id].length+' 项'),span('cb-arrow','›')],'cb-line')))));
+  function draw(){
+   query=field.value;const parts=query.trim().toLowerCase().split(/\s+/);
+   grid.hidden=!!parts[0];result.hidden=!grid.hidden;
+   if(result.hidden)return;
+   const matches=targets.filter(t=>parts.every(w=>t.text.toLowerCase().includes(w)))
+    .sort((a,b)=>Number(b.name.toLowerCase().includes(parts[0]))-Number(a.name.toLowerCase().includes(parts[0])));
+   status.textContent=matches.length?'找到 '+matches.length+' 个考点':'没找到这个考点。试试“补码”或“页码”，也可清空搜索。';
+   items.replaceChildren(...matches.map(t=>lineLink(t.href,'›',t.name,subject(t.id)+' · '+t.ask)));
+  }
+  field.oninput=draw;field.value=query;draw();
+  return {search,grid,result};
+ }
+ function overview(active,last){
   const work=entries.map(e=>[e,R.get(e)]).filter(([e,x])=>x.at&&statusNeedsWork(e,x)).sort(([,x],[,y])=>y.at-x.at);
-  const tabs=[['home','按课学习'],...kinds.slice(1),['todo','待复习 '+work.length]];
-  head.push(barNav(tabs.map(([id,name])=>[id==='home'?basename:url('all',id),name,id]),active));
-  if(active==='home'){
-   head.push(bar(a('../originals/index.html','按章查原题','cb-btn primary'),a('../originals/index.html#train/excel/25/learn','操作题分步训练'),a('../originals/index.html#handwrite/today','今日重练'),a('../originals/index.html#handwrite','考前整组手写'),a('../originals/index.html#excel','Excel 手写题'),a('../originals/index.html#ppt','PPT 阶段卷'),a('../originals/index.html#word','Word 练习'),a('../originals/index.html#originals','打印与核对')));
+  const home=active==='home',map=home&&directory(),train=!home&&!['video','todo'].includes(active);
+  const tabs=[['home','考点目录'],['train','操作题'],['video','讲解视频'],['todo','待复习 '+work.length]];
+  const head=[box('cb-top',box('',title('计算机基础',1),p(all.size+' 课 · '+total+' 个考点　'+(home?'选一课，先回忆再核对。':'按需要选材料。'))),map&&map.search),
+   barNav(tabs.map(([id,name])=>[id==='home'?basename:url('all',id),name,id]),train?'train':active)];
+  if(home){
    const latest=work[0];
-   const resume=latest?lineLink(forward(latest[0].unit,latest[0]),'续',latest[0].name,status(latest[0]),null,'cb-latest'):null;
-   return [...head,resume,box('cb-courses',D.order.map((id,i)=>{
-    const u=all.get(id),v=entries.filter(e=>related(e,id)),clips=v.filter(e=>e.mode==='video');
-    const tags=[u.topics.length?u.topics.length+' 节原讲义':null,clips.length?clips.length+' 段讲解':null,u.tasks.length?u.tasks.length+' 组实操':null,id===33?'遮挡背诵':null].filter(Boolean);
-    return lineLink(url(id),String(i+1).padStart(2,'0'),u.title,tags.join(' · '));
-   })),footer()];
+   const resume=latest&&lineLink(forward(latest[0].unit,latest[0]),'续',latest[0].name,status(latest[0]),null,'cb-latest');
+   const back=all.has(last?.unit?.id)?a('#/lesson/'+last.unit.id+'/'+(last.step||'scene'),'继续课堂 · '+subject(last.unit.id)+' ›','cb-small'):null;
+   return [...head,back,map.result,map.grid,resume,footer()];
+  }
+  if(train){
+   head.push(barNav([['train','手写与原题'],...kinds.slice(2)].map(([k,t])=>[url('all',k),t,k]),active,'选择操作题类型'));
+   if(active==='train'){
+    const data=[['word','Word 练习','标题样式、分节与目录'],['excel','Excel 手写题','写公式、操作步骤与选区'],['ppt','PPT 阶段卷','版式、动画与放映'],['train/excel/25/learn','操作题分步训练','跟做一次，再独立写'],['handwrite/today','今日重练','回到需要再写的题'],['handwrite','考前整组手写','整组作答后核对'],['','按章查原题','找讲义、模板与原题'],['originals','打印与核对','下载纸笔练习材料']];
+    return [...head,box('cb-list',data.map(([k,t,n],i)=>lineLink('../originals/index.html'+(k?'#'+k:''),String(i+1),t,n))),footer()];
+   }
   }
   const list=active==='todo'?work.map(a=>a[0]):entries.filter(e=>e.mode===active);
   return [...head,active==='todo'&&p('包含操作失误、待补步骤和未核对的原题。独立于试卷与考试错题本。','cb-note'),
@@ -145,7 +186,7 @@
   if(k==='lab')return a('#/labs/'+root.QikeExperimentModels.experiments.find(t=>t.id===id).slug,text,cls);
   if(k==='exam')return a('#/exam/unit/'+id,text,cls);
   if(k.startsWith('cb.'))return a(url(target(id,k),k),text,cls);
-  if(k.startsWith('act:')||k.startsWith('exam:'))return button(text,()=>root.studyShelf.open(k),cls);
+  if(k.startsWith('act:')||k.startsWith('exam:'))return button(text,()=>root.studyShelf.open(k,undefined,id),cls);
   const e=get(k.replace(/^play:/,''));
   return e?a(forward(id,e),text,cls):null;
  }
@@ -195,27 +236,61 @@
   return h('section',{class:'cb-follow','data-fix':e.id},title(ok?'再换一个条件':'先查这一步',3),
     !ok&&p(fix.why),p(fix.retry),buttons);
  }
- function lesson(id,active){
+ function aid(id,k){
+  if(k==='book')return button('翻教材',()=>root.studyShelf.book(id),'cb-small');
+  const item=root.LIBRARY.items[k],e=get(k);
+  if(D.topics[k]){
+   const tab=url(id,k),c=D.topics[k];
+   return [a(tab,'讲义 '+c.short,'cb-small'),c.clip&&a(tab+'/play','看讲解','cb-small')];
+  }
+  const label=item?(item.subject==='network'?'网络课 · ':k==='exam:import'&&id===42?'表格课 · ':item.kind==='act'?'演示 · ':'对比练习 · ')+item.title:k==='lab'?'动手验证':e.mode==='paper'?'纸笔题 '+e.item.n:
+   e.mode==='steps'?'练步骤 · '+e.name:e.mode==='office'?'实操 · '+e.name:'练习 · '+e.item.title;
+  return routeLink(id,k,label);
+ }
+ function checks(id,focus){
+  const resume=returnPoint?.id===id?returnPoint.i:0;
+  returnPoint=null;
+  const list=points[id].map(([name,ask,check,...keys],i)=>{
+   const caption=h('summary','',span('cb-index',String(i+1).padStart(2,'0')),span('cb-ask',h('b','',name),h('small','',ask)));
+   const point=h('details',{class:'cb-point','data-point':i+1},caption,p(check),bar(keys.map(k=>aid(id,k))));
+   point.addEventListener('click',e=>{
+    if(e.target.closest('a')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)returnPoint={id,i:i+1};
+   });
+   if(resume===i+1)point.open=true;
+   if((resume||focus)===i+1){
+    point.classList.add('cb-picked');
+    requestAnimationFrame(()=>{if(point.isConnected){caption.focus({preventScroll:true});caption.scrollIntoView({block:'center'})}});
+   }
+   return point;
+  });
+  return h('section','cb-checks',row(title('先试着回答'),info('展开核对思路和练习')),list);
+ }
+ function more(id,u){
+  const items=u.more.map(k=>root.LIBRARY.items[k]).filter(t=>!D.topics[t.id]);
+  const docs=u.topics.map(k=>D.topics[k]),extra=docs.some(c=>c.lesson!==id);
+  return h('details','cb-more',h('summary','','解题示例与配套资料'),
+   box('cb-aid',title('解题示例'),p(root.ExamCore.units.get(id).worked),
+    bar(button('课本与图示',()=>root.studyShelf.book(id)),u.tasks.length>0&&a(url(id,'office'),'开始办公实操','cb-btn primary'),u.tasks.length>0&&a('#/exam/workshop/a','上机训练与素材'))),
+   docs.length?[title(extra?'跨课参考讲义':'本课原讲义'),box('cb-list',docs.map(c=>chapterMenu(c,id)))]:null,
+   items.length?[title('知识卡与练习'),box('cb-mini',items.map(t=>t.kind==='task'?a(card(t.id),t.title+' ›','cb-small'):routeLink(id,t.id,t.title+' ›')))]:null);
+ }
+ function lesson(id,active,focus){
   const u=all.get(id),items=entries.filter(e=>related(e,id));
-  const head=[a(basename,'‹ 计算机基础','cb-back'),row(title(u.title,1),tools(id))];
+  const head=[a(basename,'‹ 考点目录','cb-back'),row(title(subject(id),1),tools(id))];
   const tabs=kinds.filter(([k])=>k==='read'||items.some(e=>e.mode===k));
   if(!tabs.some(x=>x[0]===active))active='read';
-  head.push(barNav(tabs.map(([k,label])=>[url(id,k==='read'?'':k),label+(k==='read'?'':' '+items.filter(e=>e.mode===k).length),k]),active));
-  if([42,43,44].includes(id))head.push(p('这里也列出可迁移的 Office 操作。使用 WPS 时，按题目指定的软件、格式与输出要求核对。','cb-advice'));
+  const shared=u.topics.some(k=>D.topics[k].lesson!==id);
+  head.push(barNav(tabs.map(([k,label])=>[url(id,k==='read'?'':k),k==='read'?label:
+   (k==='video'&&shared?'参考视频':label)+' '+items.filter(e=>e.mode===k).length,k]),active));
+  if([42,43,44].includes(id))head.push(p('本课借用 Office 示例。按题目指定的 WPS 版本核对菜单、文件格式和输出。','cb-advice'));
   if(active==='read'){
-   const cards=u.more.map(k=>root.LIBRARY.items[k]).filter(t=>!D.topics[t.id]);
-   const blocks=u.topics.map(k=>chapterMenu(D.topics[k],id));
-   const originals=root.QikeOriginals?.lesson(id);
-   if(originals)head.push(originals);
-   head.push(road(id));
-   if(blocks.length)head.push(box('cb-list',blocks));
-   head.push(box('cb-aid',title(u.tasks.length?'上机前先看什么':'本课解题示例'),p(root.ExamCore.units.get(id).worked),bar(button('课本与图示',()=>root.studyShelf.book(id)),u.tasks.length&&a(url(id,'office'),'开始办公实操','cb-btn primary'),a('#/exam/workshop/a','上机训练与素材'))));
-   if(cards.length)head.push(title('相关讲解与练习'),box('cb-mini',cards.map(t=>a(card(t.id),t.title+'  ›','cb-small'))));
+   const ids=groups.find(g=>g[1].includes(id))[1],next=ids[ids.indexOf(id)+1];
+   head.push(box('cb-study',checks(id,focus),box('cb-rail',road(id),root.QikeOriginals?.lesson(id))),
+    more(id,u),row(a(basename,'‹ 全部考点','cb-small'),next?a(url(next),'下一课 · '+subject(next)+' ›','cb-small'):a('#/exam/unit/'+id,'本课训练 ›','cb-small')));
   }else head.push(filterList(items.filter(e=>e.mode===active),id));
   if(active==='excel')head.push(simLinks());
   return [...head,footer()];
  }
-
  function chapter(c,id,active){
   const path=url(id,c.id),sub=entries.filter(e=>e.topic===c.id||e.mode==='office'&&D.byPoint[c.id]?.includes(e.task));
   const tabs=[['read','原课讲义']];
@@ -256,15 +331,41 @@
       h('details','',h('summary','','核对操作路径'),h('ol','',e.item.steps.map(x=>h('li','',x)))));
     }
     const tag=kind==='h3'?'h2':kind==='h4'?'h3':kind;
-    const el=h(tag,'',parts.map(block));return tag==='table'?h('div',{class:'cb-table',tabindex:'0',role:'region','aria-label':'讲义表格，可横向滚动'},el):el;
+    const numbered=kind==='ol'&&parts.every(r=>typeof r[1]==='string'&&/^(?:[（(]\d+[）)]|[a-z]\.)/i.test(r[1]));
+    const el=h(tag,numbered?'cb-labeled':'',parts.map(block));return tag==='table'?h('div',{class:'cb-table',tabindex:'0',role:'region','aria-label':'讲义表格，可横向滚动'},el):el;
    }
    const doc=box('cb-doc',block(c.doc));
    const originalLink=link(original+c.original,'查看原页');
    const actions=bar(originalLink,c.id.startsWith('cb.excel.')&&link(original+'mm.html','Excel 思维导图'),
-    gaps.length&&button('遮住全部',()=>gaps.forEach(g=>g.flip(g.b,false))),
-    gaps.length&&button('展开全部 '+gaps.length+' 空',()=>gaps.forEach(g=>g.flip(g.b,true))));
+    gaps.length>0&&button('遮住全部',()=>gaps.forEach(g=>g.flip(g.b,false))),
+    gaps.length>0&&button('展开全部 '+gaps.length+' 空',()=>gaps.forEach(g=>g.flip(g.b,true))));
    if(c.id==='cb.ch1.14')actions.append(info('含 3 处补注，原页留空。'));
    if(c.id.startsWith('cb.ppt.'))actions.append(info('原模板中的可变项已换成示例条件。不同中文版菜单可能略有差别。'));
+   if(c.id==='cb.ch1.14'){
+    for(const li of doc.querySelectorAll(':scope>div>ul>li')){
+     const note=hardware[li.textContent];
+     if(note)li.append(p('复习补充 · '+note,'cb-note'));
+    }
+   }
+   if(c.id==='cb.excel.42'){
+    const body=doc.firstChild;
+    body.querySelector('p').replaceChildren('原稿缺页，以下补充来自本节速记和工作表操作练习。');
+    const start=body.querySelector('h2');
+    start.replaceChildren('工作表操作');
+    start.after(p(c.recap[0]),bar(D.ops.slice(0,7).map(op=>a(url(id,op.id),op.title.split('；')[0],'cb-small'))));
+   }
+   const sections=[...doc.querySelectorAll(c.id.startsWith('cb.ch1.')?':scope>div>ul>li':'h2')];
+   if(sections.length>1){
+    const options=sections.map((node,i)=>{
+     const text=node.firstChild.textContent.split(/[：:]/)[0]||node.textContent;
+     return [i,text.slice(0,28)];
+    });
+    const jump=pick([['','定位讲义小节'],...options],'定位讲义小节',key=>{
+     if(key==='')return;
+     const part=sections[+key];part.tabIndex=-1;part.focus({preventScroll:true});part.scrollIntoView({block:'start'});jump.value='';
+    },'');
+    actions.prepend(jump);
+   }
    head.push(actions,doc);
    const originals=root.QikeOriginals?.topic(id,c.id);
    if(originals)head.push(originals);
@@ -557,15 +658,16 @@
   if(e.mode==='paper')return [...head,sample(e,id)];
   return [...head,simulator(e,id)];
  }
- function render(){
+ function render(last){
   const [,kind,n,k,m]=location.hash.split('/'),id=Number(n),u=all.get(id);
   const c=Object.hasOwn(D.topics,k)?D.topics[k]:null,e=get(k);
   let content;
-  if(!u)content=overview(n==='all'&&['video','excel','steps','office','paper','todo'].includes(k)?k:'home');
+  if(!u||returnPoint?.id!==id)returnPoint=null;
+  if(!u)content=overview(n==='all'&&['train','video','excel','steps','office','paper','todo'].includes(k)?k:'home',last);
   else if(c&&u.topics.includes(k))content=chapter(c,id,m||'read');
   else if(k==='area')content=[a(url(id,'excel'),'‹ Excel 实操','cb-back'),title('选区怎么选',1),simulator({mode:'excel',id:'area'},id)];
   else if(e&&related(e,id))content=detail(e,id);
-  else content=lesson(id,k||'read');
+  else content=lesson(id,k||'read',k==='point'?Number(m):0);
   return box('cb-page',content);
  }
  root.QikeComputer={entry,banner,forCard,search,render,dispose};

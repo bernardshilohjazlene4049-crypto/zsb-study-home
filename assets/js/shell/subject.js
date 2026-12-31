@@ -226,9 +226,18 @@ export async function mount(shell) {
   }
   const choose = el("button", {type:"button","aria-controls":"shell-map-panel shell-toc-map",onclick:()=>setQuick(quick.hidden)});
   setQuick(false);
+  const basics = subjectId==="computer_basics";
   const map = el("section", {id:"shell-map","aria-labelledby":"shell-map-title"}, [
+    basics ? el("div",{class:"v9-list"},[
+      el("a",{href:base+"study/qike/index.html#/computer"},[
+        el("span",{class:"v9-name"},[
+          el("strong",{text:"按考点复习 · 12 课"}),
+          el("small",{text:"文件与网络 · 基础原理 · Office 2016 · WPS"})
+        ]),icon("chevron",16)
+      ])
+    ]) : null,
     el("div", {class:"v9-title"}, [
-      el("h2",{id:"shell-map-title",text:"课程目录"}), choose
+      el("h2",{id:"shell-map-title",text:basics ? "原版讲义" : "课程目录"}), choose
     ]), mapPanel, quick
   ]);
 
@@ -272,7 +281,7 @@ export async function mount(shell) {
   related("讲义错题与复习",base+"study/index.html#/mistakes");
   side.append(el("div",{class:"v9-title"},[el("h2",{text:"相关内容"})]),links);
   const summary = el("div",{class:"v9-study-progress"},[
-    el("span",{text:nodes.length+" 章 · "+progress.total+" 个知识点"}),
+    el("span",{text:nodes.length+" 章 · "+progress.total+(basics?" 节原讲义":" 个知识点")}),
     progress.hasRecords && el("span",{text:"已学 "+progress.done+" / "+progress.total}),
     progress.hasRecords && bar(progress.pct, name+"学习进度")
   ]);

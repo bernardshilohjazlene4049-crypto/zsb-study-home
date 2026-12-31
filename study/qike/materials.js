@@ -92,7 +92,9 @@ function catalog(startSubject='',initial=''){
    const needle=clean(state.query);
    const matched=all.filter(x=>(!state.subject||x.subject===state.subject)&&(!state.kind||x.kind===state.kind||state.kind==='video'&&(x.videos?.length||window.QikeCBData?.topics[x.id]?.clip))&&(!needle||clean([x.title,x.goal,x.summary,x.keywords,x.trial?.prompt,book.get(x.unit).title,subject.get(x.subject).name].join(' ')).includes(needle)));
    count.textContent='找到 '+matched.length+' 项' + (matched.length?'':'。试试去掉筛选条件，或换个短一点的词。');
-   results.replaceChildren(...matched.map(x=>entry(x,true)));
+   const map=state.subject==='computer_basics'&&window.QikeComputer?.banner();
+   if(map)map.addEventListener('click',()=>modal.close());
+   results.replaceChildren(...(map?[map]:[]),...matched.map(x=>entry(x,true)));
   };paint();
   return {title:'资料库',sub:'七科自习室 · 仅在本机搜索',nodes:[h('div',{class:'catalog-head'},input,filters,count),results]};
  };show(view);content.querySelector('input').focus();
@@ -332,8 +334,8 @@ function inLesson(item,u){
  }
  return view;
 }
-function open(id,questionIndex){
- const it=inLesson(library[id],current);if(!it)return;
+function open(id,questionIndex,lesson){
+ const it=inLesson(library[id],book.get(lesson)||current);if(!it)return;
  show(()=>{
   const u=book.get(it.unit),nodes=[];
   const related=window.QikeComputer?.forCard(it,()=>modal.close());

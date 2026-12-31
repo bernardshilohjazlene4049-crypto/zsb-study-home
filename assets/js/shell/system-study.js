@@ -2459,7 +2459,7 @@ export async function enhanceSubjectPage({ shell, model, subjectId }) {
   if (inlineTopics.length && !main.querySelector(".sys-inline-cards")) {
     const inlineHost = el("section", { class: "sys-inline-cards", "aria-label": `${shortSubjectName(subject)}系统学习知识卡` }, [
       el("div", { class: "sys-inline-cards__head" }, [
-        el("h2", { class: "subj-section-title", text: "知识卡" }),
+        el("h2", { class: "subj-section-title", text: subjectId==="computer_basics" ? "Excel 知识卡" : "知识卡" }),
         el("div", { class: "sys-inline-cards__actions" }, [
           el("button", {
             type: "button",

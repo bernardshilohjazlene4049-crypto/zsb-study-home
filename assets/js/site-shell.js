@@ -143,7 +143,7 @@
     var search = d.getElementById("home-search");
     header.innerHTML =
       '<div class="v9-head-in">' +
-      '<span class="v9-context">2027 届　<em>/</em>　计算机组　<em>/</em>　英语</span>' +
+      '<span class="v9-context">2027 届　<em>/</em>　计算机组　<em>/</em>　'+(section==='jsj'?subject[1]:'英语')+'</span>' +
       (home ? brand() : '<a class="v9-circle v9-back" href="'+base()+info[0]+'" aria-label="返回上级">'+svg("back",20)+'</a><strong class="v9-caption">'+info[1]+'</strong>') +
       '<a class="v9-circle co-find" href="'+base()+'search.html" aria-label="全站搜索">'+svg("search",21)+'</a>' +
       (home ? '<a class="v9-circle v9-saved" href="'+base()+'study/exam.html#/saved" aria-label="我的收藏">'+svg("mark",21)+'</a>' : '') +

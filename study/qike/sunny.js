@@ -125,7 +125,7 @@ const ICONS = {
 const icon = name => s('svg', { class: 'sn-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: ICONS[name] || ICONS.book }));
 
 /* ---------- 地址与页面 ---------- */
-const PAGES = { computer: () => [window.QikeComputer.render()], labs: () => [window.QikeLabs.render()], exam: () => [window.QExam.render()], home: renderHome, courses: renderCourses, mistakes: renderMistakes, library: renderLibrary };
+const PAGES = { computer: () => [window.QikeComputer.render(lastLesson())], labs: () => [window.QikeLabs.render()], exam: () => [window.QExam.render()], home: renderHome, courses: renderCourses, mistakes: renderMistakes, library: renderLibrary };
 function pageOf(hash) {
   const name = hash.replace(/^#\/?/, '').split('/')[0];
   return name === '' ? 'home' : Object.prototype.hasOwnProperty.call(PAGES, name) ? name : null;
@@ -324,7 +324,9 @@ function renderHome() {
     window.QikeReviewDesk?.offline(h),
     h('section', { class: 'sn-courses', 'aria-labelledby': 'sn-courses-title' },
       h('header', {}, h('h2', { id: 'sn-courses-title' }, '我的课程'), h('span', {}, '共 ' + flat.length + ' 课'), window.QikeLabs.homeLink(), h('a', { href: '#/courses' }, '查看全部 ↗')),
-      h('ul', { class: 'sn-shelf' }, subjects.filter(x => listOf.get(x.id).length).map(x => h('li', {}, lessonLink(entryOf(x), {}, '', [book(x), h('b', {}, shortName(x)), h('small', {}, progressText(listOf.get(x.id)))]))))),
+      h('ul', { class: 'sn-shelf' }, subjects.filter(x => listOf.get(x.id).length).map(x => h('li', {}, x.id==='computer_basics'
+        ? h('a',{href:'#/computer'},book(x),h('b',{},shortName(x)),h('small',{},progressText(listOf.get(x.id))))
+        : lessonLink(entryOf(x), {}, '', [book(x), h('b', {}, shortName(x)), h('small', {}, progressText(listOf.get(x.id)))]))))),
     h('section', { class: 'sn-entries', 'aria-label': '复习方式' },
       entry('补弱项', '从选过的错因继续', 'target', startWeak), entry('课堂回补', '继续未独立完成的课', 'timer', startSprint), window.QExam.shortcut(), entry('限时组卷', '选一份 A 或 B 卷', 'book', () => window.QExam.nav('papers')))
   ];
@@ -335,7 +337,8 @@ function unitRow(u, note, attrs) {
   return h('li', {}, lessonLink(u, attrs || {}, '', [h('span', { class: 'sn-no' }, pad(numberOf(u))), h('b', {}, u.title), h('small', { class: isDone(u) ? 'done' : '' }, note || (isDone(u) ? '已完成' : '')), arrow()]));
 }
 const subjectBlocks = row => subjects.map(x => h('section', { class: 'sn-subject' },
-  h('header', {}, book(x), h('div', {}, h('h2', {}, x.name), h('p', {}, x.intro), h('small', {}, progressText(listOf.get(x.id))))),
+  h('header', {}, book(x), h('div', {}, h('h2', {}, x.name), h('p', {}, x.intro), h('small', {}, progressText(listOf.get(x.id))),
+    x.id==='computer_basics' && h('a',{class:'cb-map-link',href:'#/computer'},'按考点复习 ›'))),
   h('ol', { class: 'sn-rows' }, listOf.get(x.id).map(row))));
 function renderCourses() {
   return [heading('全部课程', subjects.length + ' 科，共 ' + flat.length + ' 课'), window.QikeLabs.coursesLink(), subjectBlocks(u => unitRow(u))];
@@ -470,9 +473,12 @@ function decorateLesson(u) {
   const bookLink=h('button',{type:'button',class:'sn-page-ref',onclick:()=>shelf('book', ()=>$('source-title').scrollIntoView({block:'center'}), Number(u.id))}, '教材第 ' + u.page + ' 页', arrow('↗'));
   row.after(bookLink);
   const original=window.QikeComputer.entry(u.id,'class');
-  if(original)bookLink.after(original);
   const originals=window.QikeOriginals?.lesson(u.id);
-  if(originals)(original||bookLink).after(originals);
+  if(original){
+    original.prepend(bookLink);
+    row.after(original);
+    if(originals)practice.append(originals);
+  }else if(originals)bookLink.after(originals);
   const experimentLink=window.QikeLabs.entry(Number(u.id));
   if(experimentLink)practice.append(experimentLink);
   practice.append(window.QExam.lessonEntry(Number(u.id)));
