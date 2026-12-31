@@ -30,7 +30,7 @@ const redirectPages = new Set([
   "wy/html5/intro.html"
 ]);
 
-test("原站 152 页、七科自习室 26 页和原题 4 页均有绝对 canonical、模块和状态元信息", () => {
+test("原站 152 页、七科自习室 27 页和原题 4 页均有绝对 canonical、模块和状态元信息", () => {
   const studyPages = pages.filter((file) => rel(file).startsWith("study/qike/"));
   const originals = pages.filter((file) => rel(file).startsWith("study/originals/"));
   assert.deepEqual(originals.map(rel).sort(), ["excel", "html", "index", "maya"].map((slug) => "study/originals/" + slug + ".html"));
