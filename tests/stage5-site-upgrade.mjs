@@ -36,8 +36,8 @@ test("原站 152 页、七科自习室 26 页和原题 4 页均有绝对 canonic
   assert.deepEqual(originals.map(rel).sort(), ["excel", "html", "index", "maya"].map((slug) => "study/originals/" + slug + ".html"));
   for (const file of originals) assert.match(head(read(file)), /name="zsb-status" content="ready"/, rel(file));
   assert.equal(pages.length - studyPages.length - originals.length, 152);
-  assert.equal(studyPages.length, 26);
-  const active = new Set(["index.html", "开始学习.html", "使用说明.html", "实验记录.html", "练习素材/index.html"]);
+  assert.equal(studyPages.length, 27);
+  const active = new Set(["index.html", "开始学习.html", "使用说明.html", "实验记录.html", "练习素材/index.html", "练习素材/office16/index.html"]);
   for (const file of studyPages) {
     const name = rel(file).slice("study/qike/".length);
     const content = read(file);

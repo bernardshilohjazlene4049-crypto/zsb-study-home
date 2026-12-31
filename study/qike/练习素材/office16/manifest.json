@@ -1,0 +1,93 @@
+[
+  {
+    "id": "word_toc_a",
+    "app": "Word 2016",
+    "file": "word-目录与分节-A.docx",
+    "task": "目录、标题样式与分节排版",
+    "check": "更新目录，确认中间页面方向不影响前后文"
+  },
+  {
+    "id": "word_toc_b",
+    "app": "Word 2016",
+    "file": "word-目录与分节-B.docx",
+    "task": "目录与章节结构",
+    "check": "修改标题后更新目录并保存副本"
+  },
+  {
+    "id": "word_layout",
+    "app": "Word 2016",
+    "file": "word-独立排版练习.docx",
+    "task": "独立排版与目录",
+    "check": "按题目要求完成标题、页码和目录"
+  },
+  {
+    "id": "word_merge",
+    "app": "Word 2016",
+    "file": "word-邮件合并练习.docx",
+    "task": "邮件合并字段",
+    "check": "检查合并域、预览记录并保存主文档"
+  },
+  {
+    "id": "excel_formula",
+    "app": "Excel 2016",
+    "file": "excel-公式填充练习.xlsx",
+    "task": "公式填充与混合引用",
+    "check": "修改源数据后重新计算并核对结果"
+  },
+  {
+    "id": "excel_sort",
+    "app": "Excel 2016",
+    "file": "excel-排序与汇总练习.xlsx",
+    "task": "多关键字排序与分类汇总",
+    "check": "检查排序范围、汇总级别和结果行"
+  },
+  {
+    "id": "excel_pivot",
+    "app": "Excel 2016",
+    "file": "excel-数据透视练习.xlsx",
+    "task": "数据透视表与刷新",
+    "check": "刷新数据后核对行列字段和计数"
+  },
+  {
+    "id": "excel_sheet_a",
+    "app": "Excel 2016",
+    "file": "excel-表格复测-A.xlsx",
+    "task": "表格综合复测 A",
+    "check": "保留筛选条件，保存后重开复核"
+  },
+  {
+    "id": "excel_sheet_b",
+    "app": "Excel 2016",
+    "file": "excel-表格复测-B.xlsx",
+    "task": "表格综合复测 B",
+    "check": "按题目改动数据，再检查公式和格式"
+  },
+  {
+    "id": "ppt_master",
+    "app": "PowerPoint 2016",
+    "file": "ppt-母版与动画练习.pptx",
+    "task": "母版、动画顺序与计时",
+    "check": "放映时确认母版元素、动画顺序和切换"
+  },
+  {
+    "id": "ppt_show",
+    "app": "PowerPoint 2016",
+    "file": "ppt-独立放映练习.pptx",
+    "task": "独立放映复测",
+    "check": "实际放映并检查隐藏页和动画"
+  },
+  {
+    "id": "ppt_export_a",
+    "app": "PowerPoint 2016",
+    "file": "ppt-放映与输出-A.pptx",
+    "task": "放映与静态输出 A",
+    "check": "检查放映设置并导出 PDF"
+  },
+  {
+    "id": "ppt_export_b",
+    "app": "PowerPoint 2016",
+    "file": "ppt-放映与输出-B.pptx",
+    "task": "放映与静态输出 B",
+    "check": "检查页面顺序、备注和输出文件"
+  }
+]
