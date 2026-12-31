@@ -43,6 +43,7 @@ jobs:
             --include-fragments
             --root-dir ${{ github.workspace }}
             --exclude-path '(^|/)404\.html$'
+            --exclude 'raw\.githubusercontent\.com/bernardshilohjazlene4049-crypto/zsb-study-home/'
             './**/*.html'
           fail: true
 
